@@ -1,0 +1,30 @@
+package ru.kovalenko.pokemon_fight.entities;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import ru.kovalenko.pokemon_fight.model.GameStatus;
+import ru.kovalenko.pokemon_fight.model.GameType;
+
+import java.util.UUID;
+
+@Entity
+public class Game {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcType(PostgreSQLEnumJdbcType.class)
+    @Column(name = "status", columnDefinition = "gamestatus")
+    private GameStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcType(PostgreSQLEnumJdbcType.class)
+    @Column(name = "type", columnDefinition = "gametype")
+    private GameType type;
+
+    @ManyToOne
+    @JoinColumn(name = "winner_player_id")
+    private Player winnerPlayer;
+}

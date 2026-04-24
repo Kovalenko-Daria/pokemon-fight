@@ -1,0 +1,23 @@
+package ru.kovalenko.pokemon_fight.entities;
+
+import jakarta.persistence.*;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+@Entity
+public class Skill {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    private String name;
+    private Integer heal;
+    private Integer harm;
+    private Integer price;
+
+    @ManyToMany(mappedBy = "defaultSkills")
+    private Set<Pokemon> pokemons = new HashSet<>();
+}
