@@ -52,10 +52,10 @@ CREATE TABLE buy_transaction (
 CREATE TABLE player_pokemon (
     id UUID PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
-    player_id UUID NOT NULL REFERENCES player(id),
+    player_id UUID REFERENCES player(id),
     pokemon_id UUID NOT NULL REFERENCES pokemon(id),
     pokemon_level_id UUID NOT NULL REFERENCES pokemon_level(id),
-    transaction_id UUID NOT NULL REFERENCES buy_transaction(id)
+    transaction_id UUID REFERENCES buy_transaction(id)
 );
 
 CREATE TABLE player_skill (
