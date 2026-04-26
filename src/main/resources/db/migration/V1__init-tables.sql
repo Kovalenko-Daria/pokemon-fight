@@ -12,7 +12,7 @@ CREATE TABLE player_level (
 
 CREATE TABLE player (
     id UUID PRIMARY KEY,
-    nickname VARCHAR(50) NOT NULL,
+    nickname VARCHAR(50) NOT NULL UNIQUE,
     score INT NOT NULL,
     coin_amt INT NOT NULL,
     player_level_id UUID NOT NULL REFERENCES player_level(id)

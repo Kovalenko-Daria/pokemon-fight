@@ -1,5 +1,7 @@
 package ru.kovalenko.pokemon_fight.model;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,6 +17,8 @@ public class PlayerDTO {
 
     private UUID id;
 
+    @NotNull
+    @NotBlank
     private String nickname;
 
     private Integer score;
