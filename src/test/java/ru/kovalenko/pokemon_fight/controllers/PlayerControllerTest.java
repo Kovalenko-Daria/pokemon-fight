@@ -18,6 +18,7 @@ import static org.hamcrest.core.Is.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -100,6 +101,34 @@ class PlayerControllerTest {
                         .content(objectMapper.writeValueAsString(PlayerDTO.builder().build())))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void testPostPlayer() throws Exception {
+
+        PlayerDTO testPlayerDTO = getTestPlayerDTO();
+
+        given(playerService.postPlayer(any(PlayerDTO.class))).willReturn(testPlayerDTO);
+
+        mockMvc.perform(post(PlayerController.PLAYER_REGISTER_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(getTestNicknamePlayerDTO())))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"));
+    }
+
+    @Test
+    void testPostPlayerDoubleInvalid() throws Exception {
+
+        given(playerService.postPlayer(any(PlayerDTO.class))).willThrow(new InvalidDataException());
+
+        mockMvc.perform(post(PlayerController.PLAYER_REGISTER_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(getTestNicknamePlayerDTO())))
+                .andExpect(status().isBadRequest());
+    }
+
 
     PlayerDTO getTestPlayerDTO() {
         return PlayerDTO.builder()

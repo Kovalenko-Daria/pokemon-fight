@@ -2,14 +2,15 @@ package ru.kovalenko.pokemon_fight.controllers;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
+import java.net.URI;
 import java.util.UUID;
 
 @Slf4j
@@ -18,6 +19,8 @@ import java.util.UUID;
 public class PlayerController {
 
     public static final String PLAYER_PATH = "/api/v1/player";
+
+    public static final String PLAYER_REGISTER_PATH = "/api/v1/player/register";
 
     public static final String PLAYER_ID_PATH = "/api/v1/player/{playerId}";
 
@@ -33,6 +36,20 @@ public class PlayerController {
     public PlayerDTO getPlayerById(@PathVariable UUID playerId) {
         log.info("Controller GET " + PLAYER_ID_PATH + " got request for " + playerId);
         return playerService.getPlayerById(playerId).orElseThrow(NotFoundException::new);
+    }
+
+    @PostMapping(PLAYER_REGISTER_PATH)
+    public ResponseEntity<PlayerDTO> postPlayer(@Validated @RequestBody PlayerDTO playerDTO) {
+        log.info("Controller POST " + PLAYER_REGISTER_PATH + " got request for " + playerDTO.getNickname());
+        PlayerDTO newPlayer = playerService.postPlayer(playerDTO);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .port(8080)
+                .path(PLAYER_ID_PATH)
+                .buildAndExpand(newPlayer.getId())
+                .toUri();
+        return ResponseEntity.created(location)
+                .body(newPlayer);
     }
 
 }

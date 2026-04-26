@@ -11,7 +11,7 @@ INSERT INTO player (id, nickname, score, coin_amt, player_level_id) VALUES
 INSERT INTO pokemon (id, type, price) VALUES
 (gen_random_uuid(), 'FIRE', 500),
 (gen_random_uuid(), 'WATER', 300),
-(gen_random_uuid(), 'GRASS', 100),
+(gen_random_uuid(), 'GRASS', 0),
 (gen_random_uuid(), 'ELECTRICITY', 1000);
 
 INSERT INTO skill (id, name, heal, harm, price) VALUES

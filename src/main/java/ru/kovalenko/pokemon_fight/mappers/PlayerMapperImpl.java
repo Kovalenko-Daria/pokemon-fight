@@ -16,7 +16,7 @@ public class PlayerMapperImpl implements PlayerMapper {
         player.setId(playerDTO.getId());
         player.setNickname(playerDTO.getNickname());
         player.setScore(playerDTO.getScore());
-        player.setCoin_amt(playerDTO.getCoin_amt());
+        player.setCoinAmt(playerDTO.getCoinAmt());
         return player;
     }
 
@@ -29,7 +29,8 @@ public class PlayerMapperImpl implements PlayerMapper {
         playerDTO.setId(player.getId());
         playerDTO.setNickname(player.getNickname());
         playerDTO.setScore(player.getScore());
-        playerDTO.setCoin_amt(player.getCoin_amt());
+        playerDTO.setCoinAmt(player.getCoinAmt());
+        playerDTO.setPlayerLevel(player.getPlayerLevel().getNumber());
         return playerDTO;
     }
 }

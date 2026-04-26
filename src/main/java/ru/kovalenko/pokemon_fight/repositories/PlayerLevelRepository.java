@@ -6,4 +6,6 @@ import ru.kovalenko.pokemon_fight.entities.PlayerLevel;
 import java.util.UUID;
 
 public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, UUID> {
+
+    public PlayerLevel findByNumber(Integer number);
 }

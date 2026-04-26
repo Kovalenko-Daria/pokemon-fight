@@ -17,16 +17,10 @@ public class Player {
     private UUID id;
     private String nickname;
     private Integer score;
-    private Integer coin_amt;
+    private Integer coinAmt;
 
     @ManyToOne
     @JoinColumn(name = "player_level_id")
     private PlayerLevel playerLevel;
-
-    @OneToMany(mappedBy = "player", cascade = CascadeType.ALL)
-    private Set<PlayerPokemon> playerPokemons = new HashSet<>();
-
-    @OneToMany(mappedBy = "winnerPlayer", cascade = CascadeType.ALL)
-    private Set<Game> winGames = new HashSet<>();
 
 }

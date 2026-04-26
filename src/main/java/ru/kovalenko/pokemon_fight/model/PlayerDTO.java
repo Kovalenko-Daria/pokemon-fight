@@ -21,12 +21,8 @@ public class PlayerDTO {
 
     private Integer score;
 
-    private Integer coin_amt;
+    private Integer coinAmt;
 
-    private PlayerLevelDTO playerLevelDTO;
-
-    private Set<PlayerPokemonDTO> playerPokemonDTOs;
-
-    private Set<GameDTO> winGameDTOs;
+    private Integer playerLevel;
 
 }
