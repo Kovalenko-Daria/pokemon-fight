@@ -1,0 +1,116 @@
+package ru.kovalenko.pokemon_fight.controllers;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import ru.kovalenko.pokemon_fight.model.PlayerDTO;
+import ru.kovalenko.pokemon_fight.services.PlayerService;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.hamcrest.core.Is.is;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(PlayerController.class)
+@ActiveProfiles("test")
+class PlayerControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    PlayerService playerService;
+
+    ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        objectMapper = new ObjectMapper();
+    }
+
+    @Test
+    void testGetPlayerById() throws Exception {
+        PlayerDTO testPlayerDTO = getTestPlayerDTO();
+
+        given(playerService.getPlayerById(testPlayerDTO.getId())).willReturn(Optional.of(testPlayerDTO));
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_PATH, testPlayerDTO.getId())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id", is(testPlayerDTO.getId().toString())))
+                .andExpect(jsonPath("$.nickname", is(testPlayerDTO.getNickname())));
+    }
+
+    @Test
+    void testGetPlayerByIdNotFound() throws Exception {
+
+        given(playerService.getPlayerById(any(UUID.class))).willReturn(Optional.empty());
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerByNickname() throws Exception {
+        PlayerDTO testPlayerDTO = getTestPlayerDTO();
+        PlayerDTO testNicknamePlayerDTO = getTestNicknamePlayerDTO();
+
+        given(playerService.getPlayerByNickname(testNicknamePlayerDTO)).willReturn(Optional.of(testPlayerDTO));
+
+        mockMvc.perform(get(PlayerController.PLAYER_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(testNicknamePlayerDTO)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id", is(testPlayerDTO.getId().toString())))
+                .andExpect(jsonPath("$.nickname", is(testPlayerDTO.getNickname())));
+    }
+
+    @Test
+    void testGetPlayerByNicknameNotFound() throws Exception {
+
+        given(playerService.getPlayerByNickname(any(PlayerDTO.class))).willReturn(Optional.empty());
+
+        mockMvc.perform(get(PlayerController.PLAYER_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(getTestNicknamePlayerDTO())))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerByNicknameInvalidParam() throws Exception {
+
+        mockMvc.perform(get(PlayerController.PLAYER_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PlayerDTO.builder().build())))
+                .andExpect(status().isBadRequest());
+    }
+
+    PlayerDTO getTestPlayerDTO() {
+        return PlayerDTO.builder()
+                .id(UUID.randomUUID())
+                .nickname("testName")
+                .build();
+    }
+
+    PlayerDTO getTestNicknamePlayerDTO() {
+        return PlayerDTO.builder()
+                .nickname("testName")
+                .build();
+    }
+}

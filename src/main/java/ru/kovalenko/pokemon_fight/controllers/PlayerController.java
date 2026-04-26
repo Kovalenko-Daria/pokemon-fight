@@ -24,15 +24,15 @@ public class PlayerController {
     private final PlayerService playerService;
 
     @GetMapping(PLAYER_PATH)
-    public PlayerDTO getUserByNickname(@Validated @RequestBody PlayerDTO playerDTO) {
+    public PlayerDTO getPlayerByNickname(@Validated @RequestBody PlayerDTO playerDTO) {
         log.info("Controller GET " + PLAYER_PATH + " got request for " + playerDTO.getNickname());
-        return playerService.findPlayerByNickname(playerDTO).orElseThrow(NotFoundException::new);
+        return playerService.getPlayerByNickname(playerDTO).orElseThrow(NotFoundException::new);
     }
 
     @GetMapping(PLAYER_ID_PATH)
-    public PlayerDTO getUserByNickname(@PathVariable UUID playerId) {
+    public PlayerDTO getPlayerById(@PathVariable UUID playerId) {
         log.info("Controller GET " + PLAYER_ID_PATH + " got request for " + playerId);
-        return playerService.findPlayerById(playerId).orElseThrow(NotFoundException::new);
+        return playerService.getPlayerById(playerId).orElseThrow(NotFoundException::new);
     }
 
 }

@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface PlayerService {
 
-    Optional<PlayerDTO> findPlayerByNickname(PlayerDTO playerDTO);
+    Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO);
 
-    Optional<PlayerDTO> findPlayerById(UUID playerId);
+    Optional<PlayerDTO> getPlayerById(UUID playerId);
 }

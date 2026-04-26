@@ -17,12 +17,12 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerMapper playerMapper;
 
     @Override
-    public Optional<PlayerDTO> findPlayerByNickname(PlayerDTO playerDTO) {
+    public Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO) {
         return Optional.ofNullable(playerMapper.playerToPlayerDTO(playerRepository.findByNickname(playerDTO.getNickname())));
     }
 
     @Override
-    public Optional<PlayerDTO> findPlayerById(UUID playerId) {
+    public Optional<PlayerDTO> getPlayerById(UUID playerId) {
         return Optional.ofNullable(playerMapper.playerToPlayerDTO(playerRepository.findById(playerId).orElse(null)));
     }
 }
