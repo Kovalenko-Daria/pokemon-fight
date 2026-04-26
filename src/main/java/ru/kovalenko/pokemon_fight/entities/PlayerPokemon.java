@@ -1,14 +1,16 @@
 package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.UUID;
 
 @Entity
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class PlayerPokemon {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -26,7 +28,7 @@ public class PlayerPokemon {
 
     @ManyToOne
     @JoinColumn(name = "pokemon_level_id")
-    private PokemonLevel pokemon_level;
+    private PokemonLevel pokemonLevel;
 
     @OneToOne
     @JoinColumn(name = "transaction_id")

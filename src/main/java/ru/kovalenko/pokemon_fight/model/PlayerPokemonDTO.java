@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import ru.kovalenko.pokemon_fight.entities.BuyTransaction;
+import ru.kovalenko.pokemon_fight.entities.PokemonLevel;
 
 import java.util.UUID;
 
@@ -15,11 +16,9 @@ public class PlayerPokemonDTO {
 
     private String name;
 
-    private PlayerDTO playerDTO;
+    private PokemonType pokemonType;
 
-    private PokemonDTO pokemon;
+    private Integer pokemonLevel;
 
-    private PokemonLevelDTO pokemon_level;
-
-    private BuyTransaction transaction;
+    private UUID transactionId;
 }

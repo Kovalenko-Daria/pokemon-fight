@@ -26,6 +26,11 @@ public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
         PlayerPokemonDTO playerPokemonDTO = new PlayerPokemonDTO();
         playerPokemonDTO.setId(playerPokemon.getId());
         playerPokemonDTO.setName(playerPokemon.getName());
+        playerPokemonDTO.setPokemonType(playerPokemon.getPokemon().getPokemonType());
+        playerPokemonDTO.setPokemonLevel(playerPokemon.getPokemonLevel().getNumber());
+        if (playerPokemon.getTransaction() != null) {
+            playerPokemonDTO.setTransactionId(playerPokemon.getTransaction().getId());
+        }
         return playerPokemonDTO;
     }
 }
