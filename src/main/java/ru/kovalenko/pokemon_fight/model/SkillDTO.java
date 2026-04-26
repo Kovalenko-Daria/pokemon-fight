@@ -1,12 +1,17 @@
 package ru.kovalenko.pokemon_fight.model;
 
 import jakarta.persistence.*;
+import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-@Entity
+@Data
+@Getter
+@Setter
 public class SkillDTO {
 
     private UUID id;

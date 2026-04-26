@@ -1,6 +1,8 @@
 package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import ru.kovalenko.pokemon_fight.model.TransactionType;
@@ -8,6 +10,8 @@ import ru.kovalenko.pokemon_fight.model.TransactionType;
 import java.util.UUID;
 
 @Entity
+@Getter
+@Setter
 public class BuyTransaction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
