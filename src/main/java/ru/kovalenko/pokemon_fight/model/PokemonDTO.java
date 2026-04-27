@@ -1,5 +1,6 @@
 package ru.kovalenko.pokemon_fight.model;
 
+import lombok.Builder;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;

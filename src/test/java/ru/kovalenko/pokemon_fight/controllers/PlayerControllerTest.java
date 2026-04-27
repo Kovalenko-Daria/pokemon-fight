@@ -9,9 +9,14 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
+import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
+import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
+import ru.kovalenko.pokemon_fight.model.PokemonType;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -130,6 +135,85 @@ class PlayerControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void testGetPlayerPokemons() throws Exception {
+
+        given(playerService.getPlayerPokemons(any(UUID.class))).willReturn(getPlayerPokemonDTOList());
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_POKEMON_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGetPlayerPokemonsNotFound() throws Exception {
+
+        given(playerService.getPlayerPokemons(any(UUID.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_POKEMON_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerPokemon() throws Exception {
+
+        given(playerService.getPlayerPokemon(any(UUID.class))).willReturn(Optional.ofNullable(getPlayerPokemonDTO()));
+
+        mockMvc.perform(get(PlayerController.PLAYER_POKEMON_ID_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGetPlayerPokemonNotFound() throws Exception {
+
+        given(playerService.getPlayerPokemon(any(UUID.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(get(PlayerController.PLAYER_POKEMON_ID_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testBuyPlayerPokemon() throws Exception {
+
+        given(playerService.buyPokemon(any(UUID.class), any(UUID.class))).willReturn(getPlayerPokemonDTO());
+
+        mockMvc.perform(post(PlayerController.PLAYER_ID_POKEMON_ID_PATH, UUID.randomUUID(), UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testBuyPlayerPokemonNoMoney() throws Exception {
+
+        given(playerService.buyPokemon(any(UUID.class), any(UUID.class))).willThrow(new NotEnoughMoneyException());
+
+        mockMvc.perform(post(PlayerController.PLAYER_ID_POKEMON_ID_PATH, UUID.randomUUID(), UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isPaymentRequired());
+    }
+
+    @Test
+    void testBuyPlayerPokemonNotFound() throws Exception {
+
+        given(playerService.buyPokemon(any(UUID.class), any(UUID.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(post(PlayerController.PLAYER_ID_POKEMON_ID_PATH, UUID.randomUUID(), UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
 
     PlayerDTO getTestPlayerDTO() {
         return PlayerDTO.builder()
@@ -142,5 +226,19 @@ class PlayerControllerTest {
         return PlayerDTO.builder()
                 .nickname("testName")
                 .build();
+    }
+
+    List<PlayerPokemonDTO> getPlayerPokemonDTOList() {
+        return List.of(getPlayerPokemonDTO());
+    }
+
+        PlayerPokemonDTO getPlayerPokemonDTO() {
+            return PlayerPokemonDTO.builder()
+                            .id(UUID.randomUUID())
+                            .name("testName")
+                            .pokemonType(PokemonType.FIRE)
+                            .pokemonLevel(1)
+                            .transactionId(UUID.randomUUID())
+                            .build();
     }
 }

@@ -17,7 +17,9 @@ public interface PlayerService {
 
     PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException;
 
-    List<PlayerPokemonDTO>  buyPokemon (UUID playerId, UUID pokemonId) throws NotFoundException;
+    PlayerPokemonDTO  buyPokemon (UUID playerId, UUID pokemonId) throws NotFoundException;
+
+    Optional<PlayerPokemonDTO> getPlayerPokemon(UUID pokemonId);
 
     List<PlayerPokemonDTO>  getPlayerPokemons (UUID playerId) throws NotFoundException;
 }

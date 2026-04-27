@@ -38,7 +38,11 @@ public class PlayerServiceImpl implements PlayerService {
     private final PokemonRepository pokemonRepository;
     private final BuyTransactionRepository buyTransactionRepository;
 
-    private static final String NEW_POKEMON_NAME = "New Pokemon";
+    public static final String NEW_POKEMON_NAME = "New Pokemon";
+    public static final Integer START_COIN_AMT = 100;
+    public static final Integer START_SCORE = 0;
+    public static final Integer START_PLAYER_LEVEL = 1;
+    public static final Integer START_POKEMON_LEVEL = 1;
 
     @Override
     public Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO) {
@@ -56,9 +60,9 @@ public class PlayerServiceImpl implements PlayerService {
             throw new InvalidDataException();
         }
         Player player = playerMapper.playerDTOToPlayer(playerDTO);
-        player.setCoinAmt(100);
-        player.setScore(0);
-        player.setPlayerLevel(playerLevelRepository.findByNumber(1));
+        player.setCoinAmt(START_COIN_AMT);
+        player.setScore(START_SCORE);
+        player.setPlayerLevel(playerLevelRepository.findByNumber(START_PLAYER_LEVEL));
         Player savedPlayer = playerRepository.save(player);
         Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.GRASS);
         addPokemon(savedPlayer.getId(), pokemon.getId(), null);
@@ -66,7 +70,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public List<PlayerPokemonDTO> buyPokemon(UUID playerId, UUID pokemonId) {
+    public PlayerPokemonDTO buyPokemon(UUID playerId, UUID pokemonId) {
         Optional<Player> player = playerRepository.findById(playerId);
         if (player.isEmpty()) {
             throw new NotFoundException();
@@ -78,17 +82,18 @@ public class PlayerServiceImpl implements PlayerService {
         if (player.get().getCoinAmt() < pokemon.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
-        BuyTransaction buyTransaction = BuyTransaction.builder()
+        BuyTransaction buyTransaction = buyTransactionRepository.save(BuyTransaction.builder()
                 .type(TransactionType.BUY_POKEMON)
                 .payAmt(pokemon.get().getPrice())
-                .build();
+                .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - pokemon.get().getPrice());
         playerRepository.save(player.get());
-        addPokemon(playerId, pokemonId, buyTransaction.getId());
-        return playerPokemonRepository.findAllByPlayerId(playerId)
-                .stream()
-                .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
-                .collect(Collectors.toList());
+        return addPokemon(playerId, pokemonId, buyTransaction.getId());
+    }
+
+    @Override
+    public Optional<PlayerPokemonDTO> getPlayerPokemon(UUID pokemonId) {
+        return Optional.ofNullable(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemonRepository.findById(pokemonId).orElse(null)));
     }
 
     @Override
@@ -102,16 +107,16 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
-    void addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) {
+    PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) {
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(NEW_POKEMON_NAME)
                 .player(playerRepository.findById(playerId).orElseThrow(NotFoundException::new))
                 .pokemon(pokemonRepository.findById(pokemonId).orElseThrow(NotFoundException::new))
-                .pokemonLevel(pokemonLevelRepository.findByNumber(1))
+                .pokemonLevel(pokemonLevelRepository.findByNumber(START_POKEMON_LEVEL))
                 .build();
         if (transactionId != null) {
             playerPokemon.setTransaction(buyTransactionRepository.findById(transactionId).orElseThrow(NotFoundException::new));
         }
-        playerPokemonRepository.save(playerPokemon);
+        return playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemonRepository.save(playerPokemon));
     }
 }

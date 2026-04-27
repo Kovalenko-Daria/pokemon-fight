@@ -26,7 +26,11 @@ public class PlayerController {
 
     public static final String PLAYER_REGISTER_PATH = "/api/v1/player/register";
 
-    public static final String PLAYER_POKEMON_ID_PATH = "/api/v1/player/{playerId}/pokemon";
+    public static final String PLAYER_ID_POKEMON_PATH = "/api/v1/player/{playerId}/pokemon";
+
+    public static final String PLAYER_ID_POKEMON_ID_PATH = "/api/v1/player/{playerId}/pokemon/{pokemonId}";
+
+    public static final String PLAYER_POKEMON_ID_PATH = "/api/v1/player/pokemon/{pokemonId}";
 
     private final PlayerService playerService;
 
@@ -56,10 +60,30 @@ public class PlayerController {
                 .body(newPlayer);
     }
 
-    @GetMapping(PLAYER_POKEMON_ID_PATH)
+    @GetMapping(PLAYER_ID_POKEMON_PATH)
     public List<PlayerPokemonDTO> getPlayerPokemonList(@PathVariable UUID playerId) {
-        log.info("Controller GET " + PLAYER_POKEMON_ID_PATH + " got request for " + playerId);
+        log.info("Controller GET " + PLAYER_ID_POKEMON_PATH + " got request for " + playerId);
         return playerService.getPlayerPokemons(playerId);
+    }
+
+    @GetMapping(PLAYER_POKEMON_ID_PATH)
+    public PlayerPokemonDTO getPlayerPokemon(@PathVariable UUID pokemonId) {
+        log.info("Controller GET " + PLAYER_POKEMON_ID_PATH + " got request for " + pokemonId);
+        return playerService.getPlayerPokemon(pokemonId).orElseThrow(NotFoundException::new);
+    }
+
+    @PostMapping(PLAYER_ID_POKEMON_ID_PATH)
+    public ResponseEntity<PlayerPokemonDTO> buyPlayerPokemon(@PathVariable UUID playerId, @PathVariable UUID pokemonId) {
+        log.info("Controller POST " + PLAYER_ID_POKEMON_ID_PATH + " got request for " + playerId + " to buy " + pokemonId);
+        PlayerPokemonDTO newPlayerPokemon = playerService.buyPokemon(playerId, pokemonId);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .port(8080)
+                .path(PLAYER_POKEMON_ID_PATH)
+                .buildAndExpand(newPlayerPokemon.getId())
+                .toUri();
+        return ResponseEntity.created(location)
+                .body(newPlayerPokemon);
     }
 
 }
