@@ -31,6 +31,10 @@ public class PlayerSkillMapperImpl implements PlayerSkillMapper {
         playerSkillDTO.setId(playerSkill.getId());
         playerSkillDTO.setSkill(skillMapper.skillToSkillDTO(playerSkill.getSkill()));
         playerSkillDTO.setStatus(playerSkill.getStatus());
+        playerSkillDTO.setBuyTransactionId(playerSkill.getBuyTransaction().getId());
+        if (playerSkill.getReturnTransaction() != null) {
+            playerSkillDTO.setReturnTransactionId(playerSkill.getReturnTransaction().getId());
+        }
         return playerSkillDTO;
     }
 }

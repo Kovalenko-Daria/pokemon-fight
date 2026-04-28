@@ -6,14 +6,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
-import ru.kovalenko.pokemon_fight.entities.Player;
-import ru.kovalenko.pokemon_fight.entities.Pokemon;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonBuyDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PokemonType;
+import ru.kovalenko.pokemon_fight.entities.*;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,13 +30,13 @@ class ShopControllerIntegrationTest {
     PokemonRepository pokemonRepository;
 
     @Autowired
-    PlayerPokemonRepository playerPokemonRepository;
+    SkillRepository skillRepository;
 
     @Autowired
     PlayerLevelRepository playerLevelRepository;
 
     @Autowired
-    PokemonLevelRepository pokemonLevelRepository;
+    PlayerSkillRepository playerSkillRepository;
 
     @Autowired
     TransactionRepository transactionRepository;
@@ -47,12 +46,7 @@ class ShopControllerIntegrationTest {
     @Transactional
     @Test
     void testBuyPlayerPokemon() {
-        Player player = playerRepository.save(Player.builder()
-                .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
-                .score(0)
-                .coinAmt(1000)
-                .build());
+        Player player = playerRepository.save(getPlayer());
         Pokemon pokemon = pokemonRepository.save(Pokemon.builder().pokemonType(PokemonType.FIRE).price(100).build());
         PlayerPokemonBuyDTO playerPokemonBuyDTO = PlayerPokemonBuyDTO.builder()
                 .playerId(player.getId())
@@ -65,7 +59,69 @@ class ShopControllerIntegrationTest {
         assertEquals(ShopService.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
         assertEquals(PokemonType.FIRE, playerPokemon.getPokemonType());
         assertNotNull(playerPokemon.getTransactionId());
-        assertTrue(transactionRepository.findById(playerPokemon.getTransactionId()).isPresent());
+        Optional<Transaction> transaction = transactionRepository.findById(playerPokemon.getTransactionId());
+        assertTrue(transaction.isPresent());
+        assertEquals(TransactionType.BUY_POKEMON, transaction.get().getType());
+    }
+
+    @Rollback
+    @Transactional
+    @Test
+    void testBuyPlayerSkill() {
+        Player player = playerRepository.save(getPlayer());
+        Skill skill = skillRepository.save(Skill.builder()
+                .name("testSkill")
+                .heal(10)
+                .harm(10)
+                .price(100)
+                .build());
+        PlayerSkillBuyDTO playerSkillBuyDTO = PlayerSkillBuyDTO.builder()
+                .playerId(player.getId())
+                .skillId(skill.getId())
+                .build();
+        PlayerSkillDTO playerSkill = shopController.buySkill(playerSkillBuyDTO).getBody();
+        assertNotNull(playerSkill);
+        assertEquals(skill.getName(), playerSkill.getSkill().getName());
+        assertEquals(SkillStatus.NEW, playerSkill.getStatus());
+        assertNotNull(playerSkill.getBuyTransactionId());
+        Optional<Transaction> transaction = transactionRepository.findById(playerSkill.getBuyTransactionId());
+        assertTrue(transaction.isPresent());
+        assertEquals(TransactionType.BUY_SKILL, transaction.get().getType());
+    }
+
+    @Rollback
+    @Transactional
+    @Test
+    void testReturnPlayerSkill() {
+        Player player = playerRepository.save(getPlayer());
+        Skill skill = skillRepository.save(Skill.builder()
+                .name("testSkill")
+                .heal(10)
+                .harm(10)
+                .price(100)
+                .build());
+        PlayerSkillBuyDTO playerSkillBuyDTO = PlayerSkillBuyDTO.builder()
+                .playerId(player.getId())
+                .skillId(skill.getId())
+                .build();
+        PlayerSkillDTO playerSkill = shopController.buySkill(playerSkillBuyDTO).getBody();
+        shopController.returnSkill(playerSkill.getId());
+        Optional<PlayerSkill> playerSkillReturned = playerSkillRepository.findById(playerSkill.getId());
+        assertTrue(playerSkillReturned.isPresent());
+        assertEquals(SkillStatus.RETURNED, playerSkillReturned.get().getStatus());
+        assertNotNull(playerSkillReturned.get().getReturnTransaction());
+        Optional<Transaction> transaction = transactionRepository.findById(playerSkillReturned.get().getReturnTransaction().getId());
+        assertTrue(transaction.isPresent());
+        assertEquals(TransactionType.RETURN_SKILL, transaction.get().getType());
+    }
+
+    Player getPlayer() {
+        return Player.builder()
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
+                .build();
     }
 
 }

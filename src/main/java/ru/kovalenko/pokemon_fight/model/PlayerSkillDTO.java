@@ -15,4 +15,8 @@ public class PlayerSkillDTO {
     private SkillDTO skill;
 
     private SkillStatus status;
+
+    private UUID buyTransactionId;
+
+    private UUID returnTransactionId;
 }
