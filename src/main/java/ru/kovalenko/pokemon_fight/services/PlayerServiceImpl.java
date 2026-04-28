@@ -1,6 +1,9 @@
 package ru.kovalenko.pokemon_fight.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
@@ -11,6 +14,7 @@ import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
+import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
 import ru.kovalenko.pokemon_fight.repositories.*;
 
 import java.util.List;
@@ -78,5 +82,27 @@ public class PlayerServiceImpl implements PlayerService {
                 .stream()
                 .map(playerSkillMapper::playerSkillToPlayerSkillDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset) {;
+        return playerRepository.findAll(buildPageRequest(limit, offset)).getContent()
+                .stream()
+                .map(playerMapper::playerToPlayerTopDTO)
+                .collect(Collectors.toList());
+    }
+
+    public PageRequest buildPageRequest(Integer limit, Integer offset) {
+        int queryLimit = DEFAULT_LIMIT;
+        int queryOffset = DEFAULT_OFFSET;
+        if (limit != null && limit > 0) {
+            queryLimit = limit;
+        }
+        if (offset != null && offset > 0) {
+            queryOffset = offset;
+        }
+
+        Sort sort = Sort.by(Sort.Order.desc("score"), Sort.Order.asc("nickname"));
+        return PageRequest.of(queryOffset, queryLimit, sort);
     }
 }

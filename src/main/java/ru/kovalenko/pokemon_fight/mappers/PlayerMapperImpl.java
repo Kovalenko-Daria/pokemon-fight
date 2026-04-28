@@ -3,6 +3,7 @@ package ru.kovalenko.pokemon_fight.mappers;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
+import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
 
 @Component
 public class PlayerMapperImpl implements PlayerMapper {
@@ -32,5 +33,14 @@ public class PlayerMapperImpl implements PlayerMapper {
         playerDTO.setCoinAmt(player.getCoinAmt());
         playerDTO.setPlayerLevel(player.getPlayerLevel().getNumber());
         return playerDTO;
+    }
+
+    @Override
+    public PlayerTopDTO playerToPlayerTopDTO(Player player) {
+        PlayerTopDTO playerTopDTO = new PlayerTopDTO();
+        playerTopDTO.setNickname(player.getNickname());
+        playerTopDTO.setScore(player.getScore());
+        playerTopDTO.setPlayerLevel(player.getPlayerLevel().getNumber());
+        return playerTopDTO;
     }
 }
