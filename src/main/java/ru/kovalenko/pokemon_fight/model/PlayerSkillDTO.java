@@ -14,9 +14,9 @@ public class PlayerSkillDTO {
 
     private UUID id;
 
-    private PlayerDTO player_DTO_id;
+    private String playerId;
 
-    private SkillDTO skillDTO;
+    private SkillDTO skill;
 
     private BuyTransaction transaction;
 

@@ -1,8 +1,8 @@
 package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import lombok.*;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import ru.kovalenko.pokemon_fight.model.SkillStatus;
@@ -12,6 +12,9 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class PlayerSkill {
 
     @Id
@@ -20,7 +23,7 @@ public class PlayerSkill {
 
     @ManyToOne
     @JoinColumn(name = "player_id")
-    private Player player_id;
+    private Player player;
 
     @ManyToOne
     @JoinColumn(name = "skill_id")

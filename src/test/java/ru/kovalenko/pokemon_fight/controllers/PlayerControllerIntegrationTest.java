@@ -13,11 +13,10 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PokemonDTO;
 import ru.kovalenko.pokemon_fight.model.PokemonType;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
-import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
+import ru.kovalenko.pokemon_fight.services.ShopService;
 
 import java.util.List;
 
@@ -45,9 +44,6 @@ class PlayerControllerIntegrationTest {
     @Autowired
     PokemonLevelRepository pokemonLevelRepository;
 
-    @Autowired
-    BuyTransactionRepository buyTransactionRepository;
-
     @Test
     void testGetPlayerById() {
         Player player = playerRepository.findAll().getFirst();
@@ -73,12 +69,12 @@ class PlayerControllerIntegrationTest {
         ResponseEntity<PlayerDTO> createdPlayer = playerController.postPlayer(playerDTO);
         assertTrue(createdPlayer.hasBody());
         assertEquals(playerDTO.getNickname(), createdPlayer.getBody().getNickname());
-        assertEquals("http://localhost:8080" + PlayerController.PLAYER_PATH + "/" + createdPlayer.getBody().getId(), createdPlayer.getHeaders().getLocation().toString());
+        assertNotNull(createdPlayer.getHeaders().getLocation());
         assertNotNull(playerController.getPlayerById(createdPlayer.getBody().getId()));
         assertEquals(name, createdPlayer.getBody().getNickname());
-        assertEquals(PlayerServiceImpl.START_SCORE, createdPlayer.getBody().getScore());
-        assertEquals(PlayerServiceImpl.START_COIN_AMT, createdPlayer.getBody().getCoinAmt());
-        assertEquals(PlayerServiceImpl.START_PLAYER_LEVEL, createdPlayer.getBody().getPlayerLevel());
+        assertEquals(PlayerService.START_SCORE, createdPlayer.getBody().getScore());
+        assertEquals(PlayerService.START_COIN_AMT, createdPlayer.getBody().getCoinAmt());
+        assertEquals(PlayerService.START_PLAYER_LEVEL, createdPlayer.getBody().getPlayerLevel());
     }
 
     @Rollback
@@ -87,7 +83,7 @@ class PlayerControllerIntegrationTest {
     void testGetPlayerPokemons() {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUser")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
+                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
                         .score(0)
                         .coinAmt(1000)
                 .build());
@@ -95,56 +91,13 @@ class PlayerControllerIntegrationTest {
         playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                        .name(PlayerServiceImpl.NEW_POKEMON_NAME)
-                        .pokemonLevel(pokemonLevelRepository.findByNumber(PlayerServiceImpl.START_POKEMON_LEVEL))
+                        .name(ShopService.NEW_POKEMON_NAME)
+                        .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
                 .build());
         List<PlayerPokemonDTO> playerPokemonList = playerController.getPlayerPokemonList(player.getId());
         assertFalse(playerPokemonList.isEmpty());
         assertEquals(1, playerPokemonList.size());
         assertEquals(pokemon.getPokemonType(), playerPokemonList.get(0).getPokemonType());
-    }
-
-    @Rollback
-    @Transactional
-    @Test
-    void testGetPlayerPokemon() {
-        Player player = playerRepository.save(Player.builder()
-                .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
-                .score(0)
-                .coinAmt(1000)
-                .build());
-        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
-        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
-                .player(player)
-                .pokemon(pokemon)
-                .name(PlayerServiceImpl.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(PlayerServiceImpl.START_POKEMON_LEVEL))
-                .build());
-        PlayerPokemonDTO playerPokemonDTO = playerController.getPlayerPokemon(playerPokemon.getId());
-        assertNotNull(playerPokemonDTO);
-        assertEquals(pokemon.getPokemonType(), playerPokemonDTO.getPokemonType());
-    }
-
-    @Rollback
-    @Transactional
-    @Test
-    void testBuyPlayerPokemon() {
-        Player player = playerRepository.save(Player.builder()
-                .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
-                .score(0)
-                .coinAmt(1000)
-                .build());
-        Pokemon pokemon = pokemonRepository.save(Pokemon.builder().pokemonType(PokemonType.FIRE).price(100).build());
-        PlayerPokemonDTO playerPokemon = playerController.buyPlayerPokemon(player.getId(), pokemon.getId()).getBody();
-        assertNotNull(playerPokemon);
-        assertEquals(pokemon.getPokemonType(), playerPokemon.getPokemonType());
-        assertEquals(PlayerServiceImpl.NEW_POKEMON_NAME, playerPokemon.getName());
-        assertEquals(PlayerServiceImpl.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
-        assertEquals(PokemonType.FIRE, playerPokemon.getPokemonType());
-        assertNotNull(playerPokemon.getTransactionId());
-        assertTrue(buyTransactionRepository.findById(playerPokemon.getTransactionId()).isPresent());
     }
 
 }

@@ -9,6 +9,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
+import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
 import java.net.URI;
@@ -20,17 +21,12 @@ import java.util.UUID;
 @RestController
 public class PlayerController {
 
-    public static final String PLAYER_PATH = "/api/v1/player";
-
+    public static final String PLAYER_PATH = "/api/v1/player/enter";
     public static final String PLAYER_ID_PATH = "/api/v1/player/{playerId}";
-
     public static final String PLAYER_REGISTER_PATH = "/api/v1/player/register";
-
     public static final String PLAYER_ID_POKEMON_PATH = "/api/v1/player/{playerId}/pokemon";
+    public static final String PLAYER_ID_SKILL_PATH = "/api/v1/player/{playerId}/skill";
 
-    public static final String PLAYER_ID_POKEMON_ID_PATH = "/api/v1/player/{playerId}/pokemon/{pokemonId}";
-
-    public static final String PLAYER_POKEMON_ID_PATH = "/api/v1/player/pokemon/{pokemonId}";
 
     private final PlayerService playerService;
 
@@ -66,24 +62,10 @@ public class PlayerController {
         return playerService.getPlayerPokemons(playerId);
     }
 
-    @GetMapping(PLAYER_POKEMON_ID_PATH)
-    public PlayerPokemonDTO getPlayerPokemon(@PathVariable UUID pokemonId) {
-        log.info("Controller GET " + PLAYER_POKEMON_ID_PATH + " got request for " + pokemonId);
-        return playerService.getPlayerPokemon(pokemonId).orElseThrow(NotFoundException::new);
-    }
-
-    @PostMapping(PLAYER_ID_POKEMON_ID_PATH)
-    public ResponseEntity<PlayerPokemonDTO> buyPlayerPokemon(@PathVariable UUID playerId, @PathVariable UUID pokemonId) {
-        log.info("Controller POST " + PLAYER_ID_POKEMON_ID_PATH + " got request for " + playerId + " to buy " + pokemonId);
-        PlayerPokemonDTO newPlayerPokemon = playerService.buyPokemon(playerId, pokemonId);
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .port(8080)
-                .path(PLAYER_POKEMON_ID_PATH)
-                .buildAndExpand(newPlayerPokemon.getId())
-                .toUri();
-        return ResponseEntity.created(location)
-                .body(newPlayerPokemon);
+    @GetMapping(PLAYER_ID_SKILL_PATH)
+    public List<PlayerSkillDTO> getPlayerSkillList(@PathVariable UUID playerId) {
+        log.info("Controller GET " + PLAYER_ID_SKILL_PATH + " got request for " + playerId);
+        return playerService.getPlayerSkills(playerId);
     }
 
 }

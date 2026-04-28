@@ -12,9 +12,9 @@ import java.util.UUID;
 public class GamePokemonDTO {
     private UUID id;
 
-    private GameDTO gameDTO;
+    private GameDTO game;
 
-    private PlayerPokemonDTO playerPokemonDTO;
+    private PlayerPokemonDTO playerPokemon;
 
     private Integer hp;
 }

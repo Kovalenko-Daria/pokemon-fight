@@ -17,7 +17,7 @@ public class GameActionDTO {
 
     private GamePokemonDTO attackPokemon;
 
-    private SkillDTO attackSkillDTO;
+    private SkillDTO attackSkill;
 
     private GamePokemonDTO defensePokemon;
 

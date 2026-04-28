@@ -1,6 +1,8 @@
 package ru.kovalenko.pokemon_fight.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,6 +16,8 @@ import java.util.UUID;
 @Setter
 public class SkillDTO {
 
+    @NotNull
+    @NotBlank
     private UUID id;
 
     private String name;
