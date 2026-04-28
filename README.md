@@ -47,10 +47,11 @@ erDiagram
     PLAYER_SKILL {
         uuid player_id FK
         uuid skill_id FK  
-        uuid transaction_id FK
+        uuid TRANSACTION_id FK
+        uuid return_transaction_id FK
         enum status      
     }
-    BUY_TRANSACTION {
+    TRANSACTION {
         uuid id PK
         int pay_amt
         enum type
@@ -84,9 +85,10 @@ erDiagram
     PLAYER_LEVEL ||--o{ PLAYER : "assigned to"
     PLAYER ||--|{ PLAYER_POKEMON : has
     POKEMON ||--o{ PLAYER_POKEMON : "belongs to"
-    PLAYER_POKEMON |o--o| BUY_TRANSACTION : "bought by"
+    PLAYER_POKEMON |o--o| TRANSACTION : "bought by"
     POKEMON_LEVEL ||--o{ PLAYER_POKEMON : "assigned to"
-    PLAYER_SKILL |o--o| BUY_TRANSACTION : "bought by"
+    PLAYER_SKILL |o--o| TRANSACTION : "bought by"
+    PLAYER_SKILL |o--o| TRANSACTION : "returned by"
     PLAYER ||--o{ PLAYER_SKILL : has
     SKILL ||--o{ PLAYER_SKILL : "belongs to"
     POKEMON ||--|{ DEFAULT_POKEMON_SKILL : has

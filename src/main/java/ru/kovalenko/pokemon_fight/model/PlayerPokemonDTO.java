@@ -1,8 +1,6 @@
 package ru.kovalenko.pokemon_fight.model;
 
 import lombok.*;
-import ru.kovalenko.pokemon_fight.entities.BuyTransaction;
-import ru.kovalenko.pokemon_fight.entities.PokemonLevel;
 
 import java.util.UUID;
 

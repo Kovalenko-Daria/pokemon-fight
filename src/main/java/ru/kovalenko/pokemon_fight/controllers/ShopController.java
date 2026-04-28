@@ -21,10 +21,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RestController
 public class ShopController {
+
     public static final String SHOP_BUY_POKEMON_PATH = "/api/v1/shop/buy/pokemon";
-
     public static final String SHOP_BUY_SKILL_PATH = "/api/v1/shop/buy/skill";
-
     public static final String SHOP_RETURN_SKILL_ID_PATH = "/api/v1/shop/return/skill/{playerSkillId}";
 
     private final ShopService shopService;

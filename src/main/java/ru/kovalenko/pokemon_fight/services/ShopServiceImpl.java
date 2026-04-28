@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -22,7 +23,7 @@ public class ShopServiceImpl implements ShopService {
     private final PokemonRepository pokemonRepository;
     private final PlayerPokemonRepository playerPokemonRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
-    private final BuyTransactionRepository buyTransactionRepository;
+    private final TransactionRepository transactionRepository;
 
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
@@ -50,7 +51,7 @@ public class ShopServiceImpl implements ShopService {
         if (player.get().getCoinAmt() < skill.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
-        BuyTransaction buyTransaction = buyTransactionRepository.save(BuyTransaction.builder()
+        Transaction transaction = transactionRepository.save(Transaction.builder()
                 .type(TransactionType.BUY_SKILL)
                 .payAmt(skill.get().getPrice())
                 .build());
@@ -60,16 +61,33 @@ public class ShopServiceImpl implements ShopService {
         PlayerSkill playerSkill = PlayerSkill.builder()
                 .player(player.get())
                 .skill(skill.get())
-                .transaction(buyTransaction)
+                .buyTransaction(transaction)
                 .status(SkillStatus.NEW)
                 .build();
 
         return playerSkillMapper.playerSkillToPlayerSkillDTO(playerSkillRepository.save(playerSkill));
     }
 
+    @Transactional
     @Override
     public void returnSkill(UUID playerSkillId) {
-
+        PlayerSkill playerSkill = playerSkillRepository.findById(playerSkillId).orElseThrow(NotFoundException::new);
+        if (playerSkill.getStatus() == SkillStatus.RETURNED || playerSkill.getStatus() == SkillStatus.USED) {
+            throw new WrongStatusException();
+        }
+        if (playerSkill.getBuyTransaction() == null) {
+            throw new NotFoundException();
+        }
+        Transaction returnTransaction = transactionRepository
+                .save(Transaction.builder()
+                        .type(TransactionType.RETURN_SKILL)
+                        .payAmt(playerSkill.getBuyTransaction().getPayAmt())
+                .build());
+        playerSkill.setStatus(SkillStatus.RETURNED);
+        playerSkill.setReturnTransaction(returnTransaction);
+        playerSkillRepository.save(playerSkill);
+        playerSkill.getPlayer().setCoinAmt(playerSkill.getPlayer().getCoinAmt() + returnTransaction.getPayAmt());
+        playerRepository.save(playerSkill.getPlayer());
     }
 
     @Transactional
@@ -86,13 +104,13 @@ public class ShopServiceImpl implements ShopService {
         if (player.get().getCoinAmt() < pokemon.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
-        BuyTransaction buyTransaction = buyTransactionRepository.save(BuyTransaction.builder()
+        Transaction transaction = transactionRepository.save(Transaction.builder()
                 .type(TransactionType.BUY_POKEMON)
                 .payAmt(pokemon.get().getPrice())
                 .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - pokemon.get().getPrice());
         playerRepository.save(player.get());
-        return addPokemon(playerPokemonBuyDTO.getPlayerId(), playerPokemonBuyDTO.getPokemonId(), buyTransaction.getId());
+        return addPokemon(playerPokemonBuyDTO.getPlayerId(), playerPokemonBuyDTO.getPokemonId(), transaction.getId());
     }
 
     @Transactional
@@ -104,7 +122,7 @@ public class ShopServiceImpl implements ShopService {
                 .pokemonLevel(pokemonLevelRepository.findByNumber(START_POKEMON_LEVEL))
                 .build();
         if (transactionId != null) {
-            playerPokemon.setTransaction(buyTransactionRepository.findById(transactionId).orElseThrow(NotFoundException::new));
+            playerPokemon.setTransaction(transactionRepository.findById(transactionId).orElseThrow(NotFoundException::new));
         }
         return playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemonRepository.save(playerPokemon));
     }

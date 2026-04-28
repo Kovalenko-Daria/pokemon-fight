@@ -40,7 +40,7 @@ class ShopControllerIntegrationTest {
     PokemonLevelRepository pokemonLevelRepository;
 
     @Autowired
-    BuyTransactionRepository buyTransactionRepository;
+    TransactionRepository transactionRepository;
 
 
     @Rollback
@@ -65,7 +65,7 @@ class ShopControllerIntegrationTest {
         assertEquals(ShopService.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
         assertEquals(PokemonType.FIRE, playerPokemon.getPokemonType());
         assertNotNull(playerPokemon.getTransactionId());
-        assertTrue(buyTransactionRepository.findById(playerPokemon.getTransactionId()).isPresent());
+        assertTrue(transactionRepository.findById(playerPokemon.getTransactionId()).isPresent());
     }
 
 }

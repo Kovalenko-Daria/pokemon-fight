@@ -30,8 +30,12 @@ public class PlayerSkill {
     private Skill skill;
 
     @ManyToOne
-    @JoinColumn(name = "transaction_id")
-    private BuyTransaction transaction;
+    @JoinColumn(name = "buy_transaction_id")
+    private Transaction buyTransaction;
+
+    @ManyToOne
+    @JoinColumn(name = "return_transaction_id")
+    private Transaction returnTransaction;
 
     @Enumerated(EnumType.STRING)
     @JdbcType(PostgreSQLEnumJdbcType.class)

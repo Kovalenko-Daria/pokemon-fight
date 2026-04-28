@@ -32,5 +32,5 @@ public class PlayerPokemon {
 
     @OneToOne
     @JoinColumn(name = "transaction_id")
-    private BuyTransaction transaction;
+    private Transaction transaction;
 }
