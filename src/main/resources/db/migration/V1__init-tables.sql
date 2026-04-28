@@ -55,15 +55,15 @@ CREATE TABLE player_pokemon (
     player_id UUID REFERENCES player(id),
     pokemon_id UUID NOT NULL REFERENCES pokemon(id),
     pokemon_level_id UUID NOT NULL REFERENCES pokemon_level(id),
-    transaction_id UUID REFERENCES transaction(id),
-    return_transaction_id UUID REFERENCES transaction(id)
+    transaction_id UUID REFERENCES transaction(id)
 );
 
 CREATE TABLE player_skill (
     id UUID PRIMARY KEY,
     player_id UUID NOT NULL REFERENCES player(id),
     skill_id UUID NOT NULL REFERENCES skill(id),
-    transaction_id UUID NOT NULL REFERENCES transaction(id),
+    buy_transaction_id UUID NOT NULL REFERENCES transaction(id),
+    return_transaction_id UUID REFERENCES transaction(id),
     status skillstatus NOT NULL
 );
 
