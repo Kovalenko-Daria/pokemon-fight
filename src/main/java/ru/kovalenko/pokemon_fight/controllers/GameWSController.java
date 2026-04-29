@@ -8,9 +8,8 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
-import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
-import ru.kovalenko.pokemon_fight.model.GameStatus;
+import ru.kovalenko.pokemon_fight.model.GameDataDTO;
 import ru.kovalenko.pokemon_fight.services.GameService;
 
 import java.util.UUID;
@@ -31,29 +30,15 @@ public class GameWSController {
 
     @MessageMapping(JOIN_GAME_PATH)
     public void joinGame(@PathVariable UUID gameId) {
-        GameStatus gameStatus = GameStatus.NOT_EXISTING;
-        try {
-            gameStatus = gameService.getGameStatus(gameId);
-            log.info("Game " + gameId + " is joined");
-        }
-        catch (NotFoundException e) {
-            log.info("Game " + gameId + " not found");
-        }
-        messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameStatus);
+        GameDataDTO gameData = gameService.getGameData(gameId);
+        messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameData);
     }
 
     @MessageMapping(MOVE_GAME_PATH)
     public void moveGame(@PathVariable UUID gameId,
                          @Payload GameActionDTO playerGameActionDTO) {
-        GameStatus gameStatus = GameStatus.NOT_EXISTING;
-        try {
-            gameStatus = gameService.getGameStatus(gameId);
-            log.info("Game " + gameId + " is moved");
-        }
-        catch (NotFoundException e) {
-            log.info("Game " + gameId + " not found");
-        }
-        messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameStatus);
+        GameDataDTO gameData = gameService.movePlayer(playerGameActionDTO);
+        messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameData);
     }
 
 }

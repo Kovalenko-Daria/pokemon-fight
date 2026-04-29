@@ -5,9 +5,7 @@ import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.Game;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.mappers.GameMapper;
-import ru.kovalenko.pokemon_fight.model.GameDTO;
-import ru.kovalenko.pokemon_fight.model.GameStatus;
-import ru.kovalenko.pokemon_fight.model.StartGameDTO;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.GameRepository;
 
 import java.util.UUID;
@@ -29,8 +27,17 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameStatus getGameStatus(UUID gameId) {
-        Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
-        return game.getStatus();
+    public GameDataDTO getGameData(UUID gameId) {
+        return null;
+    }
+
+    @Override
+    public GameDataDTO moveComputer(UUID gameId) {
+        return null;
+    }
+
+    @Override
+    public GameDataDTO movePlayer(GameActionDTO playerGameActionDTO) {
+        return null;
     }
 }
