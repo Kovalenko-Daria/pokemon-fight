@@ -7,6 +7,7 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataDTO;
@@ -36,7 +37,7 @@ public class GameWSController {
 
     @MessageMapping(MOVE_GAME_PATH)
     public void moveGame(@PathVariable UUID gameId,
-                         @Payload GameActionDTO playerGameActionDTO) {
+                         @Payload @Validated GameActionDTO playerGameActionDTO) {
         GameDataDTO gameData = gameService.movePlayer(playerGameActionDTO);
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameData);
     }

@@ -1,25 +1,26 @@
 package ru.kovalenko.pokemon_fight.model;
 
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
-@Getter
-@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class GameActionDTO {
-    private UUID id;
 
-    private GameDTO gameDTO;
+    @NotNull
+    private UUID gameId;
 
-    private GamePokemonDTO attackPokemon;
+    @NotNull
+    private UUID attackGamePokemonId;
 
-    private SkillDTO attackSkill;
+    @NotNull
+    private UUID attackSkillId;
 
-    private GamePokemonDTO defensePokemon;
-
-    private LocalDateTime time;
+    @NotNull
+    private UUID defenseGamePokemonId;
 }

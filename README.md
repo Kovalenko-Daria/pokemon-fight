@@ -95,3 +95,9 @@ erDiagram
     SKILL ||--o{ DEFAULT_POKEMON_SKILL : "belongs to"
 
 ```
+
+## API
+
+## Диаграмма входа
+
+## Диаграмма игры

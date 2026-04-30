@@ -15,6 +15,7 @@ public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
         PlayerPokemon playerPokemon = new PlayerPokemon();
         playerPokemon.setId(playerPokemonDTO.getId());
         playerPokemon.setName(playerPokemonDTO.getName());
+        playerPokemon.setWinAmt(playerPokemonDTO.getWinAmt());
         return playerPokemon;
     }
 
@@ -31,6 +32,7 @@ public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
         if (playerPokemon.getTransaction() != null) {
             playerPokemonDTO.setTransactionId(playerPokemon.getTransaction().getId());
         }
+        playerPokemonDTO.setWinAmt(playerPokemon.getWinAmt());
         return playerPokemonDTO;
     }
 }

@@ -15,6 +15,8 @@ public class PlayerPokemonDTO {
 
     private String name;
 
+    private Integer winAmt;
+
     private PokemonType pokemonType;
 
     private Integer pokemonLevel;

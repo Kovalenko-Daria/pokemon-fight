@@ -18,6 +18,8 @@ public class PlayerPokemon {
 
     private String name;
 
+    private Integer winAmt;
+
     @ManyToOne
     @JoinColumn(name = "player_id")
     private Player player;

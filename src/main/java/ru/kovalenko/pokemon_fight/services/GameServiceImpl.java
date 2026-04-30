@@ -1,13 +1,19 @@
 package ru.kovalenko.pokemon_fight.services;
 
+import jakarta.servlet.UnavailableException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.kovalenko.pokemon_fight.entities.Game;
+import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.GameMapper;
+import ru.kovalenko.pokemon_fight.mappers.GamePokemonMapper;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.repositories.GameRepository;
+import ru.kovalenko.pokemon_fight.repositories.*;
 
+import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 @Service
@@ -15,29 +21,131 @@ import java.util.UUID;
 public class GameServiceImpl implements GameService {
 
     private final GameRepository gameRepository;
+    private final GamePokemonRepository gamePokemonRepository;
+    private final PlayerPokemonRepository playerPokemonRepository;
+    private final PlayerSkillRepository playerSkillRepository;
+    private final PlayerRepository playerRepository;
+    private final PlayerLevelRepository playerLevelRepository;
+    private final PokemonLevelRepository pokemonLevelRepository;
+    private final SkillRepository skillRepository;
     private final GameMapper gameMapper;
+    private final GamePokemonMapper gamePokemonMapper;
 
+    @Transactional
     @Override
     public GameDTO startGame(StartGameDTO startGameDTO) {
         Game newGame = Game.builder()
                 .type(startGameDTO.getGameType())
                 .status(GameStatus.NEW)
                 .build();
-        return gameMapper.gameToGameDTO(gameRepository.save(newGame));
+        gameRepository.save(newGame);
+        GamePokemon newGamePokemon = GamePokemon.builder()
+                .game(newGame)
+                .playerPokemon(playerPokemonRepository.findById(startGameDTO.getPlayerPokemonId()).orElseThrow(NotFoundException::new))
+                .build();
+        gamePokemonRepository.save(newGamePokemon);
+        if (startGameDTO.getGameType() == GameType.COMPUTER) {
+            addComputerPokemon(newGame.getId());
+        }
+        return gameMapper.gameToGameDTO(newGame);
     }
 
     @Override
     public GameDataDTO getGameData(UUID gameId) {
-        return null;
+        return GameDataDTO.builder()
+                .game(gameMapper.gameToGameDTO(gameRepository.findById(gameId).orElseThrow(NotFoundException::new)))
+                .gamePokemons(gamePokemonRepository.findAllByGameId(gameId)
+                        .stream()
+                        .map(gamePokemonMapper::gamePokemonToGamePokemonDTO)
+                        .toList())
+                .build();
     }
 
     @Override
     public GameDataDTO moveComputer(UUID gameId) {
-        return null;
+        UUID computerId = playerRepository.findByNickname("computer").getId();
+        GamePokemon computerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerId(gameId, computerId);
+        GamePokemon playerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerIdNot(gameId, computerId);
+        GameActionDTO gameActionDTO = GameActionDTO.builder()
+                .gameId(gameId)
+                .attackGamePokemonId(computerGamePokemon.getPlayerPokemon().getId())
+                .attackSkillId(computerGamePokemon.getPlayerPokemon().getPokemon().getDefaultSkills().stream().findFirst().orElseThrow(NotFoundException::new).getId())
+                .defenseGamePokemonId(playerGamePokemon.getPlayerPokemon().getId())
+                .build();
+        useSkill(gameActionDTO);
+        return getGameData(gameId);
     }
 
     @Override
     public GameDataDTO movePlayer(GameActionDTO playerGameActionDTO) {
-        return null;
+        useSkill(playerGameActionDTO);
+        return getGameData(playerGameActionDTO.getGameId());
+    }
+
+    @Transactional
+    void useSkill(GameActionDTO playerGameActionDTO) {
+        Skill attackSkill = skillRepository.findById(playerGameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new);
+        List<Skill> defaultSkills = playerPokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new)
+                .getPokemon()
+                .getDefaultSkills()
+                .stream()
+                .filter(skill -> skill.getId().equals(playerGameActionDTO.getAttackSkillId()))
+                .toList();
+        if (defaultSkills.isEmpty()) {
+            UUID playerId = playerPokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new).getPlayer().getId();
+            List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(playerId, playerGameActionDTO.getAttackSkillId(), SkillStatus.NEW);
+            if (availableSkills.isEmpty()) {
+                throw new UnavailableItemException("Unavailable item chosen");
+            }
+            PlayerSkill playerSkill = availableSkills.get(0);
+            playerSkill.setStatus(SkillStatus.USED);
+            playerSkillRepository.save(playerSkill);
+        }
+        GamePokemon attackGamePokemon = gamePokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new);
+        attackGamePokemon.setHp(attackGamePokemon.getHp() + attackSkill.getHeal());
+        gamePokemonRepository.save(attackGamePokemon);
+        GamePokemon defenseGamePokemon = gamePokemonRepository.findById(playerGameActionDTO.getDefenseGamePokemonId()).orElseThrow(NotFoundException::new);
+        defenseGamePokemon.setHp(Math.max(defenseGamePokemon.getHp() - attackSkill.getHarm(), 0));
+        gamePokemonRepository.save(defenseGamePokemon);
+        updateGame(playerGameActionDTO.getGameId());
+    }
+
+    void updateGame(UUID gameId) {
+        List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameId(gameId);
+        if (gamePokemons.stream()
+                .anyMatch(gamePokemon -> gamePokemon.getHp() == 0)) {
+            Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
+            game.setStatus(GameStatus.FINISHED);
+            Player winnerPlayer = gamePokemons.stream().filter(gamePokemon -> gamePokemon.getHp() > 0).findFirst().orElseThrow(NotFoundException::new)
+                    .getPlayerPokemon()
+                    .getPlayer();
+            PlayerPokemon playerPokemon = gamePokemons.stream().filter(gamePokemon -> gamePokemon.getHp() > 0).findFirst().orElseThrow(NotFoundException::new)
+                    .getPlayerPokemon();
+            game.setWinnerPlayer(winnerPlayer);
+            gameRepository.save(game);
+            if (!winnerPlayer.getNickname().equals("computer")) {
+                winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + 100);
+                winnerPlayer.setScore(winnerPlayer.getScore() + 100);
+                PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreGreaterThanOrderByNumberAsc(winnerPlayer.getScore());
+                winnerPlayer.setPlayerLevel(playerLevel);
+                playerRepository.save(winnerPlayer);
+                playerPokemon.setWinAmt(playerPokemon.getWinAmt() + 1);
+                PokemonLevel pokemonLevel = pokemonLevelRepository.findFirstByStartWinAmtGreaterThanOrderByNumberAsc(playerPokemon.getWinAmt());
+                playerPokemon.setPokemonLevel(pokemonLevel);
+                playerPokemonRepository.save(playerPokemon);
+            }
+       }
+    }
+
+    void addComputerPokemon(UUID gameId) {
+        UUID computerId = playerRepository.findByNickname("computer").getId();
+        List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);
+        Random rand = new Random();
+        int randomIndex = rand.nextInt(computerPokemons.size());
+        GamePokemon computerGamePokemon = GamePokemon.builder()
+                .game(gameRepository.findById(gameId).orElseThrow(NotFoundException::new))
+                .playerPokemon(playerPokemonRepository.findById(computerPokemons.get(randomIndex).getId()).orElseThrow(NotFoundException::new))
+                .build();
+        gamePokemonRepository.save(computerGamePokemon);
     }
 }

@@ -34,9 +34,9 @@ INSERT INTO pokemon_level (id, number, start_win_amt) VALUES
 (gen_random_uuid(), 4, 15),
 (gen_random_uuid(), 5, 20);
 
-INSERT INTO player_pokemon (id, name, player_id, pokemon_id, pokemon_level_id) VALUES
-(gen_random_uuid(), 'Pikachu', (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'ELECTRICITY'), (SELECT id FROM pokemon_level WHERE number = 1)),
-(gen_random_uuid(), 'Bulbasaur', (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'GRASS'), (SELECT id FROM pokemon_level WHERE number = 1)),
-(gen_random_uuid(), 'Charmander', (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'FIRE'), (SELECT id FROM pokemon_level WHERE number = 1)),
-(gen_random_uuid(), 'Squirtle', (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'WATER'), (SELECT id FROM pokemon_level WHERE number = 1));
+INSERT INTO player_pokemon (id, name, win_amt, player_id, pokemon_id, pokemon_level_id) VALUES
+(gen_random_uuid(), 'Pikachu', 0, (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'ELECTRICITY'), (SELECT id FROM pokemon_level WHERE number = 1)),
+(gen_random_uuid(), 'Bulbasaur', 0, (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'GRASS'), (SELECT id FROM pokemon_level WHERE number = 1)),
+(gen_random_uuid(), 'Charmander',0, (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'FIRE'), (SELECT id FROM pokemon_level WHERE number = 1)),
+(gen_random_uuid(), 'Squirtle',0, (SELECT id FROM player WHERE nickname = 'computer'), (SELECT id FROM pokemon WHERE type = 'WATER'), (SELECT id FROM pokemon_level WHERE number = 1));
 

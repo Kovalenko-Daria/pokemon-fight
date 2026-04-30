@@ -13,7 +13,6 @@ public class GameActionMapperImpl implements GameActionMapper {
             return null;
         }
         GameAction gameAction = new GameAction();
-        gameAction.setId(gameActionDTO.getId());
         return gameAction;
     }
 
@@ -23,7 +22,10 @@ public class GameActionMapperImpl implements GameActionMapper {
             return null;
         }
         GameActionDTO gameActionDTO = new GameActionDTO();
-        gameActionDTO.setId(gameAction.getId());
+        gameActionDTO.setGameId(gameAction.getGame().getId());
+        gameActionDTO.setAttackGamePokemonId(gameAction.getAttackPokemon().getId());
+        gameActionDTO.setAttackSkillId(gameAction.getAttackSkill().getId());
+        gameActionDTO.setDefenseGamePokemonId(gameAction.getDefensePokemon().getId());
         return gameActionDTO;
     }
 }

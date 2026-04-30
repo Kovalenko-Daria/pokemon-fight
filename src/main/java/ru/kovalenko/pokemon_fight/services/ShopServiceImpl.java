@@ -120,6 +120,7 @@ public class ShopServiceImpl implements ShopService {
                 .player(playerRepository.findById(playerId).orElseThrow(NotFoundException::new))
                 .pokemon(pokemonRepository.findById(pokemonId).orElseThrow(NotFoundException::new))
                 .pokemonLevel(pokemonLevelRepository.findByNumber(START_POKEMON_LEVEL))
+                .winAmt(0)
                 .build();
         if (transactionId != null) {
             playerPokemon.setTransaction(transactionRepository.findById(transactionId).orElseThrow(NotFoundException::new));
