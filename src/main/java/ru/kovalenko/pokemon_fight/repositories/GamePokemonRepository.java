@@ -13,5 +13,5 @@ public interface GamePokemonRepository extends JpaRepository<GamePokemon, UUID> 
     GamePokemon findByGameIdAndPlayerPokemonPlayerId(UUID gameId, UUID playerId);
     GamePokemon findByGameIdAndPlayerPokemonPlayerIdNot(UUID gameId, UUID playerId);
 
-    List<Game> findAllByGameStatusInAndPlayerPokemonPlayerId(List<GameStatus> status, UUID playerId);
+    List<GamePokemon> findAllByGameStatusInAndPlayerPokemonPlayerId(List<GameStatus> status, UUID playerId);
 }

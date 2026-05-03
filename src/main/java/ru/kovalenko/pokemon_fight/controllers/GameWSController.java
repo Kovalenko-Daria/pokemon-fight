@@ -3,6 +3,7 @@ package ru.kovalenko.pokemon_fight.controllers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -31,13 +32,14 @@ public class GameWSController {
     private SimpMessagingTemplate messagingTemplate;
 
     @MessageMapping(JOIN_GAME_PATH)
-    public void joinGame(@PathVariable UUID gameId) {
+    public void joinGame(@DestinationVariable UUID gameId) {
+        System.out.println(gameId);
         GameDataDTO gameData = gameService.getGameData(gameId);
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameData);
     }
 
     @MessageMapping(MOVE_GAME_PATH)
-    public void moveGame(@PathVariable UUID gameId,
+    public void moveGame(@DestinationVariable UUID gameId,
                          @Payload @Validated GameActionDTO playerGameActionDTO) {
         GameDataDTO gameData = gameService.movePlayer(playerGameActionDTO);
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, gameData);

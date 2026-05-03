@@ -109,7 +109,7 @@ public class PlayerServiceImpl implements PlayerService {
         Player player = playerRepository.findById(playerId).orElseThrow(NotFoundException::new);
         return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
                 .stream()
-                .map(gameMapper::gameToGameDTO)
+                .map(gamePokemon -> gameMapper.gameToGameDTO(gamePokemon.getGame()))
                 .collect(Collectors.toList());
     }
 

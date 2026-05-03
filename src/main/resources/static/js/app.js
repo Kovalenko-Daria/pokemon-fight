@@ -5,7 +5,8 @@ const API_BASE_URL = 'http://localhost:8080/api/v1';
 const GAME_WS_CONTROLLER = {
     JOIN_GAME_PATH: '/game/join/{gameId}',
     MOVE_GAME_PATH: '/game/move/{gameId}',
-    GAME_UPDATE_PATH: '/game/update/'
+    GAME_UPDATE_PATH: '/game/update/',
+    APP_PREFIX: '/play'  // Префикс для отправки сообщений на сервер (из WebSocketConfig)
 };
 
 // Состояние приложения
@@ -981,13 +982,16 @@ async function startGame(playerPokemonId) {
         
         if (response.ok) {
             const gameDTO = await response.json();
+            console.log('Game created:', gameDTO);
             AppState.gameId = gameDTO.id;
             AppState.playerGamePokemonId = playerPokemonId;
             
             // Подключаемся к WebSocket
+            console.log('Connecting to game:', gameDTO.id);
             connectToGame(gameDTO.id);
         } else {
             const errorData = await response.json().catch(() => ({}));
+            console.error('Start game error:', errorData);
             alert(`Ошибка старта игры: ${errorData.message || 'Неизвестная ошибка'}`);
         }
     } catch (error) {
@@ -1007,54 +1011,52 @@ async function joinGame(gameId) {
     }
 }
 
-// Подключение к WebSocket игры через STOMP
+// Подключение к WebSocket игры через STOMP + SockJS
 function connectToGame(gameId) {
     // Закрываем предыдущее соединение если есть
     disconnectFromGame();
     
-    // Создаем новое соединение
-    const wsUrl = `ws://localhost:8080/ws`;
-    AppState.stompClient = new Stomp.Client({
-        brokerURL: wsUrl,
-        connectHeaders: {},
-        debug: (str) => console.log('STOMP:', str),
-        onConnect: () => {
-            console.log('STOMP connected');
-            
-            // Подписываемся на обновления игры
-            AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`, (message) => {
-                try {
-                    const gameData = JSON.parse(message.body);
-                    handleGameUpdate(gameData);
-                } catch (error) {
-                    console.error('Error parsing game data:', error);
-                }
-            });
-            
-            // Присоединяемся к игре
-            AppState.stompClient.publish({
-                destination: `/app${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`,
-                body: JSON.stringify({})
-            });
-            
-            // Показываем страницу игры
-            showGamePage();
-        },
-        onStompError: (frame) => {
-            console.error('STOMP error:', frame);
-        },
-        onWebSocketError: (event) => {
-            console.error('WebSocket error:', event);
-        }
-    });
+    // Создаем SockJS соединение
+    const socket = new SockJS('/ws');
+    AppState.stompClient = Stomp.over(socket);
     
-    AppState.stompClient.activate();
+    // Отключаем debug логирование
+    AppState.stompClient.debug = (str) => console.log('STOMP:', str);
+    
+    AppState.stompClient.connect({}, () => {
+        console.log('STOMP connected');
+        
+        // Подписываемся на обновления игры (брокер использует префикс /game)
+        AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`, (message) => {
+            try {
+                const gameData = JSON.parse(message.body);
+                console.log('Game update received:', gameData);
+                handleGameUpdate(gameData);
+            } catch (error) {
+                console.error('Error parsing game data:', error);
+            }
+        });
+        console.log('Subscribed to:', `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`);
+        
+        // Присоединяемся к игре (отправляем на сервер с префиксом /play)
+        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
+        console.log('Joining game at:', joinDestination);
+        AppState.stompClient.send(joinDestination, {}, JSON.stringify({}));
+        
+        // Показываем страницу игры
+        showGamePage();
+    }, (error) => {
+        console.error('STOMP connection error:', error);
+        alert('Не удалось подключиться к серверу игры. Убедитесь, что сервер запущен на порту 8080.');
+    });
 }
 
 // Отключение от WebSocket игры
 function disconnectFromGame() {
     if (AppState.stompClient) {
-        AppState.stompClient.deactivate();
+        AppState.stompClient.disconnect(() => {
+            console.log('STOMP disconnected');
+        });
         AppState.stompClient = null;
     }
 }
@@ -1188,11 +1190,10 @@ function useSkill(skill) {
         defenseGamePokemonId: AppState.enemyGamePokemonId
     };
     
-    // Отправляем ход через WebSocket
-    AppState.stompClient.publish({
-        destination: `/app${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`,
-        body: JSON.stringify(gameAction)
-    });
+    // Отправляем ход через WebSocket (с префиксом /play)
+    const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`;
+    console.log('Sending move to:', moveDestination, gameAction);
+    AppState.stompClient.send(moveDestination, {}, JSON.stringify(gameAction));
     
     addBattleLog(`Вы использовали ${skill.name || skill.skill?.name}!`, 'player-action');
 }
