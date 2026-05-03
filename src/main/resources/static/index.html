@@ -63,6 +63,24 @@
                 <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pokemon Logo" class="header-logo">
                 <h1>Битва Покемонов</h1>
             </div>
+            <nav class="header-nav">
+                <button class="nav-btn active" data-page="dashboard">Главная</button>
+                <button class="nav-btn" data-page="shop">Магазин</button>
+            </nav>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <span class="stat-icon">⭐</span>
+                    <span id="player-level" class="stat-value">1</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🏆</span>
+                    <span id="player-score" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">💰</span>
+                    <span id="player-coins" class="stat-value">0</span>
+                </div>
+            </div>
             <div class="header-right">
                 <button id="logout-btn" class="btn-logout" title="Выйти">
                     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E" alt="Logout" class="logout-icon">
@@ -70,20 +88,64 @@
                 </button>
             </div>
         </header>
-        
+
         <main class="dashboard-main">
-            <div class="welcome-container">
-                <div class="pokeball-decoration"></div>
-                <h2 class="welcome-title">Добро пожаловать, <span id="player-nickname"></span>!</h2>
-                <p class="welcome-subtitle">Готов к битве?</p>
-                <div class="player-avatar">
-                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Avatar" class="avatar-image">
+            <!-- Главная страница -->
+            <div id="dashboard-content" class="page-content active">
+                <div class="welcome-container">
+                    <div class="pokeball-decoration"></div>
+                    <h2 class="welcome-title">Добро пожаловать, <span id="player-nickname"></span>!</h2>
+                    <p class="welcome-subtitle">Готов к битве?</p>
+                    <div class="player-avatar">
+                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Avatar" class="avatar-image">
+                    </div>
+                </div>
+
+                <div class="game-info">
+                    <p class="info-text">Перейдите в раздел «Магазин», чтобы просмотреть своих покемонов и скиллы.</p>
                 </div>
             </div>
-            
-            <!-- Здесь будет продолжение игры -->
-            <div id="game-container" class="game-container">
-                <!-- Контент игры будет добавлен позже -->
+
+            <!-- Страница магазина -->
+            <div id="shop-page" class="page-content">
+                <div class="shop-container">
+                    <div class="shop-tabs">
+                        <button class="shop-tab-btn active" data-shop-tab="pokemon">Покемоны</button>
+                        <button class="shop-tab-btn" data-shop-tab="skill">Скиллы</button>
+                    </div>
+
+                    <!-- Вкладка Покемоны -->
+                    <div id="shop-pokemon" class="shop-tab-content active">
+                        <div class="shop-section">
+                            <h3 class="section-title">📦 Приобретено</h3>
+                            <div id="shop-pokemon-owned" class="cards-container">
+                                <!-- Карточки приобретённых покемонов -->
+                            </div>
+                        </div>
+                        <div class="shop-section">
+                            <h3 class="section-title">🛒 Купить</h3>
+                            <div id="shop-pokemon-buy" class="cards-container">
+                                <!-- Карточки покемонов для покупки -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка Скиллы -->
+                    <div id="shop-skill" class="shop-tab-content">
+                        <div class="shop-section">
+                            <h3 class="section-title">📦 Приобретено</h3>
+                            <div id="shop-skill-owned" class="cards-container">
+                                <!-- Карточки приобретённых скиллов -->
+                            </div>
+                        </div>
+                        <div class="shop-section">
+                            <h3 class="section-title">🛒 Купить</h3>
+                            <div id="shop-skill-buy" class="cards-container">
+                                <!-- Карточки скиллов для покупки -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </div>

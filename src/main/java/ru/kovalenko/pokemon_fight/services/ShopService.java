@@ -2,6 +2,7 @@ package ru.kovalenko.pokemon_fight.services;
 
 import ru.kovalenko.pokemon_fight.model.*;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface ShopService {
@@ -16,4 +17,8 @@ public interface ShopService {
     PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO);
 
     PlayerPokemonDTO initPokemon(UUID playerId);
+
+    List<PokemonDTO> getAllPokemons();
+
+    List<SkillDTO> getAllSkills();
 }

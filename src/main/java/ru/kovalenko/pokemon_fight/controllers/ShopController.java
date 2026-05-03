@@ -5,16 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonBuyDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillBuyDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
+import org.springframework.web.bind.annotation.*;
+import ru.kovalenko.pokemon_fight.entities.Pokemon;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.ShopService;
 
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -38,6 +34,13 @@ public class ShopController {
                 .body(newPlayerSkill);
     }
 
+    @GetMapping(SHOP_BUY_SKILL_PATH)
+    public List<SkillDTO> getAllSkills() {
+        log.info("Controller GET " + SHOP_BUY_SKILL_PATH + " got request");
+        List<SkillDTO> skills = shopService.getAllSkills();
+        return skills;
+    }
+
     @PostMapping(SHOP_RETURN_SKILL_ID_PATH)
     public ResponseEntity<Void> returnSkill(@PathVariable UUID playerSkillId) {
         log.info("Controller POST " + SHOP_RETURN_SKILL_ID_PATH + " got request for " + playerSkillId);
@@ -53,6 +56,13 @@ public class ShopController {
         PlayerPokemonDTO newPlayerPokemon = shopService.buyPokemon(playerPokemonBuyDTO);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(newPlayerPokemon);
+    }
+
+    @GetMapping(SHOP_BUY_POKEMON_PATH)
+    public List<PokemonDTO> getAllPokemons() {
+        log.info("Controller GET " + SHOP_BUY_POKEMON_PATH + " got request");
+        List<PokemonDTO> pokemons = shopService.getAllPokemons();
+        return pokemons;
     }
 
 }

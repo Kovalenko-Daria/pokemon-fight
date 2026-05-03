@@ -65,7 +65,7 @@ class PlayerControllerIntegrationTest {
     void testLoginPlayerByNickname() {
         Player player = playerRepository.findAll().getFirst();
         PlayerDTO nickNamePlayerDTO = PlayerDTO.builder().nickname(player.getNickname()).build();
-        PlayerDTO playerDTO = playerController.postPlayerLogin(nickNamePlayerDTO);
+        PlayerDTO playerDTO = playerController.postPlayerEnter(nickNamePlayerDTO);
         assertNotNull(playerDTO);
         assertEquals(nickNamePlayerDTO.getNickname(), playerDTO.getNickname());
     }

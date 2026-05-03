@@ -9,9 +9,12 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
+import ru.kovalenko.pokemon_fight.mappers.PokemonMapper;
+import ru.kovalenko.pokemon_fight.mappers.SkillMapper;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,13 +31,31 @@ public class ShopServiceImpl implements ShopService {
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
 
+    private final PokemonMapper pokemonMapper;
     private final PlayerPokemonMapper playerPokemonMapper;
+    private final SkillMapper skillMapper;
     private final PlayerSkillMapper playerSkillMapper;
 
     @Override
     public PlayerPokemonDTO initPokemon(UUID playerId) {
         Pokemon initPokemon = pokemonRepository.findByPokemonType(NEW_POKEMON_TYPE);
         return addPokemon(playerId, initPokemon.getId(), null);
+    }
+
+    @Override
+    public List<PokemonDTO> getAllPokemons() {
+        return pokemonRepository.findAll()
+                .stream()
+                .map(pokemonMapper::pokemonToPokemonDTO)
+                .toList();
+    }
+
+    @Override
+    public List<SkillDTO> getAllSkills() {
+        return skillRepository.findAll()
+                .stream()
+                .map(skillMapper::skillToSkillDTO)
+                .toList();
     }
 
     @Transactional

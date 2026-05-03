@@ -3,8 +3,11 @@ const API_BASE_URL = 'http://localhost:8080/api/v1';
 
 // Состояние приложения
 const AppState = {
-    playerId: null,
-    playerNickname: null
+    player: null,           // Полный объект игрока
+    pokemons: [],           // Покемоны игрока
+    skills: [],             // Скиллы игрока
+    shopPokemons: [],       // Покемоны в магазине
+    shopSkills: []          // Скиллы в магазине
 };
 
 // DOM элементы
@@ -22,7 +25,25 @@ const elements = {
     registerError: document.getElementById('register-error'),
     logoutBtn: document.getElementById('logout-btn'),
     playerNickname: document.getElementById('player-nickname'),
-    gameContainer: document.getElementById('game-container')
+    
+    // Статистика игрока
+    playerLevel: document.getElementById('player-level'),
+    playerScore: document.getElementById('player-score'),
+    playerCoins: document.getElementById('player-coins'),
+    
+    // Навигация
+    navBtns: document.querySelectorAll('.nav-btn'),
+    dashboardContent: document.getElementById('dashboard-content'),
+    shopPage: document.getElementById('shop-page'),
+    
+    // Магазин
+    shopTabBtns: document.querySelectorAll('.shop-tab-btn'),
+    shopPokemonTab: document.getElementById('shop-pokemon'),
+    shopSkillTab: document.getElementById('shop-skill'),
+    shopPokemonOwned: document.getElementById('shop-pokemon-owned'),
+    shopPokemonBuy: document.getElementById('shop-pokemon-buy'),
+    shopSkillOwned: document.getElementById('shop-skill-owned'),
+    shopSkillBuy: document.getElementById('shop-skill-buy')
 };
 
 // Инициализация при загрузке
@@ -30,16 +51,27 @@ document.addEventListener('DOMContentLoaded', () => {
     loadPlayerFromStorage();
     initEventListeners();
     
-    if (AppState.playerId && AppState.playerNickname) {
+    if (AppState.player) {
         showDashboard();
+        loadPlayerData();
     } else {
         showAuthPage();
     }
 });
 
+// Показываем главную страницу, скрываем магазин при загрузке
+function showDashboard() {
+    elements.authPage.classList.add('hidden');
+    elements.dashboardPage.classList.remove('hidden');
+    elements.playerNickname.textContent = AppState.player.nickname;
+    // Убеждаемся, что главная страница активна, а магазин скрыт
+    elements.dashboardContent.classList.add('active');
+    elements.shopPage.classList.remove('active');
+}
+
 // Инициализация обработчиков событий
 function initEventListeners() {
-    // Переключение вкладок
+    // Переключение вкладок авторизации
     elements.tabBtns.forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -53,6 +85,16 @@ function initEventListeners() {
     // Кнопка выхода
     elements.logoutBtn.addEventListener('click', handleLogout);
     
+    // Навигация
+    elements.navBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchPage(btn.dataset.page));
+    });
+    
+    // Вкладки магазина
+    elements.shopTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchShopTab(btn.dataset.shopTab));
+    });
+    
     // Обработка Enter в полях ввода
     elements.loginNickname.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') handleLogin();
@@ -63,7 +105,7 @@ function initEventListeners() {
     });
 }
 
-// Переключение вкладок
+// Переключение вкладок авторизации
 function switchTab(tab) {
     elements.tabBtns.forEach(btn => btn.classList.remove('active'));
     document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
@@ -77,9 +119,50 @@ function switchTab(tab) {
         elements.registerForm.classList.add('active');
     }
     
-    // Очистка ошибок
     hideError(elements.loginError);
     hideError(elements.registerError);
+}
+
+// Переключение страниц
+function switchPage(page) {
+    elements.navBtns.forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-page="${page}"]`).classList.add('active');
+    
+    // Скрываем все страницы
+    elements.dashboardContent.classList.remove('active');
+    elements.shopPage.classList.remove('active');
+    
+    if (page === 'dashboard') {
+        elements.dashboardContent.classList.add('active');
+    } else if (page === 'shop') {
+        elements.shopPage.classList.add('active');
+        // Загружаем данные магазина, только если они ещё не загружены
+        if (AppState.shopPokemons.length === 0 && AppState.shopSkills.length === 0) {
+            loadShopData();
+        } else {
+            renderShopData();
+        }
+    }
+}
+
+// Переключение вкладок магазина
+function switchShopTab(tab) {
+    elements.shopTabBtns.forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-shop-tab="${tab}"]`).classList.add('active');
+    
+    elements.shopPokemonTab.classList.remove('active');
+    elements.shopSkillTab.classList.remove('active');
+    
+    if (tab === 'pokemon') {
+        elements.shopPokemonTab.classList.add('active');
+    } else {
+        elements.shopSkillTab.classList.add('active');
+    }
+    
+    // Перерисовываем данные при переключении вкладки, только если они уже загружены
+    if (AppState.shopPokemons.length > 0 || AppState.shopSkills.length > 0) {
+        renderShopData();
+    }
 }
 
 // Обработка входа
@@ -105,8 +188,9 @@ async function handleLogin() {
         
         if (response.status === 200) {
             const data = await response.json();
-            savePlayerToStorage(data.id, data.nickname);
+            savePlayerToStorage(data);
             showDashboard();
+            loadPlayerData();
         } else {
             const errorData = await response.json().catch(() => ({}));
             showError(elements.loginError, errorData.message || 'Игрок не найден');
@@ -142,8 +226,9 @@ async function handleRegister() {
         
         if (response.status === 201) {
             const data = await response.json();
-            savePlayerToStorage(data.id, data.nickname);
+            savePlayerToStorage(data);
             showDashboard();
+            loadPlayerData();
         } else {
             const errorData = await response.json().catch(() => ({}));
             showError(elements.registerError, errorData.message || 'Ошибка регистрации');
@@ -156,24 +241,188 @@ async function handleRegister() {
     }
 }
 
-// Обработка выхода
-function handleLogout() {
-    clearPlayerStorage();
-    showAuthPage();
+// Загрузка данных игрока (pokemons и skills)
+async function loadPlayerData() {
+    if (!AppState.player || !AppState.player.id) return;
     
-    // Очистка полей
-    elements.loginNickname.value = '';
-    elements.registerNickname.value = '';
-    hideError(elements.loginError);
-    hideError(elements.registerError);
+    try {
+        const [pokemonsRes, skillsRes] = await Promise.all([
+            fetch(`${API_BASE_URL}/player/${AppState.player.id}/pokemon`),
+            fetch(`${API_BASE_URL}/player/${AppState.player.id}/skill`)
+        ]);
+        
+        if (pokemonsRes.ok) {
+            AppState.pokemons = await pokemonsRes.json();
+        }
+        
+        if (skillsRes.ok) {
+            AppState.skills = await skillsRes.json();
+        }
+        
+        renderPlayerData();
+    } catch (error) {
+        console.error('Error loading player data:', error);
+    }
 }
 
-// Показать дашборд
-function showDashboard() {
-    elements.authPage.classList.add('hidden');
-    elements.dashboardPage.classList.remove('hidden');
-    elements.playerNickname.textContent = AppState.playerNickname;
+// Загрузка данных магазина
+async function loadShopData() {
+    try {
+        const [pokemonRes, skillRes] = await Promise.all([
+            fetch(`${API_BASE_URL}/shop/buy/pokemon`),
+            fetch(`${API_BASE_URL}/shop/buy/skill`)
+        ]);
+        
+        if (pokemonRes.ok) {
+            AppState.shopPokemons = await pokemonRes.json();
+        }
+        
+        if (skillRes.ok) {
+            AppState.shopSkills = await skillRes.json();
+        }
+        
+        renderShopData();
+    } catch (error) {
+        console.error('Error loading shop data:', error);
+    }
 }
+
+// Отображение данных игрока
+function renderPlayerData() {
+    // Обновление статистики
+    if (AppState.player) {
+        elements.playerLevel.textContent = AppState.player.playerLevel || 1;
+        elements.playerScore.textContent = AppState.player.score || 0;
+        elements.playerCoins.textContent = AppState.player.coinAmt || 0;
+    }
+}
+
+// Отображение данных магазина
+function renderShopData() {
+    // Все покемоны игрока - это "приобретённые"
+    const ownedPokemons = AppState.pokemons;
+    // Все покемоны из магазина для покупки
+    const buyPokemons = AppState.shopPokemons;
+    
+    // Все скиллы игрока - это "приобретённые"
+    const ownedSkills = AppState.skills;
+    // Все скиллы из магазина для покупки
+    const buySkills = AppState.shopSkills;
+    
+    // Рендер покемонов
+    renderCards(elements.shopPokemonOwned, ownedPokemons, 'pokemon', 'owned');
+    renderCards(elements.shopPokemonBuy, buyPokemons, 'pokemon', 'buy');
+    
+    // Рендер скиллов
+    renderCards(elements.shopSkillOwned, ownedSkills, 'skill', 'owned');
+    renderCards(elements.shopSkillBuy, buySkills, 'skill', 'buy');
+}
+
+// Рендер карточек
+function renderCards(container, items, type, mode) {
+    if (!container) {
+        console.error(`Container not found for ${type} ${mode}`);
+        return;
+    }
+    
+    container.innerHTML = '';
+    
+    if (!items || items.length === 0) {
+        container.innerHTML = '<div class="empty-state">Пусто</div>';
+        return;
+    }
+    
+    items.forEach(item => {
+        const card = createCard(item, type, mode);
+        container.appendChild(card);
+    });
+}
+
+// Создание карточки
+function createCard(item, type, mode) {
+    const card = document.createElement('div');
+    card.className = `card card-${mode}`;
+    
+    // Для покемонов используем заглушку, т.к. API возвращает UUID вместо числового ID
+    const placeholderImage = type === 'pokemon'
+        ? 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="45" fill="%23ff3e3e" stroke="%232c3e50" stroke-width="3"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%232c3e50"/%3E%3Cline x1="5" y1="50" x2="95" y2="50" stroke="%232c3e50" stroke-width="3"/%3E%3C/svg%3E'
+        : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect x="10" y="10" width="80" height="80" fill="%233b4cca" rx="10"/%3E%3Ctext x="50" y="60" text-anchor="middle" fill="white" font-size="40"%3E⚡%3C/text%3E%3C/svg%3E';
+    
+    // Для скиллов получаем данные из вложенного объекта skill
+    const skill = item.skill || item;
+    const name = item.name || (skill && skill.name) || 'Unknown';
+    
+    let content = `
+        <img src="${placeholderImage}" alt="${name}" class="card-image">
+    `;
+    
+    if (type === 'pokemon') {
+        const typeName = item.pokemonType ? getPokemonTypeName(item.pokemonType) : 'Покемон';
+        
+        // Название показываем только для "приобретённых" покемонов
+        if (mode === 'owned') {
+            content += `<div class="card-name">${name}</div>`;
+        }
+        
+        content += `<div class="card-type">${typeName}</div>`;
+        
+        // Уровень и победы показываем только для "приобретённых" покемонов
+        if (mode === 'owned') {
+            content += `
+                <div class="card-power">🎯 Уровень: ${item.pokemonLevel || item.pokemonlevel || '-'}</div>
+                <div class="card-power">🏆 Побед: ${item.winAmt || item.win_amt || 0}</div>
+            `;
+        }
+    } else {
+        content += `
+            <div class="card-name">${name}</div>
+            <div class="card-type">Скилл</div>
+            <div class="card-power">💚 Лечение: ${skill.heal || 0}</div>
+            <div class="card-power">💥 Урон: ${skill.harm || 0}</div>
+        `;
+    }
+    
+    // Цена может быть в item или в skill
+    const price = item.price || (skill && skill.price) || 0;
+    if (mode === 'buy') {
+        content += `
+            <div class="card-price">💰 ${price}</div>
+            <button class="btn-buy" onclick="buyItem('${type}', '${item.id}')">Купить</button>
+        `;
+    }
+    
+    card.innerHTML = content;
+    return card;
+}
+
+// Получение названия типа покемона
+function getPokemonTypeName(type) {
+    const typeNames = {
+        'FIRE': '🔥 Огонь',
+        'WATER': '💧 Вода',
+        'GRASS': '🌿 Трава',
+        'ELECTRIC': '⚡ Электричество',
+        'ICE': '❄️ Лёд',
+        'FIGHTING': '🥊 Боевой',
+        'POISON': '☠️ Яд',
+        'GROUND': '🏔️ Земля',
+        'FLYING': '🪁 Летающий',
+        'PSYCHIC': '🔮 Психический',
+        'BUG': '🐛 Насекомый',
+        'ROCK': '🪨 Камень',
+        'GHOST': '👻 Призрак',
+        'DRAGON': '🐉 Дракон',
+        'NORMAL': '⭐ Обычный'
+    };
+    return typeNames[type] || type || 'Покемон';
+}
+
+// Покупка предмета (заглушка для будущей реализации)
+window.buyItem = function(type, id) {
+    console.log(`Buying ${type} with id ${id}`);
+    // Здесь будет логика покупки
+    alert(`Покупка ${type} с ID ${id} будет реализована в следующем шаге`);
+};
 
 // Показать страницу авторизации
 function showAuthPage() {
@@ -210,10 +459,9 @@ function hideError(errorElement) {
 }
 
 // Сохранение данных игрока в localStorage
-function savePlayerToStorage(id, nickname) {
-    AppState.playerId = id;
-    AppState.playerNickname = nickname;
-    localStorage.setItem('pokemonFightPlayer', JSON.stringify({ id, nickname }));
+function savePlayerToStorage(player) {
+    AppState.player = player;
+    localStorage.setItem('pokemonFightPlayer', JSON.stringify(player));
 }
 
 // Загрузка данных игрока из localStorage
@@ -222,8 +470,7 @@ function loadPlayerFromStorage() {
     if (stored) {
         try {
             const data = JSON.parse(stored);
-            AppState.playerId = data.id;
-            AppState.playerNickname = data.nickname;
+            AppState.player = data;
         } catch (e) {
             console.error('Error loading player from storage:', e);
             clearPlayerStorage();
@@ -233,13 +480,31 @@ function loadPlayerFromStorage() {
 
 // Очистка данных игрока
 function clearPlayerStorage() {
-    AppState.playerId = null;
-    AppState.playerNickname = null;
+    AppState.player = null;
+    AppState.pokemons = [];
+    AppState.skills = [];
+    AppState.shopPokemons = [];
+    AppState.shopSkills = [];
     localStorage.removeItem('pokemonFightPlayer');
+}
+
+// Обработка выхода
+function handleLogout() {
+    clearPlayerStorage();
+    showAuthPage();
+    
+    elements.loginNickname.value = '';
+    elements.registerNickname.value = '';
+    hideError(elements.loginError);
+    hideError(elements.registerError);
+    
+    // Сброс навигации
+    switchPage('dashboard');
+    switchShopTab('pokemon');
 }
 
 // Экспорт функций для использования в других модулях
 window.PokemonFight = {
     getState: () => AppState,
-    getGameContainer: () => elements.gameContainer
+    getPlayer: () => AppState.player
 };
