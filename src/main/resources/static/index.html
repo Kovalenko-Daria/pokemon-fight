@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Битва Покемонов</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Страница авторизации/регистрации -->
+    <div id="auth-page" class="auth-page">
+        <div class="auth-container">
+            <div class="logo">
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pokemon Logo" class="pokemon-logo">
+                <h1>Битва Покемонов</h1>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="tab-btn active" data-tab="login">Вход</button>
+                <button class="tab-btn" data-tab="register">Регистрация</button>
+            </div>
+            
+            <!-- Форма входа -->
+            <div id="login-form" class="auth-form active">
+                <h2>Вход в игру</h2>
+                <div class="form-group">
+                    <label for="login-nickname">Ник игрока</label>
+                    <input type="text" id="login-nickname" placeholder="Введите ваш никнейм" required>
+                </div>
+                <button type="button" id="login-btn" class="btn-primary">
+                    <span class="btn-text">Войти</span>
+                    <span class="loader hidden"></span>
+                </button>
+                <div id="login-error" class="error-message hidden"></div>
+            </div>
+            
+            <!-- Форма регистрации -->
+            <div id="register-form" class="auth-form">
+                <h2>Регистрация</h2>
+                <div class="form-group">
+                    <label for="register-nickname">Ник игрока</label>
+                    <input type="text" id="register-nickname" placeholder="Придумайте никнейм" required>
+                </div>
+                <button type="button" id="register-btn" class="btn-primary">
+                    <span class="btn-text">Зарегистрироваться</span>
+                    <span class="loader hidden"></span>
+                </button>
+                <div id="register-error" class="error-message hidden"></div>
+            </div>
+        </div>
+        
+        <div class="pokemon-decoration">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="Pokemon" class="floating-pokemon pokemon-1">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png" alt="Pokemon" class="floating-pokemon pokemon-2">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png" alt="Pokemon" class="floating-pokemon pokemon-3">
+        </div>
+    </div>
+    
+    <!-- Личный кабинет игрока -->
+    <div id="dashboard-page" class="dashboard-page hidden">
+        <header class="dashboard-header">
+            <div class="header-left">
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pokemon Logo" class="header-logo">
+                <h1>Битва Покемонов</h1>
+            </div>
+            <div class="header-right">
+                <button id="logout-btn" class="btn-logout" title="Выйти">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E" alt="Logout" class="logout-icon">
+                    <span>Выйти</span>
+                </button>
+            </div>
+        </header>
+        
+        <main class="dashboard-main">
+            <div class="welcome-container">
+                <div class="pokeball-decoration"></div>
+                <h2 class="welcome-title">Добро пожаловать, <span id="player-nickname"></span>!</h2>
+                <p class="welcome-subtitle">Готов к битве?</p>
+                <div class="player-avatar">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Avatar" class="avatar-image">
+                </div>
+            </div>
+            
+            <!-- Здесь будет продолжение игры -->
+            <div id="game-container" class="game-container">
+                <!-- Контент игры будет добавлен позже -->
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/app.js"></script>
+</body>
+</html>

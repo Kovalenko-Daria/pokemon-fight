@@ -32,9 +32,9 @@ public class PlayerController {
 
     private final PlayerService playerService;
 
-    @GetMapping(PLAYER_ENTRY_PATH)
-    public PlayerDTO getPlayerByNickname(@Validated @RequestBody PlayerDTO playerDTO) {
-        log.info("GET " + PLAYER_ENTRY_PATH + " got request for " + playerDTO.getNickname());
+    @PostMapping(PLAYER_ENTRY_PATH)
+    public PlayerDTO postPlayerLogin(@Validated @RequestBody PlayerDTO playerDTO) {
+        log.info("POST " + PLAYER_ENTRY_PATH + " got request for " + playerDTO.getNickname());
         return playerService.getPlayerByNickname(playerDTO).orElseThrow(NotFoundException::new);
     }
 

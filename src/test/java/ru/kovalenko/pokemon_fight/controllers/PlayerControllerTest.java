@@ -76,7 +76,7 @@ class PlayerControllerTest {
 
         given(playerService.getPlayerByNickname(testNicknamePlayerDTO)).willReturn(Optional.of(testPlayerDTO));
 
-        mockMvc.perform(get(PlayerController.PLAYER_ENTRY_PATH)
+        mockMvc.perform(post(PlayerController.PLAYER_ENTRY_PATH)
                         .accept(org.springframework.http.MediaType.APPLICATION_JSON)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(testNicknamePlayerDTO)))
@@ -91,7 +91,7 @@ class PlayerControllerTest {
 
         given(playerService.getPlayerByNickname(any(PlayerDTO.class))).willReturn(Optional.empty());
 
-        mockMvc.perform(get(PlayerController.PLAYER_ENTRY_PATH)
+        mockMvc.perform(post(PlayerController.PLAYER_ENTRY_PATH)
                         .accept(org.springframework.http.MediaType.APPLICATION_JSON)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(getTestNicknamePlayerDTO())))
@@ -101,7 +101,7 @@ class PlayerControllerTest {
     @Test
     void testGetPlayerByNicknameInvalidParam() throws Exception {
 
-        mockMvc.perform(get(PlayerController.PLAYER_ENTRY_PATH)
+        mockMvc.perform(post(PlayerController.PLAYER_ENTRY_PATH)
                         .accept(org.springframework.http.MediaType.APPLICATION_JSON)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PlayerDTO.builder().build())))

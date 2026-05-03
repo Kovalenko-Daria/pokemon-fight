@@ -1,0 +1,445 @@
+/* Основные стили и переменные */
+:root {
+    --primary-red: #ff3e3e;
+    --primary-blue: #3b4cca;
+    --primary-yellow: #ffcb05;
+    --primary-dark: #2c3e50;
+    --primary-light: #ecf0f1;
+    --success-green: #27ae60;
+    --error-red: #e74c3c;
+    --pokeball-white: #ffffff;
+    --pokeball-black: #2c3e50;
+    --gradient-red: linear-gradient(135deg, #ff3e3e 0%, #cc0000 100%);
+    --gradient-blue: linear-gradient(135deg, #3b4cca 0%, #2a3a9a 100%);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    color: var(--primary-light);
+    overflow-x: hidden;
+}
+
+/* Скрытые элементы */
+.hidden {
+    display: none !important;
+}
+
+/* Страница авторизации */
+.auth-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    position: relative;
+}
+
+.auth-container {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    max-width: 450px;
+    width: 100%;
+    position: relative;
+    z-index: 10;
+    border: 4px solid var(--primary-yellow);
+}
+
+.logo {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.pokemon-logo {
+    width: 100px;
+    height: 100px;
+    animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+}
+
+.logo h1 {
+    color: var(--primary-dark);
+    font-size: 28px;
+    margin-top: 15px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Вкладки */
+.auth-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    border-bottom: 3px solid var(--primary-light);
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 12px 20px;
+    background: transparent;
+    border: none;
+    color: var(--primary-dark);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 10px 10px 0 0;
+    position: relative;
+}
+
+.tab-btn.active {
+    background: var(--gradient-red);
+    color: white;
+}
+
+.tab-btn:hover:not(.active) {
+    background: rgba(255, 62, 62, 0.1);
+}
+
+/* Формы */
+.auth-form {
+    display: none;
+}
+
+.auth-form.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-form h2 {
+    color: var(--primary-dark);
+    margin-bottom: 25px;
+    text-align: center;
+    font-size: 24px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 15px;
+    border: 2px solid var(--primary-light);
+    border-radius: 10px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--primary-red);
+    box-shadow: 0 0 10px rgba(255, 62, 62, 0.3);
+}
+
+/* Кнопки */
+.btn-primary {
+    width: 100%;
+    padding: 15px;
+    background: var(--gradient-red);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(255, 62, 62, 0.4);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-primary:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Loader */
+.loader {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Сообщения об ошибках */
+.error-message {
+    margin-top: 15px;
+    padding: 12px;
+    background: rgba(231, 76, 60, 0.1);
+    border: 2px solid var(--error-red);
+    border-radius: 8px;
+    color: var(--error-red);
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Декорации с покемонами */
+.pokemon-decoration {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.floating-pokemon {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    opacity: 0.6;
+    animation: float 6s ease-in-out infinite;
+}
+
+.pokemon-1 {
+    top: 10%;
+    left: 10%;
+    animation-delay: 0s;
+}
+
+.pokemon-2 {
+    top: 20%;
+    right: 15%;
+    animation-delay: 2s;
+}
+
+.pokemon-3 {
+    bottom: 15%;
+    left: 20%;
+    animation-delay: 4s;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+}
+
+/* Личный кабинет */
+.dashboard-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-header {
+    background: var(--gradient-red);
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.header-logo {
+    width: 50px;
+    height: 50px;
+    animation: bounce 2s infinite;
+}
+
+.header-left h1 {
+    font-size: 24px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+}
+
+.btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid white;
+    border-radius: 25px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-logout:hover {
+    background: white;
+    color: var(--primary-red);
+}
+
+.logout-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.dashboard-main {
+    flex: 1;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.welcome-container {
+    text-align: center;
+    margin-bottom: 40px;
+    position: relative;
+}
+
+.pokeball-decoration {
+    width: 150px;
+    height: 150px;
+    background: var(--gradient-red);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    position: relative;
+    border: 8px solid var(--primary-dark);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.pokeball-decoration::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 15px;
+    background: var(--primary-dark);
+    transform: translateY(-50%);
+}
+
+.pokeball-decoration::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    background: white;
+    border-radius: 50%;
+    border: 8px solid var(--primary-dark);
+}
+
+.welcome-title {
+    font-size: 32px;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.welcome-title span {
+    color: var(--primary-yellow);
+}
+
+.welcome-subtitle {
+    font-size: 18px;
+    opacity: 0.9;
+    margin-bottom: 20px;
+}
+
+.player-avatar {
+    margin-top: 20px;
+}
+
+.avatar-image {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 5px solid var(--primary-yellow);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    animation: bounce 2s infinite;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 800px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 30px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .auth-container {
+        padding: 30px 20px;
+    }
+    
+    .logo h1 {
+        font-size: 22px;
+    }
+    
+    .dashboard-header {
+        padding: 15px 20px;
+    }
+    
+    .header-left h1 {
+        font-size: 18px;
+    }
+    
+    .btn-logout span {
+        display: none;
+    }
+    
+    .welcome-title {
+        font-size: 24px;
+    }
+}

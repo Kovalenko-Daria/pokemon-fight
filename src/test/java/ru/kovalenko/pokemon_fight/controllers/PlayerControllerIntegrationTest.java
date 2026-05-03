@@ -62,10 +62,10 @@ class PlayerControllerIntegrationTest {
     }
 
     @Test
-    void testGetPlayerByNickname() {
+    void testLoginPlayerByNickname() {
         Player player = playerRepository.findAll().getFirst();
         PlayerDTO nickNamePlayerDTO = PlayerDTO.builder().nickname(player.getNickname()).build();
-        PlayerDTO playerDTO = playerController.getPlayerByNickname(nickNamePlayerDTO);
+        PlayerDTO playerDTO = playerController.postPlayerLogin(nickNamePlayerDTO);
         assertNotNull(playerDTO);
         assertEquals(nickNamePlayerDTO.getNickname(), playerDTO.getNickname());
     }
@@ -103,6 +103,7 @@ class PlayerControllerIntegrationTest {
                 .pokemon(pokemon)
                         .name(ShopService.NEW_POKEMON_NAME)
                         .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                        .winAmt(0)
                 .build());
         List<PlayerPokemonDTO> playerPokemonList = playerController.getPlayerPokemonList(player.getId());
         assertFalse(playerPokemonList.isEmpty());
