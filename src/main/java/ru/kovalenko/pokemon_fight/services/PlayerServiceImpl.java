@@ -9,13 +9,11 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.entities.Player;
+import ru.kovalenko.pokemon_fight.mappers.GameMapper;
 import ru.kovalenko.pokemon_fight.mappers.PlayerMapper;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
-import ru.kovalenko.pokemon_fight.model.PlayerDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 
 import java.util.List;
@@ -32,9 +30,11 @@ public class PlayerServiceImpl implements PlayerService {
     private final PlayerLevelRepository playerLevelRepository;
 
     private final PlayerPokemonRepository playerPokemonRepository;
+    private final GamePokemonRepository gamePokemonRepository;
     private final PlayerPokemonMapper playerPokemonMapper;
 
     private final PlayerSkillRepository playerSkillRepository;
+    private final GameMapper gameMapper;
     private final PlayerSkillMapper playerSkillMapper;
 
     private final ShopService shopService;
@@ -101,6 +101,15 @@ public class PlayerServiceImpl implements PlayerService {
         return playerPokemonRepository.findAllByPlayerId(playerPokemon.getPlayer().getId())
                 .stream()
                 .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<GameDTO> getPlayerCurrentGames(UUID playerId) {
+        Player player = playerRepository.findById(playerId).orElseThrow(NotFoundException::new);
+        return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
+                .stream()
+                .map(gameMapper::gameToGameDTO)
                 .collect(Collectors.toList());
     }
 

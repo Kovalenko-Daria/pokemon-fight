@@ -2,10 +2,7 @@ package ru.kovalenko.pokemon_fight.services;
 
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
-import ru.kovalenko.pokemon_fight.model.PlayerDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
+import ru.kovalenko.pokemon_fight.model.*;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +15,7 @@ public interface PlayerService {
     public static final Integer START_PLAYER_LEVEL = 1;
     public static final Integer DEFAULT_LIMIT = 10;
     public static final Integer DEFAULT_OFFSET = 0;
+    public static final List<GameStatus> CURRENT_GAME_STATUS = List.of(GameStatus.NEW, GameStatus.IN_PROGRESS);
 
     Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO);
 
@@ -32,4 +30,6 @@ public interface PlayerService {
     List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset);
 
     List<PlayerPokemonDTO>  changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException;
+
+    List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException;
 }

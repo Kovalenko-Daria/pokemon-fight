@@ -64,7 +64,10 @@ const elements = {
     returnModalCloseBtn: document.getElementById('return-modal-close-btn'),
     returnCancelBtn: document.getElementById('return-cancel-btn'),
     returnConfirmBtn: document.getElementById('return-confirm-btn'),
-    returnSkillInfo: document.getElementById('return-skill-info')
+    returnSkillInfo: document.getElementById('return-skill-info'),
+    
+    // Текущие игры
+    currentGamesContainer: document.getElementById('current-games')
 };
 
 // Инициализация при загрузке
@@ -88,6 +91,9 @@ function showDashboard() {
     // Убеждаемся, что главная страница активна, а магазин скрыт
     elements.dashboardContent.classList.add('active');
     elements.shopPage.classList.remove('active');
+    
+    // Загружаем текущие игры
+    loadCurrentGames();
 }
 
 // Инициализация обработчиков событий
@@ -334,6 +340,55 @@ async function loadTopPlayers() {
     } catch (error) {
         console.error('Error loading top players:', error);
     }
+}
+
+// Загрузка текущих игр
+async function loadCurrentGames() {
+    if (!AppState.player || !AppState.player.id) return;
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/player/${AppState.player.id}/game`);
+        if (response.ok) {
+            const games = await response.json();
+            renderCurrentGames(games);
+        }
+    } catch (error) {
+        console.error('Error loading current games:', error);
+    }
+}
+
+// Отображение текущих игр
+function renderCurrentGames(games) {
+    elements.currentGamesContainer.innerHTML = '';
+    
+    if (!games || games.length === 0) {
+        elements.currentGamesContainer.innerHTML = '<div class="empty-state">Нет активных игр</div>';
+        return;
+    }
+    
+    games.forEach(game => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        
+        const statusText = game.status === 'WAITING' ? 'Ожидание' : 
+                          game.status === 'IN_PROGRESS' ? 'В процессе' : 
+                          game.status === 'FINISHED' ? 'Завершена' : game.status;
+        
+        const typeText = game.type === 'PVE' ? 'Игрок vs Компьютер' : 
+                        game.type === 'PVP' ? 'Игрок vs Игрок' : game.type;
+        
+        const winnerText = game.winnerPlayerDTO ? 
+            `🏆 Победитель: ${game.winnerPlayerDTO.nickname}` : '';
+        
+        card.innerHTML = `
+            <div class="game-status game-status-${game.status}">${statusText}</div>
+            <div class="game-type">${typeText}</div>
+            ${winnerText ? `<div class="game-winner">${winnerText}</div>` : ''}
+            <div class="game-id">ID: ${game.id}</div>
+        `;
+        
+        elements.currentGamesContainer.appendChild(card);
+    });
 }
 
 // Отображение топа игроков

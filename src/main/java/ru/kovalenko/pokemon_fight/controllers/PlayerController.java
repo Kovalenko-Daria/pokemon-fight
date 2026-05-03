@@ -7,10 +7,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
-import ru.kovalenko.pokemon_fight.model.PlayerDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
 import java.net.URI;
@@ -29,6 +26,7 @@ public class PlayerController {
     public static final String PLAYER_POKEMON_ID_PATH = "/api/v1/player/pokemon";
     public static final String PLAYER_ID_SKILL_PATH = "/api/v1/player/{playerId}/skill";
     public static final String PLAYER_TOP_PATH = "/api/v1/player/top";
+    public static final String PLAYER_CURRENT_GAME_PATH = "/api/v1/player/{playerId}/game";
 
 
     private final PlayerService playerService;
@@ -82,6 +80,12 @@ public class PlayerController {
                                                @RequestParam(required = false) Integer offset) {
         log.info("GET " + PLAYER_TOP_PATH + " got request");
         return playerService.getPlayerTop(limit, offset);
+    }
+
+    @GetMapping(PLAYER_CURRENT_GAME_PATH)
+    public List<GameDTO> getPlayerCurrentGames(@PathVariable UUID playerId) {
+        log.info("GET " + PLAYER_CURRENT_GAME_PATH + " got request for " + playerId);
+        return playerService.getPlayerCurrentGames(playerId);
     }
 
 }
