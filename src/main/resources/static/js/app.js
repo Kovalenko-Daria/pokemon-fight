@@ -338,22 +338,51 @@ function renderCards(container, items, type, mode) {
     });
 }
 
+// Получение URL изображения для покемона
+function getPokemonImage(item) {
+    // Берём imageName из ответа API
+    const imageName = item.imageName || item.name;
+    if (!imageName) return null;
+    // Преобразуем имя в формат для PokeAPI: нижний регистр, пробелы заменяем на дефисы
+    const cleanName = imageName.toLowerCase().replace(/\s+/g, '-');
+    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cleanName}.png`;
+}
+
+// Получение URL изображения для скилла
+function getSkillImage(item) {
+    // Берём imageName из ответа API
+    const skill = item.skill || item;
+    const imageName = skill.imageName || skill.name;
+    if (!imageName) return null;
+    // Преобразуем имя в формат для PokeAPI: нижний регистр, пробелы заменяем на дефисы
+    const cleanName = imageName.toLowerCase().replace(/\s+/g, '-');
+    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world/${cleanName}.png`;
+}
+
 // Создание карточки
 function createCard(item, type, mode) {
     const card = document.createElement('div');
     card.className = `card card-${mode}`;
     
-    // Для покемонов используем заглушку, т.к. API возвращает UUID вместо числового ID
-    const placeholderImage = type === 'pokemon'
-        ? 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="45" fill="%23ff3e3e" stroke="%232c3e50" stroke-width="3"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%232c3e50"/%3E%3Cline x1="5" y1="50" x2="95" y2="50" stroke="%232c3e50" stroke-width="3"/%3E%3C/svg%3E'
-        : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect x="10" y="10" width="80" height="80" fill="%233b4cca" rx="10"/%3E%3Ctext x="50" y="60" text-anchor="middle" fill="white" font-size="40"%3E⚡%3C/text%3E%3C/svg%3E';
-    
     // Для скиллов получаем данные из вложенного объекта skill
     const skill = item.skill || item;
     const name = item.name || (skill && skill.name) || 'Unknown';
     
+    // Получаем изображение в зависимости от типа
+    let imageUrl = null;
+    if (type === 'pokemon') {
+        imageUrl = getPokemonImage(item);
+    } else {
+        imageUrl = getSkillImage(item);
+    }
+    
+    // Если изображение не загрузилось, используем заглушку
+    const placeholderImage = type === 'pokemon'
+        ? 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="45" fill="%23ff3e3e" stroke="%232c3e50" stroke-width="3"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%232c3e50"/%3E%3Cline x1="5" y1="50" x2="95" y2="50" stroke="%232c3e50" stroke-width="3"/%3E%3C/svg%3E'
+        : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect x="10" y="10" width="80" height="80" fill="%233b4cca" rx="10"/%3E%3Ctext x="50" y="60" text-anchor="middle" fill="white" font-size="40"%3E⚡%3C/text%3E%3C/svg%3E';
+    
     let content = `
-        <img src="${placeholderImage}" alt="${name}" class="card-image">
+        <img src="${imageUrl || placeholderImage}" alt="${name}" class="card-image" onerror="this.src='${placeholderImage}'">
     `;
     
     if (type === 'pokemon') {

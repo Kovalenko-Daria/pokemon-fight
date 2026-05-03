@@ -18,5 +18,7 @@ public class PokemonDTO {
 
     private Integer price;
 
+    private String imageName;
+
     private Set<SkillDTO> defaultSkillDTOs;
 }

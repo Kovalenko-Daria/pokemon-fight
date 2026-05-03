@@ -20,6 +20,7 @@ public class PokemonMapperImpl implements PokemonMapper {
         pokemon.setPokemonType(pokemonDTO.getPokemonType());
         pokemon.setPrice(pokemonDTO.getPrice());
         pokemon.setDefaultSkills(new HashSet<>());
+        pokemon.setImageName(pokemonDTO.getImageName());
         return pokemon;
     }
 
@@ -32,6 +33,7 @@ public class PokemonMapperImpl implements PokemonMapper {
         pokemonDTO.setId(pokemon.getId());
         pokemonDTO.setPokemonType(pokemon.getPokemonType());
         pokemonDTO.setPrice(pokemon.getPrice());
+        pokemonDTO.setImageName(pokemon.getImageName());
         return pokemonDTO;
     }
 }

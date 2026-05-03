@@ -22,4 +22,6 @@ public class PlayerPokemonDTO {
     private Integer pokemonLevel;
 
     private UUID transactionId;
+
+    private String imageName;
 }

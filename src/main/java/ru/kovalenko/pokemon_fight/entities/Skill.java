@@ -23,6 +23,7 @@ public class Skill {
     private Integer heal;
     private Integer harm;
     private Integer price;
+    private String imageName;
 
     @ManyToMany(mappedBy = "defaultSkills")
     private Set<Pokemon> pokemons = new HashSet<>();

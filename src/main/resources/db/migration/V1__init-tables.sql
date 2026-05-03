@@ -21,7 +21,8 @@ CREATE TABLE player (
 CREATE TABLE pokemon (
     id UUID PRIMARY KEY,
     type pokemontype NOT NULL,
-    price INT NOT NULL
+    price INT NOT NULL,
+    image_name VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE skill (
@@ -29,7 +30,8 @@ CREATE TABLE skill (
     name VARCHAR(50) NOT NULL,
     heal INT NOT NULL,
     harm INT NOT NULL,
-    price INT NOT NULL
+    price INT NOT NULL,
+    image_name VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE default_pokemon_skill (

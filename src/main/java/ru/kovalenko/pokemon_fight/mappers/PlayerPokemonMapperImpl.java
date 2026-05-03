@@ -33,6 +33,10 @@ public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
             playerPokemonDTO.setTransactionId(playerPokemon.getTransaction().getId());
         }
         playerPokemonDTO.setWinAmt(playerPokemon.getWinAmt());
+        // Берём imageName из связанного Pokemon
+        if (playerPokemon.getPokemon() != null) {
+            playerPokemonDTO.setImageName(playerPokemon.getPokemon().getImageName());
+        }
         return playerPokemonDTO;
     }
 }

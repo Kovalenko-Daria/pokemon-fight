@@ -21,6 +21,7 @@ public class SkillMapperImpl implements SkillMapper {
         skill.setHarm(skillDTO.getHarm());
         skill.setPrice(skillDTO.getPrice());
         skill.setPokemons(new HashSet<>());
+        skill.setImageName(skillDTO.getImageName());
         return skill;
     }
 
@@ -35,6 +36,7 @@ public class SkillMapperImpl implements SkillMapper {
         skillDTO.setHeal(skill.getHeal());
         skillDTO.setHarm(skill.getHarm());
         skillDTO.setPrice(skill.getPrice());
+        skillDTO.setImageName(skill.getImageName());
         return skillDTO;
     }
 }
