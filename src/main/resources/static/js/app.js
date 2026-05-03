@@ -1042,10 +1042,10 @@ function connectToGame(gameId) {
         });
         console.log('Subscribed to:', `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`);
         
-        // Присоединяемся к игре (отправляем на сервер с префиксом /play и gameId в теле)
-        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH}`;
+        // Присоединяемся к игре (отправляем gameId в пути)
+        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
         console.log('Joining game at:', joinDestination);
-        AppState.stompClient.send(joinDestination, {}, JSON.stringify({ gameId: gameId }));
+        AppState.stompClient.send(joinDestination, {}, JSON.stringify({}));
         
         // Показываем страницу игры
         showGamePage();
@@ -1204,8 +1204,8 @@ function useSkill(skill) {
         defenseGamePokemonId: AppState.enemyGamePokemonId
     };
     
-    // Отправляем ход через WebSocket (с префиксом /play)
-    const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH}`;
+    // Отправляем ход через WebSocket (с gameId в пути)
+    const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`;
     console.log('Sending move to:', moveDestination, gameAction);
     AppState.stompClient.send(moveDestination, {}, JSON.stringify(gameAction));
     

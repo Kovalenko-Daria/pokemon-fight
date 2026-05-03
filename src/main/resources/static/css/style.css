@@ -1184,8 +1184,8 @@ body {
 
 .battle-skill-btn {
     padding: 15px;
-    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark-blue) 100%);
-    border: none;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 2px solid #3498db;
     border-radius: 10px;
     color: white;
     font-size: 14px;
@@ -1193,16 +1193,21 @@ body {
     cursor: pointer;
     transition: all 0.3s ease;
     text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .battle-skill-btn:hover:not(:disabled) {
     transform: translateY(-3px);
-    box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+    box-shadow: 0 5px 15px rgba(52, 152, 219, 0.6);
+    background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%);
+    border-color: #5dade2;
 }
 
 .battle-skill-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    background: #7f8c8d;
+    border-color: #95a5a6;
 }
 
 .battle-skill-name {
