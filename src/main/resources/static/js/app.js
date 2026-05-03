@@ -21,7 +21,8 @@ const AppState = {
     gameId: null,
     gameData: null,
     stompClient: null,      // STOMP клиент для WebSocket
-    playerGamePokemonId: null,
+    playerPokemonId: null,  // ID покемона игрока (не в игре)
+    playerGamePokemonId: null,  // ID покемона игрока в игре
     enemyGamePokemonId: null,
     playerSkills: []
 };
@@ -984,7 +985,7 @@ async function startGame(playerPokemonId) {
             const gameDTO = await response.json();
             console.log('Game created:', gameDTO);
             AppState.gameId = gameDTO.id;
-            AppState.playerGamePokemonId = playerPokemonId;
+            AppState.playerPokemonId = playerPokemonId;  // Сохраняем ID покемона
             
             // Подключаемся к WebSocket
             console.log('Connecting to game:', gameDTO.id);
@@ -1003,7 +1004,10 @@ async function startGame(playerPokemonId) {
 // Присоединение к существующей игре
 async function joinGame(gameId) {
     try {
+        console.log('Joining existing game:', gameId);
         AppState.gameId = gameId;
+        
+        // Сначала подключаемся к WebSocket, чтобы получить данные игры
         connectToGame(gameId);
     } catch (error) {
         console.error('Join game error:', error);
@@ -1038,10 +1042,10 @@ function connectToGame(gameId) {
         });
         console.log('Subscribed to:', `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`);
         
-        // Присоединяемся к игре (отправляем на сервер с префиксом /play)
-        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
+        // Присоединяемся к игре (отправляем на сервер с префиксом /play и gameId в теле)
+        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH}`;
         console.log('Joining game at:', joinDestination);
-        AppState.stompClient.send(joinDestination, {}, JSON.stringify({}));
+        AppState.stompClient.send(joinDestination, {}, JSON.stringify({ gameId: gameId }));
         
         // Показываем страницу игры
         showGamePage();
@@ -1090,18 +1094,27 @@ function updateGameStatus(game) {
 
 // Обновление покемонов в игре
 function updateGamePokemons(gamePokemons) {
-    gamePokemons.forEach(gamePokemon => {
+    console.log('Updating game pokemons:', gamePokemons);
+    console.log('playerPokemonId:', AppState.playerPokemonId);
+    
+    gamePokemons.forEach((gamePokemon, index) => {
         const pokemon = gamePokemon.playerPokemon;
-        const isPlayer = gamePokemon.playerPokemon && gamePokemon.playerPokemon.id === AppState.playerGamePokemonId;
+        // Если playerPokemonId не установлен, считаем первого покемона игроком (для PVE)
+        const isPlayer = AppState.playerPokemonId 
+            ? (pokemon && pokemon.id === AppState.playerPokemonId)
+            : (index === 0);
+        
+        console.log(`Checking pokemon: ${pokemon?.name}, isPlayer: ${isPlayer}`);
         
         if (isPlayer) {
-            // Обновляем данные игрока
+            // Обновляем данные игрока - сохраняем ID в игре
             AppState.playerGamePokemonId = gamePokemon.id;
             elements.playerPokemonName.textContent = pokemon.name || 'Ваш покемон';
-            elements.playerHpText.textContent = `${gamePokemon.hp || 0}/100`;
-            updateHpBar(elements.playerHpBar, gamePokemon.hp, 100);
+            elements.playerHpText.textContent = `${gamePokemon.hp || 0}/1000`;
+            updateHpBar(elements.playerHpBar, gamePokemon.hp, 1000);
             
             const imageUrl = getPokemonImage(pokemon);
+            console.log('Player pokemon image URL:', imageUrl, 'from imageName:', pokemon.imageName);
             if (imageUrl) {
                 elements.playerPokemonImg.src = imageUrl;
             }
@@ -1112,10 +1125,11 @@ function updateGamePokemons(gamePokemons) {
             // Обновляем данные соперника
             AppState.enemyGamePokemonId = gamePokemon.id;
             elements.enemyPokemonName.textContent = pokemon.name || 'Соперник';
-            elements.enemyHpText.textContent = `${gamePokemon.hp || 0}/100`;
-            updateHpBar(elements.enemyHpBar, gamePokemon.hp, 100);
+            elements.enemyHpText.textContent = `${gamePokemon.hp || 0}/1000`;
+            updateHpBar(elements.enemyHpBar, gamePokemon.hp, 1000);
             
             const imageUrl = getPokemonImage(pokemon);
+            console.log('Enemy pokemon image URL:', imageUrl, 'from imageName:', pokemon.imageName);
             if (imageUrl) {
                 elements.enemyPokemonImg.src = imageUrl;
             }
@@ -1191,7 +1205,7 @@ function useSkill(skill) {
     };
     
     // Отправляем ход через WebSocket (с префиксом /play)
-    const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`;
+    const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH}`;
     console.log('Sending move to:', moveDestination, gameAction);
     AppState.stompClient.send(moveDestination, {}, JSON.stringify(gameAction));
     
@@ -1235,6 +1249,7 @@ function exitGame() {
     // Сбрасываем состояние
     AppState.gameId = null;
     AppState.gameData = null;
+    AppState.playerPokemonId = null;
     AppState.playerGamePokemonId = null;
     AppState.enemyGamePokemonId = null;
     
@@ -1249,8 +1264,10 @@ function exitGame() {
 // Показать страницу игры
 function showGamePage() {
     elements.dashboardPage.classList.add('hidden');
+    elements.dashboardPage.classList.remove('active');
     elements.gamePage.classList.remove('hidden');
-    
+    elements.gamePage.classList.add('active');
+
     // Очищаем журнал боя
     elements.battleLog.innerHTML = '';
     addBattleLog('Битва началась!', 'system');
