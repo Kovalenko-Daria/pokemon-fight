@@ -66,6 +66,7 @@
             <nav class="header-nav">
                 <button class="nav-btn active" data-page="dashboard">Главная</button>
                 <button class="nav-btn" data-page="shop">Магазин</button>
+                <button class="nav-btn" data-page="top">Топ игроков</button>
             </nav>
             <div class="header-stats">
                 <div class="stat-item">
@@ -147,7 +148,73 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Страница топа игроков -->
+            <div id="top-page" class="page-content">
+                <div class="top-container">
+                    <h2 class="section-title">🏆 Топ игроков</h2>
+                    <div id="top-players" class="top-list">
+                        <!-- Список топ игроков -->
+                    </div>
+                </div>
+            </div>
         </main>
+
+        <!-- Модальное окно редактирования покемона -->
+        <div id="pokemon-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+                <h2 class="modal-title">Редактирование покемона</h2>
+                <div class="modal-body">
+                    <div class="modal-pokemon-image">
+                        <img id="modal-pokemon-img" src="" alt="Pokemon">
+                    </div>
+                    <div class="modal-pokemon-info">
+                        <div class="form-group">
+                            <label for="modal-pokemon-name">Имя покемона</label>
+                            <input type="text" id="modal-pokemon-name" placeholder="Введите имя">
+                        </div>
+                        <div class="pokemon-stats">
+                            <div class="stat-row">
+                                <span class="stat-label">Тип:</span>
+                                <span id="modal-pokemon-type" class="stat-value">-</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Уровень:</span>
+                                <span id="modal-pokemon-level" class="stat-value">-</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Побед:</span>
+                                <span id="modal-pokemon-wins" class="stat-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="modal-save-btn" class="btn-primary">Сохранить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно возврата скилла -->
+        <div id="return-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <button class="modal-close" id="return-modal-close-btn">&times;</button>
+                <h2 class="modal-title">Возврат скилла</h2>
+                <div class="modal-body">
+                    <p class="return-confirm-text">Вы уверены, что хотите вернуть этот скилл? Вам будет возвращена его стоимость.</p>
+                    <div class="return-skill-info" id="return-skill-info">
+                        <!-- Информация о скилле -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="return-cancel-btn" class="btn-secondary">Отмена</button>
+                    <button id="return-confirm-btn" class="btn-primary btn-danger">Вернуть</button>
+                </div>
+            </div>
+        </div>
     </div>
     
     <script src="js/app.js"></script>

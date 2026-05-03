@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.entities.Player;
@@ -89,6 +90,17 @@ public class PlayerServiceImpl implements PlayerService {
         return playerRepository.findAll(buildPageRequest(limit, offset)).getContent()
                 .stream()
                 .map(playerMapper::playerToPlayerTopDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
+        PlayerPokemon playerPokemon = playerPokemonRepository.findById(playerPokemonDTO.getId()).orElseThrow(NotFoundException::new);
+        playerPokemon.setName(playerPokemonDTO.getName());
+        playerPokemonRepository.save(playerPokemon);
+        return playerPokemonRepository.findAllByPlayerId(playerPokemon.getPlayer().getId())
+                .stream()
+                .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
                 .collect(Collectors.toList());
     }
 

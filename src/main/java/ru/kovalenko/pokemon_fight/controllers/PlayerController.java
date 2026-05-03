@@ -26,6 +26,7 @@ public class PlayerController {
     public static final String PLAYER_ID_PATH = "/api/v1/player/{playerId}";
     public static final String PLAYER_REGISTER_PATH = "/api/v1/player/register";
     public static final String PLAYER_ID_POKEMON_PATH = "/api/v1/player/{playerId}/pokemon";
+    public static final String PLAYER_POKEMON_ID_PATH = "/api/v1/player/pokemon";
     public static final String PLAYER_ID_SKILL_PATH = "/api/v1/player/{playerId}/skill";
     public static final String PLAYER_TOP_PATH = "/api/v1/player/top";
 
@@ -62,6 +63,12 @@ public class PlayerController {
     public List<PlayerPokemonDTO> getPlayerPokemonList(@PathVariable UUID playerId) {
         log.info("GET " + PLAYER_ID_POKEMON_PATH + " got request for " + playerId);
         return playerService.getPlayerPokemons(playerId);
+    }
+
+    @PatchMapping(PLAYER_POKEMON_ID_PATH)
+    public List<PlayerPokemonDTO> postPlayerPokemonName(@Validated @RequestBody PlayerPokemonDTO playerPokemonDTO) {
+        log.info("POST " + PLAYER_POKEMON_ID_PATH + " got request for " + playerPokemonDTO.getId());
+        return playerService.changePlayerPokemon(playerPokemonDTO);
     }
 
     @GetMapping(PLAYER_ID_SKILL_PATH)

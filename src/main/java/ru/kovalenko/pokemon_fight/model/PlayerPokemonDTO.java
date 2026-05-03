@@ -1,5 +1,7 @@
 package ru.kovalenko.pokemon_fight.model;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.util.UUID;
@@ -11,8 +13,11 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PlayerPokemonDTO {
+    @NotNull
     private UUID id;
 
+    @NotNull
+    @NotBlank
     private String name;
 
     private Integer winAmt;

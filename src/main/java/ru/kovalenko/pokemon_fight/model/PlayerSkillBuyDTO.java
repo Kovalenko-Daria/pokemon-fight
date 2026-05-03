@@ -12,11 +12,9 @@ import java.util.UUID;
 @AllArgsConstructor
 public class PlayerSkillBuyDTO {
 
-    @NotBlank
     @NotNull
     private UUID playerId;
 
-    @NotBlank
     @NotNull
     private UUID skillId;
 }

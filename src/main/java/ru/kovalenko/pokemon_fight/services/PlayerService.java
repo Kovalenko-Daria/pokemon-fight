@@ -30,4 +30,6 @@ public interface PlayerService {
     List<PlayerSkillDTO>  getPlayerSkills(UUID playerId) throws NotFoundException;
 
     List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset);
+
+    List<PlayerPokemonDTO>  changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException;
 }
