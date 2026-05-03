@@ -410,6 +410,26 @@ body {
     border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
+.btn-start-game {
+    display: block;
+    margin: 25px auto 0;
+    padding: 15px 40px;
+    background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    border: none;
+    border-radius: 15px;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(243, 156, 18, 0.3);
+}
+
+.btn-start-game:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(243, 156, 18, 0.5);
+}
+
 .player-avatar {
     margin-top: 20px;
 }
@@ -989,6 +1009,330 @@ body {
     font-weight: 600;
     color: var(--primary-dark);
     margin: 10px 0;
+}
+
+/* Экран игры */
+#game-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 20px;
+}
+
+.game-battle-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 15px 25px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+}
+
+.btn-exit-game {
+    padding: 12px 25px;
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-exit-game:hover {
+    transform: translateX(-5px);
+    box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+}
+
+.game-status-display {
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    padding: 10px 20px;
+    background: rgba(52, 152, 219, 0.3);
+    border-radius: 20px;
+}
+
+/* Поле битвы */
+.battle-field {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 40px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    margin-bottom: 30px;
+    min-height: 300px;
+}
+
+.battle-pokemon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.battle-enemy {
+    order: 2;
+}
+
+.battle-player {
+    order: 1;
+}
+
+.pokemon-avatar {
+    width: 180px;
+    height: 180px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    animation: pokemonFloat 3s ease-in-out infinite;
+}
+
+@keyframes pokemonFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.pokemon-avatar img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.pokemon-hud {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 15px 25px;
+    border-radius: 15px;
+    min-width: 200px;
+    color: var(--primary-dark);
+}
+
+.pokemon-name {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.hp-bar-container {
+    width: 100%;
+    height: 20px;
+    background: #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 5px;
+}
+
+.hp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60 0%, #2ecc71 100%);
+    transition: width 0.5s ease, background 0.3s ease;
+    border-radius: 10px;
+}
+
+.hp-bar-fill.low {
+    background: linear-gradient(90deg, #e74c3c 0%, #c0392b 100%);
+}
+
+.hp-bar-fill.medium {
+    background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
+}
+
+.hp-text {
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
+    color: #666;
+}
+
+/* Панель действий */
+.battle-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.skills-panel {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 15px;
+    color: var(--primary-dark);
+}
+
+.skills-title {
+    font-size: 20px;
+    margin-bottom: 15px;
+    color: var(--primary-dark);
+}
+
+.battle-skills-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.battle-skill-btn {
+    padding: 15px;
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark-blue) 100%);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.battle-skill-btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+}
+
+.battle-skill-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.battle-skill-name {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.battle-skill-stats {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+/* Журнал боя */
+.battle-log-container {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border-radius: 15px;
+    color: var(--primary-dark);
+}
+
+.battle-log-title {
+    font-size: 20px;
+    margin-bottom: 15px;
+    color: var(--primary-dark);
+}
+
+.battle-log {
+    height: 200px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.battle-log-entry {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 14px;
+}
+
+.battle-log-entry:last-child {
+    border-bottom: none;
+}
+
+.battle-log-entry.player-action {
+    color: var(--primary-blue);
+}
+
+.battle-log-entry.enemy-action {
+    color: var(--error-red);
+}
+
+.battle-log-entry.system {
+    color: #666;
+    font-style: italic;
+}
+
+/* Модальное окно выбора покемона */
+.modal-content-wide {
+    max-width: 800px;
+}
+
+.pokemon-select-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    width: 100%;
+}
+
+.pokemon-select-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 3px solid transparent;
+}
+
+.pokemon-select-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border-color: var(--primary-blue);
+}
+
+.pokemon-select-card img {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.pokemon-select-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 10px;
+    color: var(--primary-dark);
+}
+
+.pokemon-select-level {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+}
+
+/* Модальные окна победы/поражения */
+.modal-content-small {
+    max-width: 400px;
+}
+
+.victory-title {
+    color: #f39c12;
+    font-size: 32px;
+}
+
+.defeat-title {
+    color: #e74c3c;
+    font-size: 32px;
+}
+
+.result-emoji {
+    font-size: 80px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.result-text {
+    font-size: 18px;
+    text-align: center;
+    color: var(--primary-dark);
 }
 
 /* Адаптивность */

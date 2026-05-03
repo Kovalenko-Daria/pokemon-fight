@@ -20,9 +20,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GameWSController {
 
-    public static final String JOIN_GAME_PATH = "/join/{gameId}";
-    public static final String MOVE_GAME_PATH = "/move/{gameId}";
+    public static final String JOIN_GAME_PATH = "/game/join/{gameId}";
+    public static final String MOVE_GAME_PATH = "/game/move/{gameId}";
     public static final String GAME_UPDATE_PATH = "/game/update/";
+    public static final String MOVE_COMPUTER_PATH = "game/move/computer/";
 
     private final GameService gameService;
 

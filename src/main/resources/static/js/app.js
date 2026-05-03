@@ -1,13 +1,28 @@
 // Конфигурация API
 const API_BASE_URL = 'http://localhost:8080/api/v1';
 
+// Конфигурация WebSocket
+const GAME_WS_CONTROLLER = {
+    JOIN_GAME_PATH: '/game/join/{gameId}',
+    MOVE_GAME_PATH: '/game/move/{gameId}',
+    GAME_UPDATE_PATH: '/game/update/'
+};
+
 // Состояние приложения
 const AppState = {
     player: null,           // Полный объект игрока
     pokemons: [],           // Покемоны игрока
     skills: [],             // Скиллы игрока
     shopPokemons: [],       // Покемоны в магазине
-    shopSkills: []          // Скиллы в магазине
+    shopSkills: [],         // Скиллы в магазине
+    
+    // Состояние игры
+    gameId: null,
+    gameData: null,
+    stompClient: null,      // STOMP клиент для WebSocket
+    playerGamePokemonId: null,
+    enemyGamePokemonId: null,
+    playerSkills: []
 };
 
 // DOM элементы
@@ -67,7 +82,33 @@ const elements = {
     returnSkillInfo: document.getElementById('return-skill-info'),
     
     // Текущие игры
-    currentGamesContainer: document.getElementById('current-games')
+    currentGamesContainer: document.getElementById('current-games'),
+    
+    // Страница игры
+    gamePage: document.getElementById('game-page'),
+    gameExitBtn: document.getElementById('game-exit-btn'),
+    gameStatusText: document.getElementById('game-status-text'),
+    enemyPokemonImg: document.getElementById('enemy-pokemon-img'),
+    enemyPokemonName: document.getElementById('enemy-pokemon-name'),
+    enemyHpBar: document.getElementById('enemy-hp-bar'),
+    enemyHpText: document.getElementById('enemy-hp-text'),
+    playerPokemonImg: document.getElementById('player-pokemon-img'),
+    playerPokemonName: document.getElementById('player-pokemon-name'),
+    playerHpBar: document.getElementById('player-hp-bar'),
+    playerHpText: document.getElementById('player-hp-text'),
+    battleSkills: document.getElementById('battle-skills'),
+    battleLog: document.getElementById('battle-log'),
+    
+    // Модальное окно выбора покемона
+    pokemonSelectModal: document.getElementById('pokemon-select-modal'),
+    pokemonSelectCloseBtn: document.getElementById('pokemon-select-close-btn'),
+    pokemonSelectList: document.getElementById('pokemon-select-list'),
+    
+    // Модальные окна победы/поражения
+    victoryModal: document.getElementById('victory-modal'),
+    victoryOkBtn: document.getElementById('victory-ok-btn'),
+    defeatModal: document.getElementById('defeat-modal'),
+    defeatOkBtn: document.getElementById('defeat-ok-btn')
 };
 
 // Инициализация при загрузке
@@ -132,6 +173,17 @@ function initEventListeners() {
     elements.returnModal.querySelector('.modal-overlay').addEventListener('click', () => closeReturnModal());
     elements.returnCancelBtn.addEventListener('click', () => closeReturnModal());
     elements.returnConfirmBtn.addEventListener('click', confirmReturnSkill);
+    
+    // Игра - выбор покемона
+    elements.pokemonSelectCloseBtn.addEventListener('click', () => closePokemonSelectModal());
+    elements.pokemonSelectModal.querySelector('.modal-overlay').addEventListener('click', () => closePokemonSelectModal());
+    
+    // Игра - выход
+    elements.gameExitBtn.addEventListener('click', () => exitGame());
+    
+    // Модальные окна победы/поражения
+    elements.victoryOkBtn.addEventListener('click', () => closeResultModal());
+    elements.defeatOkBtn.addEventListener('click', () => closeResultModal());
     
     // Обработка Enter в полях ввода
     elements.loginNickname.addEventListener('keypress', (e) => {
@@ -369,13 +421,15 @@ function renderCurrentGames(games) {
     games.forEach(game => {
         const card = document.createElement('div');
         card.className = 'game-card';
+        card.style.cursor = 'pointer';
         
-        const statusText = game.status === 'WAITING' ? 'Ожидание' : 
+        const statusText = game.status === 'NEW' ? 'Новая' :
+                          game.status === 'WAITING' ? 'Ожидание' : 
                           game.status === 'IN_PROGRESS' ? 'В процессе' : 
                           game.status === 'FINISHED' ? 'Завершена' : game.status;
         
-        const typeText = game.type === 'PVE' ? 'Игрок vs Компьютер' : 
-                        game.type === 'PVP' ? 'Игрок vs Игрок' : game.type;
+        const typeText = game.type === 'PVE' || game.type === 'COMPUTER' ? 'Игрок vs Компьютер' : 
+                        game.type === 'PVP' || game.type === 'HUMAN' ? 'Игрок vs Игрок' : game.type;
         
         const winnerText = game.winnerPlayerDTO ? 
             `🏆 Победитель: ${game.winnerPlayerDTO.nickname}` : '';
@@ -386,6 +440,13 @@ function renderCurrentGames(games) {
             ${winnerText ? `<div class="game-winner">${winnerText}</div>` : ''}
             <div class="game-id">ID: ${game.id}</div>
         `;
+        
+        // Добавляем обработчик клика для присоединения к игре
+        if (game.status !== 'FINISHED') {
+            card.addEventListener('click', () => {
+                joinGame(game.id);
+            });
+        }
         
         elements.currentGamesContainer.appendChild(card);
     });
@@ -858,6 +919,340 @@ async function savePokemonName() {
         console.error('Save pokemon name error:', error);
         alert('Ошибка подключения к серверу');
     }
+}
+
+// ==================== ИГРОВАЯ ЛОГИКА ====================
+
+// Открытие модального окна выбора покемона
+window.openPokemonSelectModal = function() {
+    if (!AppState.pokemons || AppState.pokemons.length === 0) {
+        alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
+        return;
+    }
+    
+    renderPokemonSelectList();
+    elements.pokemonSelectModal.classList.remove('hidden');
+};
+
+// Закрытие модального окна выбора покемона
+function closePokemonSelectModal() {
+    elements.pokemonSelectModal.classList.add('hidden');
+}
+
+// Отображение списка покемонов для выбора
+function renderPokemonSelectList() {
+    elements.pokemonSelectList.innerHTML = '';
+    
+    AppState.pokemons.forEach(pokemon => {
+        const card = document.createElement('div');
+        card.className = 'pokemon-select-card';
+        
+        const imageUrl = getPokemonImage(pokemon);
+        const placeholderImage = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="45" fill="%23ff3e3e" stroke="%232c3e50" stroke-width="3"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%232c3e50"/%3E%3Cline x1="5" y1="50" x2="95" y2="50" stroke="%232c3e50" stroke-width="3"/%3E%3C/svg%3E';
+        
+        card.innerHTML = `
+            <img src="${imageUrl || placeholderImage}" alt="${pokemon.name}" onerror="this.src='${placeholderImage}'">
+            <div class="pokemon-select-name">${pokemon.name || 'Unknown'}</div>
+            <div class="pokemon-select-level">Ур. ${pokemon.pokemonLevel || pokemon.pokemonlevel || 1}</div>
+        `;
+        
+        card.addEventListener('click', () => {
+            closePokemonSelectModal();
+            startGame(pokemon.id);
+        });
+        
+        elements.pokemonSelectList.appendChild(card);
+    });
+}
+
+// Старт игры
+async function startGame(playerPokemonId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/start`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                playerPokemonId: playerPokemonId,
+                gameType: 'COMPUTER'
+            })
+        });
+        
+        if (response.ok) {
+            const gameDTO = await response.json();
+            AppState.gameId = gameDTO.id;
+            AppState.playerGamePokemonId = playerPokemonId;
+            
+            // Подключаемся к WebSocket
+            connectToGame(gameDTO.id);
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            alert(`Ошибка старта игры: ${errorData.message || 'Неизвестная ошибка'}`);
+        }
+    } catch (error) {
+        console.error('Start game error:', error);
+        alert('Ошибка подключения к серверу');
+    }
+}
+
+// Присоединение к существующей игре
+async function joinGame(gameId) {
+    try {
+        AppState.gameId = gameId;
+        connectToGame(gameId);
+    } catch (error) {
+        console.error('Join game error:', error);
+        alert('Ошибка подключения к игре');
+    }
+}
+
+// Подключение к WebSocket игры через STOMP
+function connectToGame(gameId) {
+    // Закрываем предыдущее соединение если есть
+    disconnectFromGame();
+    
+    // Создаем новое соединение
+    const wsUrl = `ws://localhost:8080/ws`;
+    AppState.stompClient = new Stomp.Client({
+        brokerURL: wsUrl,
+        connectHeaders: {},
+        debug: (str) => console.log('STOMP:', str),
+        onConnect: () => {
+            console.log('STOMP connected');
+            
+            // Подписываемся на обновления игры
+            AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`, (message) => {
+                try {
+                    const gameData = JSON.parse(message.body);
+                    handleGameUpdate(gameData);
+                } catch (error) {
+                    console.error('Error parsing game data:', error);
+                }
+            });
+            
+            // Присоединяемся к игре
+            AppState.stompClient.publish({
+                destination: `/app${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`,
+                body: JSON.stringify({})
+            });
+            
+            // Показываем страницу игры
+            showGamePage();
+        },
+        onStompError: (frame) => {
+            console.error('STOMP error:', frame);
+        },
+        onWebSocketError: (event) => {
+            console.error('WebSocket error:', event);
+        }
+    });
+    
+    AppState.stompClient.activate();
+}
+
+// Отключение от WebSocket игры
+function disconnectFromGame() {
+    if (AppState.stompClient) {
+        AppState.stompClient.deactivate();
+        AppState.stompClient = null;
+    }
+}
+
+// Обработка обновления игры
+function handleGameUpdate(gameData) {
+    AppState.gameData = gameData;
+    
+    // Обновляем UI
+    if (gameData.game) {
+        updateGameStatus(gameData.game);
+    }
+    
+    if (gameData.gamePokemons) {
+        updateGamePokemons(gameData.gamePokemons);
+    }
+    
+    // Проверяем статус игры
+    if (gameData.game && gameData.game.status === 'FINISHED') {
+        handleGameFinished(gameData.game);
+    }
+}
+
+// Обновление статуса игры
+function updateGameStatus(game) {
+    const statusText = game.status === 'NEW' ? 'Ожидание начала' :
+                       game.status === 'IN_PROGRESS' ? 'Битва в процессе' :
+                       game.status === 'FINISHED' ? 'Битва завершена' : game.status;
+    elements.gameStatusText.textContent = statusText;
+}
+
+// Обновление покемонов в игре
+function updateGamePokemons(gamePokemons) {
+    gamePokemons.forEach(gamePokemon => {
+        const pokemon = gamePokemon.playerPokemon;
+        const isPlayer = gamePokemon.playerPokemon && gamePokemon.playerPokemon.id === AppState.playerGamePokemonId;
+        
+        if (isPlayer) {
+            // Обновляем данные игрока
+            AppState.playerGamePokemonId = gamePokemon.id;
+            elements.playerPokemonName.textContent = pokemon.name || 'Ваш покемон';
+            elements.playerHpText.textContent = `${gamePokemon.hp || 0}/100`;
+            updateHpBar(elements.playerHpBar, gamePokemon.hp, 100);
+            
+            const imageUrl = getPokemonImage(pokemon);
+            if (imageUrl) {
+                elements.playerPokemonImg.src = imageUrl;
+            }
+            
+            // Загружаем скиллы для битвы
+            loadBattleSkills(pokemon);
+        } else {
+            // Обновляем данные соперника
+            AppState.enemyGamePokemonId = gamePokemon.id;
+            elements.enemyPokemonName.textContent = pokemon.name || 'Соперник';
+            elements.enemyHpText.textContent = `${gamePokemon.hp || 0}/100`;
+            updateHpBar(elements.enemyHpBar, gamePokemon.hp, 100);
+            
+            const imageUrl = getPokemonImage(pokemon);
+            if (imageUrl) {
+                elements.enemyPokemonImg.src = imageUrl;
+            }
+        }
+    });
+}
+
+// Обновление полоски HP
+function updateHpBar(barElement, currentHp, maxHp) {
+    const percentage = (currentHp / maxHp) * 100;
+    barElement.style.width = `${percentage}%`;
+    
+    // Обновляем цвет в зависимости от HP
+    barElement.classList.remove('low', 'medium');
+    if (percentage <= 25) {
+        barElement.classList.add('low');
+    } else if (percentage <= 50) {
+        barElement.classList.add('medium');
+    }
+}
+
+// Загрузка скиллов для битвы
+function loadBattleSkills(pokemon) {
+    // Дефолтные скиллы + приобретённые
+    const defaultSkills = [
+        { id: 'default-1', name: 'Удар', harm: 10, heal: 0 },
+        { id: 'default-2', name: 'Защита', harm: 0, heal: 5 }
+    ];
+    
+    // Объединяем с приобретёнными скиллами
+    AppState.playerSkills = [...defaultSkills, ...AppState.skills];
+    
+    renderBattleSkills();
+}
+
+// Отображение скиллов для битвы
+function renderBattleSkills() {
+    elements.battleSkills.innerHTML = '';
+    
+    AppState.playerSkills.forEach(skill => {
+        const btn = document.createElement('button');
+        btn.className = 'battle-skill-btn';
+        
+        const skillName = skill.name || skill.skill?.name || 'Unknown';
+        const harm = skill.harm || skill.skill?.harm || 0;
+        const heal = skill.heal || skill.skill?.heal || 0;
+        
+        btn.innerHTML = `
+            <span class="battle-skill-name">${skillName}</span>
+            <span class="battle-skill-stats">💥 ${harm} | 💚 ${heal}</span>
+        `;
+        
+        btn.addEventListener('click', () => useSkill(skill));
+        
+        elements.battleSkills.appendChild(btn);
+    });
+}
+
+// Использование скилла через WebSocket
+function useSkill(skill) {
+    if (!AppState.gameId || !AppState.playerGamePokemonId || !AppState.enemyGamePokemonId || !AppState.stompClient) {
+        console.error('Game not ready');
+        return;
+    }
+    
+    const skillId = skill.id;
+    
+    const gameAction = {
+        gameId: AppState.gameId,
+        attackGamePokemonId: AppState.playerGamePokemonId,
+        attackSkillId: skillId,
+        defenseGamePokemonId: AppState.enemyGamePokemonId
+    };
+    
+    // Отправляем ход через WebSocket
+    AppState.stompClient.publish({
+        destination: `/app${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`,
+        body: JSON.stringify(gameAction)
+    });
+    
+    addBattleLog(`Вы использовали ${skill.name || skill.skill?.name}!`, 'player-action');
+}
+
+// Добавление записи в журнал боя
+function addBattleLog(message, type = 'system') {
+    const entry = document.createElement('div');
+    entry.className = `battle-log-entry ${type}`;
+    entry.textContent = message;
+    elements.battleLog.appendChild(entry);
+    elements.battleLog.scrollTop = elements.battleLog.scrollHeight;
+}
+
+// Обработка завершения игры
+function handleGameFinished(game) {
+    const isVictory = game.winnerPlayerDTO && game.winnerPlayerDTO.id === AppState.player.id;
+    
+    if (isVictory) {
+        elements.victoryModal.classList.remove('hidden');
+    } else {
+        elements.defeatModal.classList.remove('hidden');
+    }
+}
+
+// Закрытие модального окна результата
+function closeResultModal() {
+    elements.victoryModal.classList.add('hidden');
+    elements.defeatModal.classList.add('hidden');
+    
+    // Выход из игры
+    exitGame();
+}
+
+// Выход из игры
+function exitGame() {
+    // Отключаем WebSocket
+    disconnectFromGame();
+    
+    // Сбрасываем состояние
+    AppState.gameId = null;
+    AppState.gameData = null;
+    AppState.playerGamePokemonId = null;
+    AppState.enemyGamePokemonId = null;
+    
+    // Показываем личный кабинет
+    elements.gamePage.classList.add('hidden');
+    elements.dashboardPage.classList.remove('hidden');
+    
+    // Обновляем данные игрока
+    updatePlayerData();
+}
+
+// Показать страницу игры
+function showGamePage() {
+    elements.dashboardPage.classList.add('hidden');
+    elements.gamePage.classList.remove('hidden');
+    
+    // Очищаем журнал боя
+    elements.battleLog.innerHTML = '';
+    addBattleLog('Битва началась!', 'system');
 }
 
 // Показать страницу авторизации

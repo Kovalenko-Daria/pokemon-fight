@@ -104,6 +104,7 @@
 
                 <div class="game-info">
                     <p class="info-text">Перейдите в раздел «Магазин», чтобы просмотреть своих покемонов и скиллы.</p>
+                    <button id="start-game-btn" class="btn-start-game" onclick="openPokemonSelectModal()">⚔️ Начать битву</button>
                 </div>
 
                 <!-- Секция текущих игр -->
@@ -223,8 +224,115 @@
                 </div>
             </div>
         </div>
+
+        <!-- Модальное окно выбора покемона для игры -->
+        <div id="pokemon-select-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content modal-content-wide">
+                <button class="modal-close" id="pokemon-select-close-btn">&times;</button>
+                <h2 class="modal-title">Выберите покемона для битвы</h2>
+                <div class="modal-body">
+                    <div id="pokemon-select-list" class="pokemon-select-list">
+                        <!-- Список покемонов для выбора -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно победы -->
+        <div id="victory-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content modal-content-small">
+                <h2 class="modal-title victory-title">🎉 ПОБЕДА! 🎉</h2>
+                <div class="modal-body">
+                    <div class="result-emoji">🏆</div>
+                    <p class="result-text">Ваш покемон одержал победу!</p>
+                </div>
+                <div class="modal-footer">
+                    <button id="victory-ok-btn" class="btn-primary">Отлично</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно поражения -->
+        <div id="defeat-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content modal-content-small">
+                <h2 class="modal-title defeat-title">😔 ПОРАЖЕНИЕ 😔</h2>
+                <div class="modal-body">
+                    <div class="result-emoji">💀</div>
+                    <p class="result-text">Ваш покемон проиграл в этом бою.</p>
+                </div>
+                <div class="modal-footer">
+                    <button id="defeat-ok-btn" class="btn-secondary">Попробовать снова</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница игры -->
+    <div id="game-page" class="page-content hidden">
+        <div class="game-battle-container">
+            <!-- Верхняя панель с кнопкой выхода -->
+            <div class="game-header">
+                <button id="game-exit-btn" class="btn-exit-game">← Выйти в кабинет</button>
+                <div class="game-status-display">
+                    <span id="game-status-text">Битва в процессе</span>
+                </div>
+            </div>
+
+            <!-- Поле битвы -->
+            <div class="battle-field">
+                <!-- Покемон соперника -->
+                <div class="battle-pokemon battle-enemy">
+                    <div class="pokemon-avatar">
+                        <img id="enemy-pokemon-img" src="" alt="Enemy Pokemon">
+                    </div>
+                    <div class="pokemon-hud">
+                        <div class="pokemon-name" id="enemy-pokemon-name">Соперник</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar-fill" id="enemy-hp-bar"></div>
+                        </div>
+                        <div class="hp-text" id="enemy-hp-text">100/100</div>
+                    </div>
+                </div>
+
+                <!-- Покемон игрока -->
+                <div class="battle-pokemon battle-player">
+                    <div class="pokemon-hud">
+                        <div class="pokemon-name" id="player-pokemon-name">Ваш покемон</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar-fill" id="player-hp-bar"></div>
+                        </div>
+                        <div class="hp-text" id="player-hp-text">100/100</div>
+                    </div>
+                    <div class="pokemon-avatar">
+                        <img id="player-pokemon-img" src="" alt="Player Pokemon">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Панель действий -->
+            <div class="battle-actions">
+                <div class="skills-panel">
+                    <h3 class="skills-title">⚔️ Скиллы</h3>
+                    <div id="battle-skills" class="battle-skills-list">
+                        <!-- Скиллы для выбора -->
+                    </div>
+                </div>
+
+                <!-- Лог битвы -->
+                <div class="battle-log-container">
+                    <h3 class="battle-log-title">📜 Журнал боя</h3>
+                    <div id="battle-log" class="battle-log">
+                        <!-- Сообщения о ходе боя -->
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

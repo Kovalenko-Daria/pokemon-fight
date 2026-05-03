@@ -6,6 +6,7 @@ import org.hibernate.annotations.JdbcType;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import ru.kovalenko.pokemon_fight.model.PokemonType;
 
+import javax.swing.*;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;

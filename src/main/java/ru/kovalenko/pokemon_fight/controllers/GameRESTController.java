@@ -19,7 +19,7 @@ import java.net.URI;
 @RestController
 @RequiredArgsConstructor
 public class GameRESTController {
-    public static final String START_GAME_PATH = "/start";
+    public static final String START_GAME_PATH = "/api/v1/start";
 
     private final GameService gameService;
 

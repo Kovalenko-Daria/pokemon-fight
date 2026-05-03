@@ -1,6 +1,5 @@
 package ru.kovalenko.pokemon_fight.services;
 
-import jakarta.servlet.UnavailableException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,9 +38,11 @@ public class GameServiceImpl implements GameService {
                 .status(GameStatus.NEW)
                 .build();
         gameRepository.save(newGame);
+        PlayerPokemon playerPokemon = playerPokemonRepository.findById(startGameDTO.getPlayerPokemonId()).orElseThrow(NotFoundException::new);
         GamePokemon newGamePokemon = GamePokemon.builder()
                 .game(newGame)
-                .playerPokemon(playerPokemonRepository.findById(startGameDTO.getPlayerPokemonId()).orElseThrow(NotFoundException::new))
+                .playerPokemon(playerPokemon)
+                .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                 .build();
         gamePokemonRepository.save(newGamePokemon);
         if (startGameDTO.getGameType() == GameType.COMPUTER) {
@@ -62,18 +63,16 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataDTO moveComputer(UUID gameId) {
+    public GameActionDTO createMoveComputer(UUID gameId) {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         GamePokemon computerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerId(gameId, computerId);
         GamePokemon playerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerIdNot(gameId, computerId);
-        GameActionDTO gameActionDTO = GameActionDTO.builder()
+        return GameActionDTO.builder()
                 .gameId(gameId)
                 .attackGamePokemonId(computerGamePokemon.getPlayerPokemon().getId())
                 .attackSkillId(computerGamePokemon.getPlayerPokemon().getPokemon().getDefaultSkills().stream().findFirst().orElseThrow(NotFoundException::new).getId())
                 .defenseGamePokemonId(playerGamePokemon.getPlayerPokemon().getId())
                 .build();
-        useSkill(gameActionDTO);
-        return getGameData(gameId);
     }
 
     @Override
@@ -142,9 +141,11 @@ public class GameServiceImpl implements GameService {
         List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);
         Random rand = new Random();
         int randomIndex = rand.nextInt(computerPokemons.size());
+        PlayerPokemon playerPokemon = playerPokemonRepository.findById(computerPokemons.get(randomIndex).getId()).orElseThrow(NotFoundException::new);
         GamePokemon computerGamePokemon = GamePokemon.builder()
                 .game(gameRepository.findById(gameId).orElseThrow(NotFoundException::new))
-                .playerPokemon(playerPokemonRepository.findById(computerPokemons.get(randomIndex).getId()).orElseThrow(NotFoundException::new))
+                .playerPokemon(playerPokemon)
+                .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                 .build();
         gamePokemonRepository.save(computerGamePokemon);
     }

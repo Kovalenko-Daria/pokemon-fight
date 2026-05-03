@@ -8,6 +8,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.controllers.GameWSController;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
+import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataDTO;
 import ru.kovalenko.pokemon_fight.services.GameService;;
 
@@ -23,7 +24,9 @@ public class GameEventListener {
     @Async
     @EventListener
     public void listen(GameMoveEvent event) {
-        GameDataDTO gameData = gameService.moveComputer(event.getGameData().getGame().getId());
+        GameActionDTO gameActionDTO = gameService.createMoveComputer(event.getGameData().getGame().getId());
+        messagingTemplate.convertAndSend(GameWSController.MOVE_COMPUTER_PATH + event.getGameData().getGame().getId(), gameActionDTO);
+        GameDataDTO gameData = gameService.movePlayer(gameActionDTO);
         messagingTemplate.convertAndSend(GameWSController.GAME_UPDATE_PATH + event.getGameData().getGame().getId(), gameData);
     }
 }
