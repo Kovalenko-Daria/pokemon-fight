@@ -32,7 +32,8 @@ const AppState = {
     enemyGamePokemonId: null,
     playerSkills: [],       // Скиллы для битвы (default + owned)
     currentBattlePokemon: null,  // Текущий покемон в бою
-    isPlayerTurn: true      // Флаг хода игрока
+    isPlayerTurn: true,     // Флаг хода игрока
+    activeAnimations: 0     // Счётчик активных анимаций
 };
 
 // DOM элементы
@@ -1124,6 +1125,10 @@ function handleMoveAction(moveData) {
 
     console.log('handleMoveAction: isPlayerAttack=', isPlayerAttack, 'skillName=', skillName, 'damage=', damage, 'heal=', heal);
 
+    // Увеличиваем счётчик активных анимаций
+    AppState.activeAnimations++;
+    console.log('activeAnimations++:', AppState.activeAnimations);
+
     // Показываем анимацию атаки
     showAttackAnimation(isPlayerAttack ? 'player' : 'enemy', skillName);
 
@@ -1144,6 +1149,11 @@ function handleMoveAction(moveData) {
         if (heal > 0) {
             addBattleLog(`💚 Лечение: ${heal}`, 'heal');
         }
+    }
+    
+    // Если это был ход компьютера и есть активные анимации, ждём завершения
+    if (!isPlayerAttack && AppState.activeAnimations > 1) {
+        console.log('Computer move while animations active, waiting...');
     }
 }
 
@@ -1204,14 +1214,24 @@ function showAttackAnimation(attacker, skillName) {
         console.log('Animation flying to:', {x: endX, y: endY});
     }, 50);
     
-    // Удаляем анимацию и разблокируем кнопки через 3 секунды
+    // Удаляем анимацию и уменьшаем счётчик через 3 секунды
     setTimeout(() => {
-        console.log('Animation complete, removing element and enabling buttons');
+        console.log('Animation complete, removing element');
         if (animEl.parentNode) {
             animEl.remove();
         }
-        enableSkillButtons();
-        AppState.isPlayerTurn = true;
+        
+        // Уменьшаем счётчик активных анимаций
+        AppState.activeAnimations--;
+        console.log('activeAnimations--:', AppState.activeAnimations);
+        
+        // Разблокируем кнопки только когда все анимации завершены
+        if (AppState.activeAnimations <= 0) {
+            AppState.activeAnimations = 0;
+            enableSkillButtons();
+            AppState.isPlayerTurn = true;
+            console.log('All animations complete, buttons enabled');
+        }
     }, 3000);
 }
 
@@ -1293,7 +1313,7 @@ async function updateGamePokemons(gamePokemons) {
                 console.log('>>> SET playerPokemonId =', AppState.playerPokemonId, '(PlayerPokemon ID)');
             }            
             elements.playerPokemonName.textContent = pokemon.name || 'Ваш покемон';
-            elements.playerHpText.textContent = `${gamePokemon.hp || 0}/1000`;
+            elements.playerHpText.textContent = `${gamePokemon.hp || 0}`;
             updateHpBar(elements.playerHpBar, gamePokemon.hp, 1000);
 
             // Используем imageName из ответа game_update для отображения иконки
@@ -1314,7 +1334,7 @@ async function updateGamePokemons(gamePokemons) {
             console.log('>>> SET enemyGamePokemonId =', AppState.enemyGamePokemonId, '(GamePokemon ID)');
             
             elements.enemyPokemonName.textContent = pokemon.name || 'Соперник';
-            elements.enemyHpText.textContent = `${gamePokemon.hp || 0}/1000`;
+            elements.enemyHpText.textContent = `${gamePokemon.hp || 0}`;
             updateHpBar(elements.enemyHpBar, gamePokemon.hp, 1000);
 
             // Используем imageName из ответа game_update для отображения иконки
@@ -1422,15 +1442,17 @@ async function useSkill(skillId, skillName) {
     console.log('AppState.playerGamePokemonId:', AppState.playerGamePokemonId);
     console.log('AppState.enemyGamePokemonId:', AppState.enemyGamePokemonId);
     console.log('AppState.playerPokemonId:', AppState.playerPokemonId);
+    console.log('AppState.isPlayerTurn:', AppState.isPlayerTurn);
+    console.log('AppState.activeAnimations:', AppState.activeAnimations);
 
     if (!AppState.gameId || !AppState.playerGamePokemonId || !AppState.enemyGamePokemonId || !AppState.stompClient) {
         console.error('Game not ready');
         return;
     }
 
-    // Проверка: ход игрока?
-    if (!AppState.isPlayerTurn) {
-        console.log('Not player turn yet');
+    // Проверка: ход игрока и нет активных анимаций?
+    if (!AppState.isPlayerTurn || AppState.activeAnimations > 0) {
+        console.log('Cannot use skill: not player turn or animations active');
         return;
     }
 

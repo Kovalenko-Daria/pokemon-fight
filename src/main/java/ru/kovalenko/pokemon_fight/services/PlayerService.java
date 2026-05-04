@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public interface PlayerService {
 
-    public static final Integer START_COIN_AMT = 100;
+    public static final Integer START_COIN_AMT = 1000;
     public static final Integer START_SCORE = 0;
     public static final Integer START_PLAYER_LEVEL = 1;
     public static final Integer DEFAULT_LIMIT = 10;

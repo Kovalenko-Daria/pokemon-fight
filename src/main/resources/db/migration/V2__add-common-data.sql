@@ -16,9 +16,9 @@ INSERT INTO pokemon (id, type, price, image_name) VALUES
 
 INSERT INTO skill (id, name, heal, harm, price, image_name) VALUES
 (gen_random_uuid(), 'Fire stone', 0, 100, 100, 'fire-stone'),
-(gen_random_uuid(), 'Water stone', 0, 100, 100, 'water-stone'),
-(gen_random_uuid(), 'Leaf stone', 0, 100, 100, 'leaf-stone'),
-(gen_random_uuid(), 'Thunder stone', 0, 100, 100, 'thunder-stone'),
+(gen_random_uuid(), 'Water stone', 0, 80, 80, 'water-stone'),
+(gen_random_uuid(), 'Leaf stone', 0, 50, 50, 'leaf-stone'),
+(gen_random_uuid(), 'Thunder stone', 0, 170, 170, 'thunder-stone'),
 (gen_random_uuid(), 'Heal ball', 100, 0, 100, 'heal-ball');
 
 INSERT INTO default_pokemon_skill (pokemon_id, skill_id) VALUES
