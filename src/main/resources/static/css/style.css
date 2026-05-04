@@ -1392,3 +1392,13 @@ body {
         align-items: center;
     }
 }
+
+/* Анимация атаки скиллом */
+.skill-animation {
+    pointer-events: none;
+    filter: drop-shadow(0 0 10px rgba(255, 235, 59, 0.8));
+}
+
+.game-battle-container {
+    position: relative;
+}

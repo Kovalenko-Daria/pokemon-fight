@@ -36,12 +36,14 @@ public class GameEventListener {
                 .type(WSMessageType.MOVE)
                 .data(gameActionMapper.gameActionDTOToWSDTO(gameActionDTO))
                 .build();
+        log.info("computer move " + messageMove.toString());
         messagingTemplate.convertAndSend(GameWSController.GAME_UPDATE_PATH + gameActionDTO.getGameId(), messageMove);
-        GameDataWSDTO gameData = gameService.movePlayer(gameActionDTO);
+        GameDataWSDTO gameData = gameService.moveComputer(gameActionDTO);
         WSMessageDTO messageGame = WSMessageDTO.builder()
                 .type(WSMessageType.GAME_UPDATE)
                 .data(gameData)
                 .build();
+        log.info("computer game " + messageGame.toString());
         messagingTemplate.convertAndSend(GameWSController.GAME_UPDATE_PATH + gameActionDTO.getGameId(), messageGame);
     }
 }

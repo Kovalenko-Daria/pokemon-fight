@@ -624,10 +624,17 @@ function createGroupedSkillCard(skillGroup, mode) {
 function getPokemonImage(item) {
     // Берём imageName из ответа API
     const imageName = item.imageName || item.name;
+    return getPokemonImageFromName(imageName);
+}
+
+// Получение URL изображения для покемона по имени
+function getPokemonImageFromName(imageName) {
     if (!imageName) return null;
     // Преобразуем имя в формат для PokeAPI: нижний регистр, пробелы заменяем на дефисы
-    const cleanName = imageName.toLowerCase().replace(/\s+/g, '-');
-    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cleanName}.png`;
+    const cleanName = String(imageName).toLowerCase().replace(/\s+/g, '-');
+    const url = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cleanName}.png`;
+    console.log('getPokemonImageFromName:', imageName, '->', url);
+    return url;
 }
 
 // Получение URL изображения для скилла
@@ -637,7 +644,14 @@ function getSkillImage(item) {
     const imageName = skill.imageName || skill.name;
     if (!imageName) return null;
     // Преобразуем имя в формат для PokeAPI: нижний регистр, пробелы заменяем на дефисы
-    const cleanName = imageName.toLowerCase().replace(/\s+/g, '-');
+    const cleanName = String(imageName).toLowerCase().replace(/\s+/g, '-');
+    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world/${cleanName}.png`;
+}
+
+// Получение URL изображения для скилла по имени
+function getSkillImageByName(skillName) {
+    if (!skillName) return null;
+    const cleanName = String(skillName).toLowerCase().replace(/\s+/g, '-');
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world/${cleanName}.png`;
 }
 
@@ -1075,9 +1089,9 @@ function disconnectFromGame() {
 }
 
 // Обработка сообщений от сервера (MOVE и GAME_UPDATE)
-function handleGameMessage(gameData) {
+async function handleGameMessage(gameData) {
     console.log('=== Game Message Received ===', gameData);
-    
+
     // Проверяем тип сообщения
     if (gameData.type === GameMessageType.MOVE) {
         // Сообщение о действии (атака игрока или компьютера)
@@ -1086,65 +1100,143 @@ function handleGameMessage(gameData) {
     } else if (gameData.type === GameMessageType.GAME_UPDATE) {
         // Сообщение об обновлении состояния игры
         console.log('[GAME_UPDATE] Обновление состояния:', gameData);
-        handleGameUpdate(gameData);
+        await handleGameUpdate(gameData);
     } else {
         // Неизвестный тип - обрабатываем как GAME_UPDATE для обратной совместимости
         console.log('[UNKNOWN] Обработка как GAME_UPDATE:', gameData);
-        handleGameUpdate(gameData);
+        await handleGameUpdate(gameData);
     }
 }
 
 // Обработка действия (атака игрока/компьютера)
 function handleMoveAction(moveData) {
     console.log('=== Move Action ===', moveData);
+
+    // Данные могут быть в moveData.data (обёртка от сервера)
+    const data = moveData.data || moveData;
     
     // Определяем, кто атаковал
-    const isPlayerAttack = moveData.attackerGamePokemonId === AppState.playerGamePokemonId;
-    const attackerName = moveData.attackerPokemonName || (isPlayerAttack ? 'Ваш покемон' : 'Соперник');
-    const skillName = moveData.skillName || 'Атака';
-    const damage = moveData.damage || 0;
-    const heal = moveData.heal || 0;
-    
+    const isPlayerAttack = data.attackGamePokemonId === AppState.playerGamePokemonId;
+    const attackerName = isPlayerAttack ? 'Ваш покемон' : 'Соперник';
+    const skillName = data.attackSkill?.name || 'Атака';
+    const damage = data.attackSkill?.harm || 0;
+    const heal = data.attackSkill?.heal || 0;
+
+    console.log('handleMoveAction: isPlayerAttack=', isPlayerAttack, 'skillName=', skillName, 'damage=', damage, 'heal=', heal);
+
+    // Показываем анимацию атаки
+    showAttackAnimation(isPlayerAttack ? 'player' : 'enemy', skillName);
+
     // Добавляем запись в журнал боя
     if (isPlayerAttack) {
-        addBattleLog(`Вы использовали ${skillName}!`, 'player-action');
+        addBattleLog(`⚔️ Вы использовали ${skillName}!`, 'player-action');
+        if (damage > 0) {
+            addBattleLog(`💥 Урон: ${damage}`, 'damage');
+        }
+        if (heal > 0) {
+            addBattleLog(`💚 Лечение: ${heal}`, 'heal');
+        }
     } else {
-        addBattleLog(`${attackerName} использовал ${skillName}!`, 'enemy-action');
+        addBattleLog(`🛡️ ${attackerName} использовал ${skillName}!`, 'enemy-action');
+        if (damage > 0) {
+            addBattleLog(`💥 Урон: ${damage}`, 'damage');
+        }
+        if (heal > 0) {
+            addBattleLog(`💚 Лечение: ${heal}`, 'heal');
+        }
     }
+}
+
+// Показ анимации атаки
+function showAttackAnimation(attacker, skillName) {
+    console.log('showAttackAnimation:', attacker, skillName);
     
-    if (damage > 0) {
-        addBattleLog(`Урон: ${damage}`, 'damage');
-    }
-    if (heal > 0) {
-        addBattleLog(`Лечение: ${heal}`, 'heal');
-    }
+    const attackerImg = attacker === 'player' ? elements.playerPokemonImg : elements.enemyPokemonImg;
+    const targetImg = attacker === 'player' ? elements.enemyPokemonImg : elements.playerPokemonImg;
     
-    // Разблокируем кнопки скиллов после завершения анимации атаки
+    // Получаем изображение скилла
+    const skillImageUrl = getSkillImageByName(skillName);
+    const placeholderSkill = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="40" fill="%23ffeb3b" stroke="%23f57f17" stroke-width="3"/%3E%3Ctext x="50" y="60" text-anchor="middle" fill="%23f57f17" font-size="40"%3E⚡%3C/text%3E%3C/svg%3E';
+    
+    // Создаём элемент анимации
+    const animEl = document.createElement('img');
+    animEl.src = skillImageUrl || placeholderSkill;
+    animEl.className = 'skill-animation';
+    animEl.style.cssText = `
+        position: absolute;
+        width: 80px;
+        height: 80px;
+        z-index: 100;
+        transition: all 1.5s ease-in-out;
+        opacity: 0;
+        pointer-events: none;
+        filter: drop-shadow(0 0 10px rgba(255, 235, 59, 0.8));
+    `;
+    
+    // Позиционируем у атакующего
+    const attackerRect = attackerImg.getBoundingClientRect();
+    const battleContainer = document.querySelector('.game-battle-container');
+    if (!battleContainer) {
+        console.error('Battle container not found');
+        return;
+    }
+    const containerRect = battleContainer.getBoundingClientRect();
+    
+    const startX = attackerRect.left - containerRect.left + attackerRect.width/2 - 40;
+    const startY = attackerRect.top - containerRect.top + attackerRect.height/2 - 40;
+    
+    animEl.style.left = startX + 'px';
+    animEl.style.top = startY + 'px';
+    
+    battleContainer.appendChild(animEl);
+    
+    console.log('Animation start:', {x: startX, y: startY});
+    
+    // Анимация полёта к цели
     setTimeout(() => {
+        animEl.style.opacity = '1';
+        const targetRect = targetImg.getBoundingClientRect();
+        const endX = targetRect.left - containerRect.left + targetRect.width/2 - 40;
+        const endY = targetRect.top - containerRect.top + targetRect.height/2 - 40;
+        animEl.style.left = endX + 'px';
+        animEl.style.top = endY + 'px';
+        animEl.style.transform = 'scale(1.5) rotate(360deg)';
+        console.log('Animation flying to:', {x: endX, y: endY});
+    }, 50);
+    
+    // Удаляем анимацию и разблокируем кнопки через 3 секунды
+    setTimeout(() => {
+        console.log('Animation complete, removing element and enabling buttons');
+        if (animEl.parentNode) {
+            animEl.remove();
+        }
         enableSkillButtons();
         AppState.isPlayerTurn = true;
-    }, 500);
+    }, 3000);
 }
 
 // Обработка обновления игры
-function handleGameUpdate(gameData) {
+async function handleGameUpdate(gameData) {
     console.log('=== Game Update Received ===', gameData);
-    AppState.gameData = gameData;
+    
+    // Данные могут быть в gameData.data (обёртка от сервера)
+    const actualData = gameData.data || gameData;
+    AppState.gameData = actualData;
 
     // Обновляем UI
-    if (gameData.game) {
-        updateGameStatus(gameData.game);
-        console.log('Game status:', gameData.game.status);
+    if (actualData.game) {
+        updateGameStatus(actualData.game);
+        console.log('Game status:', actualData.game.status);
     }
 
-    if (gameData.gamePokemons) {
-        updateGamePokemons(gameData.gamePokemons);
+    if (actualData.gamePokemons) {
+        await updateGamePokemons(actualData.gamePokemons);
     }
 
     // Проверяем статус игры
-    if (gameData.game && gameData.game.status === 'FINISHED') {
+    if (actualData.game && actualData.game.status === 'FINISHED') {
         console.log('Game is FINISHED, calling handleGameFinished');
-        handleGameFinished(gameData.game);
+        handleGameFinished(actualData.game);
     }
 }
 
@@ -1157,45 +1249,82 @@ function updateGameStatus(game) {
 }
 
 // Обновление покемонов в игре
-function updateGamePokemons(gamePokemons) {
-    console.log('Updating game pokemons:', gamePokemons);
+async function updateGamePokemons(gamePokemons) {
+    console.log('=== updateGamePokemons ===');
+    console.log('gamePokemons:', gamePokemons);
     console.log('playerPokemonId:', AppState.playerPokemonId);
-    
+
+    // Загружаем покемонов игрока через API, чтобы определить, какой принадлежит игроку
+    let playerPokemonIds = [];
+    if (AppState.player?.id) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/player/${AppState.player.id}/pokemon`);
+            if (response.ok) {
+                const playerPokemons = await response.json();
+                playerPokemonIds = playerPokemons.map(p => p.id);
+                console.log('Player pokemon IDs from API:', playerPokemonIds);
+            }
+        } catch (error) {
+            console.error('Error loading player pokemons:', error);
+        }
+    }
+
     gamePokemons.forEach((gamePokemon, index) => {
         const pokemon = gamePokemon.playerPokemon;
-        // Если playerPokemonId не установлен, считаем первого покемона игроком (для PVE)
-        const isPlayer = AppState.playerPokemonId 
-            ? (pokemon && pokemon.id === AppState.playerPokemonId)
-            : (index === 0);
+        // Определяем, принадлежит ли покемон игроку, по ID из API
+        // Если playerPokemonIds пуст (API ещё не загрузился), используем первый покемон для PVE
+        let isPlayer = pokemon && playerPokemonIds.includes(pokemon.id);
+        if (playerPokemonIds.length === 0 && index === 0) {
+            isPlayer = true;
+            console.log('PVE mode: using first pokemon as player');
+        }
         
-        console.log(`Checking pokemon: ${pokemon?.name}, isPlayer: ${isPlayer}`);
-        
+        console.log(`Checking pokemon #${index}: ${pokemon?.name}, id=${pokemon?.id}, isPlayer=${isPlayer}`);
+        console.log(`  imageName: ${pokemon?.imageName}, hp: ${gamePokemon?.hp}`);
+
         if (isPlayer) {
-            // Обновляем данные игрока - сохраняем ID в игре
+            // Обновляем данные игрока - сохраняем ID игрового покемона (gamePokemon.id, НЕ playerPokemon.id!)
             AppState.playerGamePokemonId = gamePokemon.id;
+            console.log('>>> SET playerGamePokemonId =', AppState.playerGamePokemonId, '(GamePokemon ID)');
+            
+            // Сохраняем ID покемона игрока
+            if (pokemon?.id) {
+                AppState.playerPokemonId = pokemon.id;
+                console.log('>>> SET playerPokemonId =', AppState.playerPokemonId, '(PlayerPokemon ID)');
+            }            
             elements.playerPokemonName.textContent = pokemon.name || 'Ваш покемон';
             elements.playerHpText.textContent = `${gamePokemon.hp || 0}/1000`;
             updateHpBar(elements.playerHpBar, gamePokemon.hp, 1000);
-            
-            const imageUrl = getPokemonImage(pokemon);
-            console.log('Player pokemon image URL:', imageUrl, 'from imageName:', pokemon.imageName);
+
+            // Используем imageName из ответа game_update для отображения иконки
+            const imageUrl = getPokemonImageFromName(pokemon.imageName || pokemon.name);
+            console.log('Player pokemon imageUrl:', imageUrl, 'from imageName:', pokemon.imageName);
             if (imageUrl) {
                 elements.playerPokemonImg.src = imageUrl;
+                elements.playerPokemonImg.onerror = () => {
+                    console.error('Player pokemon image failed to load:', imageUrl);
+                };
             }
-            
+
             // Загружаем скиллы для битвы
             loadBattleSkills(pokemon);
         } else {
-            // Обновляем данные соперника
+            // Обновляем данные соперника - сохраняем ID игрового покемона (gamePokemon.id, НЕ playerPokemon.id!)
             AppState.enemyGamePokemonId = gamePokemon.id;
+            console.log('>>> SET enemyGamePokemonId =', AppState.enemyGamePokemonId, '(GamePokemon ID)');
+            
             elements.enemyPokemonName.textContent = pokemon.name || 'Соперник';
             elements.enemyHpText.textContent = `${gamePokemon.hp || 0}/1000`;
             updateHpBar(elements.enemyHpBar, gamePokemon.hp, 1000);
-            
-            const imageUrl = getPokemonImage(pokemon);
-            console.log('Enemy pokemon image URL:', imageUrl, 'from imageName:', pokemon.imageName);
+
+            // Используем imageName из ответа game_update для отображения иконки
+            const imageUrl = getPokemonImageFromName(pokemon.imageName || pokemon.name);
+            console.log('Enemy pokemon imageUrl:', imageUrl, 'from imageName:', pokemon.imageName);
             if (imageUrl) {
                 elements.enemyPokemonImg.src = imageUrl;
+                elements.enemyPokemonImg.onerror = () => {
+                    console.error('Enemy pokemon image failed to load:', imageUrl);
+                };
             }
         }
     });
@@ -1216,22 +1345,30 @@ function updateHpBar(barElement, currentHp, maxHp) {
 }
 
 // Загрузка скиллов для битвы
-function loadBattleSkills(pokemon) {
+async function loadBattleSkills(pokemon) {
+    console.log('loadBattleSkills: called with pokemon:', pokemon);
+    
     // Сохраняем текущего покемона для обновления скиллов
     AppState.currentBattlePokemon = pokemon;
-    
+
     // Берём дефолтные скиллы из API покемона (поле defaultSkills)
     const defaultSkills = pokemon?.defaultSkills || [];
-    
+    console.log('loadBattleSkills: defaultSkills:', defaultSkills);
+
+    // Загружаем актуальные скиллы игрока через API
+    await refreshPlayerSkills();
+
     // Приобретённые скиллы игрока (отдельно купленные)
     const playerSkills = AppState.skills || [];
-    
+    console.log('loadBattleSkills: playerSkills:', playerSkills);
+
     // Объединяем скиллы покемона и игрока
     AppState.playerSkills = [
         ...defaultSkills,
         ...playerSkills
     ];
-    
+    console.log('loadBattleSkills: combined playerSkills:', AppState.playerSkills);
+
     renderBattleSkills();
 }
 
@@ -1281,6 +1418,11 @@ function renderBattleSkills() {
 
 // Использование скилла через WebSocket
 async function useSkill(skillId, skillName) {
+    console.log('=== useSkill called ===');
+    console.log('AppState.playerGamePokemonId:', AppState.playerGamePokemonId);
+    console.log('AppState.enemyGamePokemonId:', AppState.enemyGamePokemonId);
+    console.log('AppState.playerPokemonId:', AppState.playerPokemonId);
+
     if (!AppState.gameId || !AppState.playerGamePokemonId || !AppState.enemyGamePokemonId || !AppState.stompClient) {
         console.error('Game not ready');
         return;
@@ -1292,7 +1434,7 @@ async function useSkill(skillId, skillName) {
         return;
     }
 
-    // Блокируем кнопки скиллов на время хода
+    // Блокируем кнопки скиллов на время анимации (3 сек)
     disableSkillButtons();
     AppState.isPlayerTurn = false;
 
@@ -1303,15 +1445,14 @@ async function useSkill(skillId, skillName) {
         defenseGamePokemonId: AppState.enemyGamePokemonId
     };
 
+    console.log('Sending gameAction:', JSON.stringify(gameAction));
+
     // Отправляем ход через WebSocket (с gameId в пути)
     const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`;
     console.log('Sending move to:', moveDestination, gameAction);
     AppState.stompClient.send(moveDestination, {}, JSON.stringify(gameAction));
 
-    // Лог будет добавлен в handleMoveAction по сообщению от сервера
-
-    // Обновляем список приобретённых скиллов после использования (опционально)
-    // await refreshPlayerSkills();
+    // Анимация и разблокировка кнопок будут в handleMoveAction после получения ответа
 }
 
 // Блокировка кнопок скиллов
@@ -1329,22 +1470,24 @@ function enableSkillButtons() {
 // Обновление списка приобретённых скиллов
 async function refreshPlayerSkills() {
     try {
-        const playerData = JSON.parse(localStorage.getItem('pokemonFightPlayer'));
-        if (!playerData?.id) return;
-        
-        const response = await fetch(`${API_BASE_URL}/player/${playerData.id}/skill`);
-        if (!response.ok) return;
-        
+        // Используем AppState.player если есть, иначе берём из localStorage
+        const player = AppState.player || JSON.parse(localStorage.getItem('pokemonFightPlayer'));
+        if (!player?.id) {
+            console.warn('refreshPlayerSkills: player ID not found');
+            return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/player/${player.id}/skill`);
+        if (!response.ok) {
+            console.warn('refreshPlayerSkills: response not ok, status:', response.status);
+            return;
+        }
+
         const skills = await response.json();
-        
+        console.log('refreshPlayerSkills: loaded', skills.length, 'skills:', skills);
+
         // Сохраняем только приобретённые скиллы (не дефолтные)
         AppState.skills = skills;
-        
-        // Пересобираем скиллы для битвы: дефолтные + приобретённые
-        const pokemon = AppState.currentBattlePokemon;
-        if (pokemon) {
-            loadBattleSkills(pokemon);
-        }
     } catch (error) {
         console.error('Error refreshing skills:', error);
     }

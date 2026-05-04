@@ -6,11 +6,16 @@ import ru.kovalenko.pokemon_fight.entities.GameAction;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameActionWSDTO;
+import ru.kovalenko.pokemon_fight.repositories.GamePokemonRepository;
+import ru.kovalenko.pokemon_fight.repositories.GameRepository;
 import ru.kovalenko.pokemon_fight.repositories.SkillRepository;
 
 @Component
 @RequiredArgsConstructor
 public class GameActionMapperImpl implements GameActionMapper {
+
+    private final GameRepository gameRepository;
+    private final GamePokemonRepository gamePokemonRepository;
 
     private final SkillRepository skillRepository;
     private final SkillMapper skillMapper;
@@ -21,6 +26,13 @@ public class GameActionMapperImpl implements GameActionMapper {
             return null;
         }
         GameAction gameAction = new GameAction();
+        gameAction.setAttackSkill(skillRepository.findById(gameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new));
+        gameAction.setAttackPokemon(gamePokemonRepository.findById(gameActionDTO.getAttackGamePokemonId())
+                .orElseThrow(NotFoundException::new));
+        gameAction.setDefensePokemon(gamePokemonRepository.findById(gameActionDTO.getDefenseGamePokemonId())
+                .orElseThrow(NotFoundException::new));
+        gameAction.setGame(gameRepository.findById(gameActionDTO.getGameId())
+                .orElseThrow(NotFoundException::new));
         return gameAction;
     }
 

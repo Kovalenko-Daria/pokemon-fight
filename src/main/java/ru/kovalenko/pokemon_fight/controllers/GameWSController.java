@@ -15,6 +15,7 @@ import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
 import ru.kovalenko.pokemon_fight.model.WSMessageDTO;
 import ru.kovalenko.pokemon_fight.model.WSMessageType;
 import ru.kovalenko.pokemon_fight.services.GameService;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
@@ -31,6 +32,8 @@ public class GameWSController {
 
     private final GameActionMapper gameActionMapper;
 
+    private final ObjectMapper mapper;
+
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
@@ -41,6 +44,7 @@ public class GameWSController {
                 .type(WSMessageType.GAME_UPDATE)
                 .data(gameData)
                 .build();
+        log.info("join game " + mapper.writeValueAsString(message));
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, message);
     }
 
@@ -51,12 +55,14 @@ public class GameWSController {
                 .type(WSMessageType.MOVE)
                 .data(gameActionMapper.gameActionDTOToWSDTO(playerGameActionDTO))
                 .build();
+        log.info("move player " + mapper.writeValueAsString(messageMove));
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, messageMove);
         GameDataWSDTO gameData = gameService.movePlayer(playerGameActionDTO);
         WSMessageDTO messageGame = WSMessageDTO.builder()
                 .type(WSMessageType.GAME_UPDATE)
                 .data(gameData)
                 .build();
+        log.info("game player " + messageGame.toString());
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, messageGame);
     }
 

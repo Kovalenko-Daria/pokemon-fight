@@ -13,6 +13,7 @@ import ru.kovalenko.pokemon_fight.mappers.GameMapper;
 import ru.kovalenko.pokemon_fight.mappers.GamePokemonMapper;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Random;
@@ -35,6 +36,7 @@ public class GameServiceImpl implements GameService {
     private final GameActionRepository gameActionRepository;
     private final GameActionMapper gameActionMapper;
     private final ApplicationEventPublisher publisher;
+    private final ObjectMapper mapper;
 
     @Transactional
     @Override
@@ -70,6 +72,7 @@ public class GameServiceImpl implements GameService {
                 .build();
     }
 
+    @Transactional
     @Override
     public GameActionDTO createMoveComputer(UUID gameId) {
         UUID computerId = playerRepository.findByNickname("computer").getId();
@@ -77,9 +80,9 @@ public class GameServiceImpl implements GameService {
         GamePokemon playerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerIdNot(gameId, computerId);
         return GameActionDTO.builder()
                 .gameId(gameId)
-                .attackGamePokemonId(computerGamePokemon.getPlayerPokemon().getId())
+                .attackGamePokemonId(computerGamePokemon.getId())
                 .attackSkillId(computerGamePokemon.getPlayerPokemon().getPokemon().getDefaultSkills().stream().findFirst().orElseThrow(NotFoundException::new).getId())
-                .defenseGamePokemonId(playerGamePokemon.getPlayerPokemon().getId())
+                .defenseGamePokemonId(playerGamePokemon.getId())
                 .build();
     }
 
@@ -91,8 +94,16 @@ public class GameServiceImpl implements GameService {
         return gameDataWSDTO;
     }
 
+    @Override
+    public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) {
+        useSkill(playerGameActionDTO);
+        GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
+        return gameDataWSDTO;
+    }
+
     @Transactional
     void useSkill(GameActionDTO playerGameActionDTO) {
+        System.out.println(mapper.writeValueAsString(playerGameActionDTO));
         Skill attackSkill = skillRepository.findById(playerGameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new);
         GamePokemon attackGamePokemon = gamePokemonRepository.findByIdWithSkills(playerGameActionDTO.getAttackGamePokemonId())
                 .orElseThrow(NotFoundException::new);

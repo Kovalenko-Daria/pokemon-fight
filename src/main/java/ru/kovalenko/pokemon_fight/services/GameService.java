@@ -14,4 +14,6 @@ public interface GameService {
     GameActionDTO createMoveComputer(UUID gameId);
 
     GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO);
+
+    GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO);
 }
