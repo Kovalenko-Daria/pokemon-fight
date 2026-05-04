@@ -1,11 +1,19 @@
 package ru.kovalenko.pokemon_fight.mappers;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.GameAction;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
+import ru.kovalenko.pokemon_fight.model.GameActionWSDTO;
+import ru.kovalenko.pokemon_fight.repositories.SkillRepository;
 
 @Component
+@RequiredArgsConstructor
 public class GameActionMapperImpl implements GameActionMapper {
+
+    private final SkillRepository skillRepository;
+    private final SkillMapper skillMapper;
 
     @Override
     public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) {
@@ -27,5 +35,14 @@ public class GameActionMapperImpl implements GameActionMapper {
         gameActionDTO.setAttackSkillId(gameAction.getAttackSkill().getId());
         gameActionDTO.setDefenseGamePokemonId(gameAction.getDefensePokemon().getId());
         return gameActionDTO;
+    }
+
+    @Override
+    public GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO) {
+        return GameActionWSDTO.builder()
+                .attackGamePokemonId(gameActionDTO.getAttackGamePokemonId())
+                .attackSkill(skillMapper.skillToSkillDTO(skillRepository.findById(gameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new)))
+                .defenseGamePokemonId(gameActionDTO.getDefenseGamePokemonId())
+                .build();
     }
 }

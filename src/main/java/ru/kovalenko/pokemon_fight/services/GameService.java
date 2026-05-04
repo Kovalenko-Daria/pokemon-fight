@@ -9,9 +9,9 @@ public interface GameService {
 
     GameDTO startGame(StartGameDTO startGameDTO);
 
-    GameDataDTO getGameData(UUID gameId);
+    GameDataWSDTO getGameData(UUID gameId);
 
     GameActionDTO createMoveComputer(UUID gameId);
 
-    GameDataDTO movePlayer(GameActionDTO playerGameActionDTO);
+    GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO);
 }

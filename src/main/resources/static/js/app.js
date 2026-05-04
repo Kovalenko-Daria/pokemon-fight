@@ -5,16 +5,21 @@ const API_BASE_URL = 'http://localhost:8080/api/v1';
 const GAME_WS_CONTROLLER = {
     JOIN_GAME_PATH: '/game/join/{gameId}',
     MOVE_GAME_PATH: '/game/move/{gameId}',
-    MOVE_COMPUTER_PATH: '/game/move/computer/',  // Топик для ходов компьютера
     GAME_UPDATE_PATH: '/game/update/',
     APP_PREFIX: '/play'  // Префикс для отправки сообщений на сервер (из WebSocketConfig)
+};
+
+// Типы сообщений от сервера
+const GameMessageType = {
+    MOVE: 'MOVE',           // Действие игрока/компьютера
+    GAME_UPDATE: 'GAME_UPDATE'  // Обновление состояния игры
 };
 
 // Состояние приложения
 const AppState = {
     player: null,           // Полный объект игрока
-    pokemons: [],           // Покемоны игрока
-    skills: [],             // Скиллы игрока
+    pokemons: [],           // Покемоны игрока (кэшируются из API)
+    skills: [],             // Скиллы игрока (кэшируются из API)
     shopPokemons: [],       // Покемоны в магазине
     shopSkills: [],         // Скиллы в магазине
 
@@ -25,8 +30,9 @@ const AppState = {
     playerPokemonId: null,  // ID покемона игрока (не в игре)
     playerGamePokemonId: null,  // ID покемона игрока в игре
     enemyGamePokemonId: null,
-    playerSkills: [],
-    currentBattlePokemon: null  // Текущий покемон в бою (для обновления скиллов)
+    playerSkills: [],       // Скиллы для битвы (default + owned)
+    currentBattlePokemon: null,  // Текущий покемон в бою
+    isPlayerTurn: true      // Флаг хода игрока
 };
 
 // DOM элементы
@@ -1021,46 +1027,35 @@ async function joinGame(gameId) {
 function connectToGame(gameId) {
     // Закрываем предыдущее соединение если есть
     disconnectFromGame();
-    
+
     // Создаем SockJS соединение
     const socket = new SockJS('/ws');
     AppState.stompClient = Stomp.over(socket);
-    
+
     // Отключаем debug логирование
     AppState.stompClient.debug = (str) => console.log('STOMP:', str);
-    
+
     AppState.stompClient.connect({}, () => {
         console.log('STOMP connected');
-        
-        // Подписываемся на обновления игры (брокер использует префикс /game)
+
+        // Подписываемся ТОЛЬКО на обновления игры (брокер использует префикс /game)
+        // Через этот топик приходят сообщения двух типов: MOVE и GAME_UPDATE
         AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`, (message) => {
             try {
                 const gameData = JSON.parse(message.body);
                 console.log('[GAME UPDATE] Получены данные:', gameData);
-                handleGameUpdate(gameData);
+                handleGameMessage(gameData);
             } catch (error) {
                 console.error('[GAME UPDATE] Error parsing game data:', error);
             }
         });
         console.log('Subscribed to:', `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`);
-        
-        // Подписываемся на ходы компьютера
-        AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.MOVE_COMPUTER_PATH}${gameId}`, (message) => {
-            try {
-                const computerAction = JSON.parse(message.body);
-                console.log('[COMPUTER MOVE] Ход компьютера:', computerAction);
-                handleComputerMove(computerAction);
-            } catch (error) {
-                console.error('[COMPUTER MOVE] Error parsing computer action:', error);
-            }
-        });
-        console.log('Subscribed to:', `${GAME_WS_CONTROLLER.MOVE_COMPUTER_PATH}${gameId}`);
-        
+
         // Присоединяемся к игре (отправляем gameId в пути)
         const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
         console.log('Joining game at:', joinDestination);
         AppState.stompClient.send(joinDestination, {}, JSON.stringify({}));
-        
+
         // Показываем страницу игры
         showGamePage();
     }, (error) => {
@@ -1077,6 +1072,58 @@ function disconnectFromGame() {
         });
         AppState.stompClient = null;
     }
+}
+
+// Обработка сообщений от сервера (MOVE и GAME_UPDATE)
+function handleGameMessage(gameData) {
+    console.log('=== Game Message Received ===', gameData);
+    
+    // Проверяем тип сообщения
+    if (gameData.type === GameMessageType.MOVE) {
+        // Сообщение о действии (атака игрока или компьютера)
+        console.log('[MOVE] Обработка действия:', gameData);
+        handleMoveAction(gameData);
+    } else if (gameData.type === GameMessageType.GAME_UPDATE) {
+        // Сообщение об обновлении состояния игры
+        console.log('[GAME_UPDATE] Обновление состояния:', gameData);
+        handleGameUpdate(gameData);
+    } else {
+        // Неизвестный тип - обрабатываем как GAME_UPDATE для обратной совместимости
+        console.log('[UNKNOWN] Обработка как GAME_UPDATE:', gameData);
+        handleGameUpdate(gameData);
+    }
+}
+
+// Обработка действия (атака игрока/компьютера)
+function handleMoveAction(moveData) {
+    console.log('=== Move Action ===', moveData);
+    
+    // Определяем, кто атаковал
+    const isPlayerAttack = moveData.attackerGamePokemonId === AppState.playerGamePokemonId;
+    const attackerName = moveData.attackerPokemonName || (isPlayerAttack ? 'Ваш покемон' : 'Соперник');
+    const skillName = moveData.skillName || 'Атака';
+    const damage = moveData.damage || 0;
+    const heal = moveData.heal || 0;
+    
+    // Добавляем запись в журнал боя
+    if (isPlayerAttack) {
+        addBattleLog(`Вы использовали ${skillName}!`, 'player-action');
+    } else {
+        addBattleLog(`${attackerName} использовал ${skillName}!`, 'enemy-action');
+    }
+    
+    if (damage > 0) {
+        addBattleLog(`Урон: ${damage}`, 'damage');
+    }
+    if (heal > 0) {
+        addBattleLog(`Лечение: ${heal}`, 'heal');
+    }
+    
+    // Разблокируем кнопки скиллов после завершения анимации атаки
+    setTimeout(() => {
+        enableSkillButtons();
+        AppState.isPlayerTurn = true;
+    }, 500);
 }
 
 // Обработка обновления игры
@@ -1099,28 +1146,6 @@ function handleGameUpdate(gameData) {
         console.log('Game is FINISHED, calling handleGameFinished');
         handleGameFinished(gameData.game);
     }
-}
-
-// Обработка хода компьютера
-function handleComputerMove(computerAction) {
-    console.log('=== Computer Move ===', computerAction);
-    
-    // Добавляем запись в журнал боя
-    const attackerName = computerAction.attackerPokemonName || 'Соперник';
-    const skillName = computerAction.skillName || 'Атака';
-    const damage = computerAction.damage || 0;
-    const heal = computerAction.heal || 0;
-    
-    addBattleLog(`${attackerName} использовал ${skillName}!`, 'enemy-action');
-    if (damage > 0) {
-        addBattleLog(`Урон: ${damage}`, 'damage');
-    }
-    if (heal > 0) {
-        addBattleLog(`Лечение: ${heal}`, 'heal');
-    }
-    
-    // Разблокируем кнопки скиллов после хода компьютера
-    enableSkillButtons();
 }
 
 // Обновление статуса игры
@@ -1260,26 +1285,33 @@ async function useSkill(skillId, skillName) {
         console.error('Game not ready');
         return;
     }
-    
+
+    // Проверка: ход игрока?
+    if (!AppState.isPlayerTurn) {
+        console.log('Not player turn yet');
+        return;
+    }
+
     // Блокируем кнопки скиллов на время хода
     disableSkillButtons();
-    
+    AppState.isPlayerTurn = false;
+
     const gameAction = {
         gameId: AppState.gameId,
         attackGamePokemonId: AppState.playerGamePokemonId,
         attackSkillId: skillId,
         defenseGamePokemonId: AppState.enemyGamePokemonId
     };
-    
+
     // Отправляем ход через WebSocket (с gameId в пути)
     const moveDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.MOVE_GAME_PATH.replace('{gameId}', AppState.gameId)}`;
     console.log('Sending move to:', moveDestination, gameAction);
     AppState.stompClient.send(moveDestination, {}, JSON.stringify(gameAction));
-    
-    addBattleLog(`Вы использовали ${skillName}!`, 'player-action');
-    
-    // Обновляем список приобретённых скиллов после использования
-    await refreshPlayerSkills();
+
+    // Лог будет добавлен в handleMoveAction по сообщению от сервера
+
+    // Обновляем список приобретённых скиллов после использования (опционально)
+    // await refreshPlayerSkills();
 }
 
 // Блокировка кнопок скиллов

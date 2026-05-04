@@ -2,10 +2,13 @@ package ru.kovalenko.pokemon_fight.services;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.*;
+import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
+import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
 import ru.kovalenko.pokemon_fight.mappers.GameMapper;
 import ru.kovalenko.pokemon_fight.mappers.GamePokemonMapper;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -29,7 +32,9 @@ public class GameServiceImpl implements GameService {
     private final SkillRepository skillRepository;
     private final GameMapper gameMapper;
     private final GamePokemonMapper gamePokemonMapper;
-    private final PokemonRepository pokemonRepository;
+    private final GameActionRepository gameActionRepository;
+    private final GameActionMapper gameActionMapper;
+    private final ApplicationEventPublisher publisher;
 
     @Transactional
     @Override
@@ -53,11 +58,11 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataDTO getGameData(UUID gameId) {
+    public GameDataWSDTO getGameData(UUID gameId) {
         Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameIdWithSkills(gameId);
 
-        return GameDataDTO.builder()
+        return GameDataWSDTO.builder()
                 .game(gameMapper.gameToGameDTO(game))
                 .gamePokemons(gamePokemons.stream()
                         .map(gamePokemonMapper::gamePokemonToGamePokemonDTO)
@@ -79,9 +84,11 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataDTO movePlayer(GameActionDTO playerGameActionDTO) {
+    public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) {
         useSkill(playerGameActionDTO);
-        return getGameData(playerGameActionDTO.getGameId());
+        GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
+        publisher.publishEvent(new GameMoveEvent(gameDataWSDTO));
+        return gameDataWSDTO;
     }
 
     @Transactional
@@ -110,6 +117,7 @@ public class GameServiceImpl implements GameService {
         GamePokemon defenseGamePokemon = gamePokemonRepository.findById(playerGameActionDTO.getDefenseGamePokemonId()).orElseThrow(NotFoundException::new);
         defenseGamePokemon.setHp(Math.max(defenseGamePokemon.getHp() - attackSkill.getHarm(), 0));
         gamePokemonRepository.save(defenseGamePokemon);
+        gameActionRepository.save(gameActionMapper.gameActionDTOToGameAction(playerGameActionDTO));
         updateGame(playerGameActionDTO.getGameId());
     }
 
