@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -25,6 +26,8 @@ public class PlayerPokemonDTO {
     private PokemonType pokemonType;
 
     private Integer pokemonLevel;
+
+    private Set<SkillDTO> defaultSkills;
 
     private UUID transactionId;
 

@@ -1,11 +1,17 @@
 package ru.kovalenko.pokemon_fight.mappers;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
 
+import java.util.stream.Collectors;
+
 @Component
+@RequiredArgsConstructor
 public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
+
+    private final SkillMapper skillMapper;
 
     @Override
     public PlayerPokemon playerPokemonDTOToPlayerPokemon(PlayerPokemonDTO playerPokemonDTO) {
@@ -37,6 +43,7 @@ public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
         if (playerPokemon.getPokemon() != null) {
             playerPokemonDTO.setImageName(playerPokemon.getPokemon().getImageName());
         }
+        playerPokemonDTO.setDefaultSkills(playerPokemon.getPokemon().getDefaultSkills().stream().map(skillMapper::skillToSkillDTO).collect(Collectors.toSet()));
         return playerPokemonDTO;
     }
 }

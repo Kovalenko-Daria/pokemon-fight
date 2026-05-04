@@ -29,6 +29,7 @@ public class GameServiceImpl implements GameService {
     private final SkillRepository skillRepository;
     private final GameMapper gameMapper;
     private final GamePokemonMapper gamePokemonMapper;
+    private final PokemonRepository pokemonRepository;
 
     @Transactional
     @Override
@@ -53,10 +54,12 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public GameDataDTO getGameData(UUID gameId) {
+        Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
+        List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameIdWithSkills(gameId);
+
         return GameDataDTO.builder()
-                .game(gameMapper.gameToGameDTO(gameRepository.findById(gameId).orElseThrow(NotFoundException::new)))
-                .gamePokemons(gamePokemonRepository.findAllByGameId(gameId)
-                        .stream()
+                .game(gameMapper.gameToGameDTO(game))
+                .gamePokemons(gamePokemons.stream()
                         .map(gamePokemonMapper::gamePokemonToGamePokemonDTO)
                         .toList())
                 .build();
@@ -84,14 +87,16 @@ public class GameServiceImpl implements GameService {
     @Transactional
     void useSkill(GameActionDTO playerGameActionDTO) {
         Skill attackSkill = skillRepository.findById(playerGameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new);
-        List<Skill> defaultSkills = playerPokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new)
-                .getPokemon()
-                .getDefaultSkills()
+        GamePokemon attackGamePokemon = gamePokemonRepository.findByIdWithSkills(playerGameActionDTO.getAttackGamePokemonId())
+                .orElseThrow(NotFoundException::new);
+        PlayerPokemon playerPokemon = attackGamePokemon.getPlayerPokemon();
+        Pokemon pokemon = playerPokemon.getPokemon();
+        List<Skill> defaultSkills = pokemon.getDefaultSkills()
                 .stream()
                 .filter(skill -> skill.getId().equals(playerGameActionDTO.getAttackSkillId()))
                 .toList();
         if (defaultSkills.isEmpty()) {
-            UUID playerId = playerPokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new).getPlayer().getId();
+            UUID playerId = playerPokemon.getPlayer().getId();
             List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(playerId, playerGameActionDTO.getAttackSkillId(), SkillStatus.NEW);
             if (availableSkills.isEmpty()) {
                 throw new UnavailableItemException("Unavailable item chosen");
@@ -100,7 +105,6 @@ public class GameServiceImpl implements GameService {
             playerSkill.setStatus(SkillStatus.USED);
             playerSkillRepository.save(playerSkill);
         }
-        GamePokemon attackGamePokemon = gamePokemonRepository.findById(playerGameActionDTO.getAttackGamePokemonId()).orElseThrow(NotFoundException::new);
         attackGamePokemon.setHp(attackGamePokemon.getHp() + attackSkill.getHeal());
         gamePokemonRepository.save(attackGamePokemon);
         GamePokemon defenseGamePokemon = gamePokemonRepository.findById(playerGameActionDTO.getDefenseGamePokemonId()).orElseThrow(NotFoundException::new);

@@ -79,7 +79,7 @@ public class PlayerServiceImpl implements PlayerService {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
         }
-        return  playerSkillRepository.findAllByPlayerId(playerId)
+        return  playerSkillRepository.findAllByPlayerIdAndStatus(playerId, SkillStatus.NEW)
                 .stream()
                 .map(playerSkillMapper::playerSkillToPlayerSkillDTO)
                 .collect(Collectors.toList());
