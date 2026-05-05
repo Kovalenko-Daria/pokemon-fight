@@ -1,14 +1,13 @@
 package ru.kovalenko.pokemon_fight.model;
 
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.UUID;
 
 @Data
-@Getter
-@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class GameDTO {
     private UUID id;
 

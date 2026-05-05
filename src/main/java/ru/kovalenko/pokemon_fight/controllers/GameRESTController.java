@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
+import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import ru.kovalenko.pokemon_fight.configs.WebSocketConfig;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
@@ -15,14 +17,33 @@ import ru.kovalenko.pokemon_fight.services.GameService;
 
 import java.net.URI;
 
+/**
+ * REST controller for creating new game.
+ *
+ * @author da.d.kovalenko
+ * @see RestController
+ * @see StartGameDTO
+ */
+
 @Slf4j
 @RestController
 @RequiredArgsConstructor
 public class GameRESTController {
-    public static final String START_GAME_PATH = "/api/v1/start";
 
+    /**
+     * Path for REST game controller.
+     */
+    public static final String START_GAME_PATH = "/api/v1/game/start";
+
+    /**
+     * Service with game business logic.
+     */
     private final GameService gameService;
 
+    /**
+     * Function for processing request POST /api/v1/start
+     * @param startGameDTO necessary data for creating new game
+     */
     @PostMapping(START_GAME_PATH)
     public ResponseEntity<GameDTO> startGame(@RequestBody @Validated StartGameDTO startGameDTO) {
         GameDTO gameDTO = gameService.startGame(startGameDTO);

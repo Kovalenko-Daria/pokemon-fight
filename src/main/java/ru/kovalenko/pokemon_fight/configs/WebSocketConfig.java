@@ -30,8 +30,19 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
+    /**
+     * Prefix for sending messages from clients.
+     */
     public static final String PLAYER_PREFIX = "/play";
+
+    /**
+     * Prefix for receiving messages from the broker.
+     */
     public static final String GAME_PREFIX = "/game";
+
+    /**
+     * WebSocket endpoint connection path.
+     */
     public static final String WEB_SOCKET_PATH = "/ws";
 
     /**

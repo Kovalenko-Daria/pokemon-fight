@@ -993,7 +993,7 @@ function renderPokemonSelectList() {
 // Старт игры
 async function startGame(playerPokemonId) {
     try {
-        const response = await fetch(`${API_BASE_URL}/start`, {
+        const response = await fetch(`${API_BASE_URL}/game/start`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
