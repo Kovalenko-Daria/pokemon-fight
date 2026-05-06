@@ -22,7 +22,7 @@ import java.net.URI;
  *
  * @author da.d.kovalenko
  * @see RestController
- * @see StartGameDTO
+ * @see GameService
  */
 
 @Slf4j
@@ -41,7 +41,7 @@ public class GameRESTController {
     private final GameService gameService;
 
     /**
-     * Function for processing request POST /api/v1/start
+     * Handles request to start game.
      * @param startGameDTO necessary data for creating new game
      */
     @PostMapping(START_GAME_PATH)

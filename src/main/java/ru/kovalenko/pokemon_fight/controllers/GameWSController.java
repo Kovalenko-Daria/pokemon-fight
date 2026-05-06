@@ -19,24 +19,56 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
+/**
+ * WebSocket controller for processing player actions.
+ * @author da.d.kovalenko
+ * @see Controller
+ * @see GameService
+ */
+
 @Slf4j
 @Controller
 @RequiredArgsConstructor
 public class GameWSController {
 
+    /**
+     * Topic for joining game.
+     */
     public static final String JOIN_GAME_PATH = "/game/join/{gameId}";
+    /**
+     * Topic for getting player move actions.
+     */
     public static final String MOVE_GAME_PATH = "/game/move/{gameId}";
+    /**
+     * Topic for sending game state.
+     */
     public static final String GAME_UPDATE_PATH = "/game/update/";
 
+    /**
+     * Service with game business logic.
+     */
     private final GameService gameService;
 
+    /**
+     * Mapper for converting GameActionDTO.
+     */
     private final GameActionMapper gameActionMapper;
 
+    /**
+     * Mapper for serializing objects to JSON for logging.
+     */
     private final ObjectMapper mapper;
 
+    /**
+     * Object for sending messages in WebSocket connection.
+     */
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    /**
+     * Handles message of joining game.
+     * @param gameId identifier of the gama which is joined
+     */
     @MessageMapping(JOIN_GAME_PATH)
     public void joinGame(@DestinationVariable UUID gameId) {
         GameDataWSDTO gameData = gameService.getGameData(gameId);
@@ -48,6 +80,11 @@ public class GameWSController {
         messagingTemplate.convertAndSend(GAME_UPDATE_PATH + gameId, message);
     }
 
+    /**
+     * Handles message with player move in the game.
+     * @param gameId identifier of the gama where action is done
+     * @param playerGameActionDTO object with description of the player move
+     */
     @MessageMapping(MOVE_GAME_PATH)
     public void moveGame(@DestinationVariable UUID gameId,
                          @Payload @Validated GameActionDTO playerGameActionDTO) {

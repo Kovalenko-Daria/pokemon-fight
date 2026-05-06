@@ -1,0 +1,152 @@
+package ru.kovalenko.pokemon_fight.controllers;
+
+import jakarta.transaction.Transactional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.Rollback;
+import org.springframework.test.context.ActiveProfiles;
+import ru.kovalenko.pokemon_fight.entities.Player;
+import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
+import ru.kovalenko.pokemon_fight.entities.Pokemon;
+import ru.kovalenko.pokemon_fight.model.GameDTO;
+import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
+import ru.kovalenko.pokemon_fight.model.GameType;
+import ru.kovalenko.pokemon_fight.model.PokemonType;
+import ru.kovalenko.pokemon_fight.model.StartGameDTO;
+import ru.kovalenko.pokemon_fight.repositories.PlayerLevelRepository;
+import ru.kovalenko.pokemon_fight.repositories.PlayerPokemonRepository;
+import ru.kovalenko.pokemon_fight.repositories.PlayerRepository;
+import ru.kovalenko.pokemon_fight.repositories.PokemonLevelRepository;
+import ru.kovalenko.pokemon_fight.repositories.PokemonRepository;
+import ru.kovalenko.pokemon_fight.services.GameService;
+import ru.kovalenko.pokemon_fight.services.PlayerService;
+import ru.kovalenko.pokemon_fight.services.ShopService;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Integration test for WebSocket controller.
+ * Tests that the controller integrates properly with GameService and database.
+ * WebSocket messaging is tested indirectly through service layer verification.
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+class GameWSControllerIntegrationTest {
+
+    @Autowired
+    private GameWSController gameWSController;
+
+    @Autowired
+    private PlayerRepository playerRepository;
+
+    @Autowired
+    private PlayerLevelRepository playerLevelRepository;
+
+    @Autowired
+    private PokemonRepository pokemonRepository;
+
+    @Autowired
+    private PokemonLevelRepository pokemonLevelRepository;
+
+    @Autowired
+    private PlayerPokemonRepository playerPokemonRepository;
+
+    @Autowired
+    private GameService gameService;
+
+    @Test
+    @Rollback
+    @Transactional
+    void testJoinGame_verifyGameDataRetrieval() {
+        // Setup test data
+        Player player = playerRepository.save(Player.builder()
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
+                .build());
+        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
+        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
+                .player(player)
+                .pokemon(pokemon)
+                .name(ShopService.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .winAmt(0)
+                .build());
+
+        // Start game
+        StartGameDTO startGameDTO = StartGameDTO.builder()
+                .playerPokemonId(playerPokemon.getId())
+                .gameType(GameType.COMPUTER)
+                .build();
+        GameDTO gameDTO = gameService.startGame(startGameDTO);
+        UUID gameId = gameDTO.getId();
+
+        // Test: joinGame should be able to retrieve game data without exceptions
+        assertDoesNotThrow(() -> gameWSController.joinGame(gameId));
+
+        // Verify game data can be retrieved
+        GameDataWSDTO gameData = gameService.getGameData(gameId);
+        assertNotNull(gameData);
+        assertEquals(gameId, gameData.getGame().getId());
+        assertEquals(2, gameData.getGamePokemons().size());
+    }
+
+    @Test
+    @Rollback
+    @Transactional
+    void testMoveGame_verifyActionProcessing() {
+        // Setup test data
+        Player player = playerRepository.save(Player.builder()
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
+                .build());
+        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
+        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
+                .player(player)
+                .pokemon(pokemon)
+                .name(ShopService.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .winAmt(0)
+                .build());
+
+        // Start game
+        StartGameDTO startGameDTO = StartGameDTO.builder()
+                .playerPokemonId(playerPokemon.getId())
+                .gameType(GameType.COMPUTER)
+                .build();
+        GameDTO gameDTO = gameService.startGame(startGameDTO);
+        UUID gameId = gameDTO.getId();
+
+        // Get game data for move action
+        GameDataWSDTO gameData = gameService.getGameData(gameId);
+        UUID attackGamePokemonId = gameData.getGamePokemons().get(0).getId();
+        UUID defenseGamePokemonId = gameData.getGamePokemons().get(1).getId();
+        UUID attackSkillId = pokemon.getDefaultSkills().iterator().next().getId();
+
+        // Create move action DTO
+        ru.kovalenko.pokemon_fight.model.GameActionDTO actionDTO = ru.kovalenko.pokemon_fight.model.GameActionDTO.builder()
+                .gameId(gameId)
+                .attackGamePokemonId(attackGamePokemonId)
+                .defenseGamePokemonId(defenseGamePokemonId)
+                .attackSkillId(attackSkillId)
+                .build();
+
+        // Test: moveGame should process action without exceptions
+        assertDoesNotThrow(() -> gameWSController.moveGame(gameId, actionDTO));
+
+        // Verify game state changed (hp should be different from initial)
+        GameDataWSDTO updatedGameData = gameService.getGameData(gameId);
+        assertNotNull(updatedGameData);
+        
+        // Verify at least one pokemon took damage or was healed
+        boolean hpChanged = updatedGameData.getGamePokemons().stream()
+                .anyMatch(pokemonDTO -> pokemonDTO.getHp() != GameService.GAME_POKEMON_HP);
+        assertTrue(hpChanged, "At least one pokemon's HP should have changed after the move");
+    }
+}

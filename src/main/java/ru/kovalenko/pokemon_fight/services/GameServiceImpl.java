@@ -43,7 +43,7 @@ public class GameServiceImpl implements GameService {
     public GameDTO startGame(StartGameDTO startGameDTO) {
         Game newGame = Game.builder()
                 .type(startGameDTO.getGameType())
-                .status(GameStatus.NEW)
+                .status(NEW_GAME_STATUS)
                 .build();
         gameRepository.save(newGame);
         PlayerPokemon playerPokemon = playerPokemonRepository.findById(startGameDTO.getPlayerPokemonId()).orElseThrow(NotFoundException::new);
