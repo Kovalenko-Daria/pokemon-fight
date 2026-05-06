@@ -16,30 +16,20 @@ public class PokemonMapperImpl implements PokemonMapper {
     private final SkillMapper skillMapper;
 
     @Override
-    public Pokemon pokemonDTOToPokemon(PokemonDTO pokemonDTO) {
-        if (pokemonDTO == null) {
-            return null;
-        }
-        Pokemon pokemon = new Pokemon();
-        pokemon.setId(pokemonDTO.getId());
-        pokemon.setPokemonType(pokemonDTO.getPokemonType());
-        pokemon.setPrice(pokemonDTO.getPrice());
-        pokemon.setDefaultSkills(new HashSet<>());
-        pokemon.setImageName(pokemonDTO.getImageName());
-        return pokemon;
-    }
-
-    @Override
     public PokemonDTO pokemonToPokemonDTO(Pokemon pokemon) {
         if (pokemon == null) {
             return null;
         }
-        PokemonDTO pokemonDTO = new PokemonDTO();
-        pokemonDTO.setId(pokemon.getId());
-        pokemonDTO.setPokemonType(pokemon.getPokemonType());
-        pokemonDTO.setPrice(pokemon.getPrice());
-        pokemonDTO.setImageName(pokemon.getImageName());
-        pokemonDTO.setDefaultSkillDTOs(pokemon.getDefaultSkills().stream().map(skillMapper::skillToSkillDTO).collect(Collectors.toSet()));
-        return pokemonDTO;
+        return PokemonDTO.builder()
+                .id(pokemon.getId())
+                .pokemonType(pokemon.getPokemonType())
+                .price(pokemon.getPrice())
+                .imageName(pokemon.getImageName())
+                .defaultSkillDTOs((pokemon.getDefaultSkills() != null)?
+                        pokemon.getDefaultSkills()
+                        .stream()
+                        .map(skillMapper::skillToSkillDTO)
+                        .collect(Collectors.toSet()) : null)
+                .build();
     }
 }

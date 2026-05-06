@@ -12,6 +12,7 @@ import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,7 +48,11 @@ class ShopControllerIntegrationTest {
     @Test
     void testBuyPlayerPokemon() {
         Player player = playerRepository.save(getPlayer());
-        Pokemon pokemon = pokemonRepository.save(Pokemon.builder().pokemonType(PokemonType.FIRE).price(100).build());
+        Pokemon pokemon = pokemonRepository.save(Pokemon.builder()
+                .pokemonType(PokemonType.FIRE)
+                .price(100)
+                .imageName("123")
+                .build());
         PlayerPokemonBuyDTO playerPokemonBuyDTO = PlayerPokemonBuyDTO.builder()
                 .playerId(player.getId())
                 .pokemonId(pokemon.getId())
@@ -113,6 +118,22 @@ class ShopControllerIntegrationTest {
         Optional<Transaction> transaction = transactionRepository.findById(playerSkillReturned.get().getReturnTransaction().getId());
         assertTrue(transaction.isPresent());
         assertEquals(TransactionType.RETURN_SKILL, transaction.get().getType());
+    }
+
+    @Rollback
+    @Transactional
+    @Test
+    void testGetAllSkills() {
+        List<SkillDTO> allSkills = shopController.getAllSkills();
+        assertEquals(skillRepository.findAll().size(), allSkills.size());
+    }
+
+    @Rollback
+    @Transactional
+    @Test
+    void testGetAllPokemon() {
+        List<PokemonDTO> allPokemons = shopController.getAllPokemons();
+        assertEquals(pokemonRepository.findAll().size(), allPokemons.size());
     }
 
     Player getPlayer() {
