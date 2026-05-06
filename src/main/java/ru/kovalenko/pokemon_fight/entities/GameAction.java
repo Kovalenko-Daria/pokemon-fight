@@ -1,10 +1,7 @@
 package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -13,6 +10,8 @@ import java.util.UUID;
 @Entity
 @Getter
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class GameAction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

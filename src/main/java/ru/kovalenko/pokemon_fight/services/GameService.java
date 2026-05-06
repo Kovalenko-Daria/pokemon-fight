@@ -1,21 +1,53 @@
 package ru.kovalenko.pokemon_fight.services;
 
+import org.springframework.web.bind.annotation.RestController;
 import ru.kovalenko.pokemon_fight.entities.Game;
 import ru.kovalenko.pokemon_fight.model.*;
 
 import java.util.UUID;
 
+/**
+ * Service with business logic of the game.
+ *
+ * @author da.d.kovalenko
+ */
 public interface GameService {
+    /**
+     * Const for pokemon start hp in new game.
+     */
     public static final Integer GAME_POKEMON_HP = 1000;
+    /**
+     * Const for game start status.
+     */
     public static final GameStatus NEW_GAME_STATUS=GameStatus.NEW;
 
+    /**
+     * Handles starting of the game.
+     * @param startGameDTO data necessary to start new game
+     */
     GameDTO startGame(StartGameDTO startGameDTO);
 
+    /**
+     * Handles returning info about the game.
+     * @param gameId identifier of the game
+     */
     GameDataWSDTO getGameData(UUID gameId);
 
+    /**
+     * Handles creating move of computer in the game.
+     * @param gameId identifier of the game
+     */
     GameActionDTO createMoveComputer(UUID gameId);
 
+    /**
+     * Handles registring move of player in the game.
+     * @param playerGameActionDTO data describing move
+     */
     GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO);
 
+    /**
+     * Handles registring move of computer in the game.
+     * @param playerGameActionDTO data describing move
+     */
     GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO);
 }

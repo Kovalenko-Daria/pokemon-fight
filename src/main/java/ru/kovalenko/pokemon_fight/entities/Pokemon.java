@@ -14,6 +14,8 @@ import java.util.UUID;
 @Entity
 @Getter
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Pokemon {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
