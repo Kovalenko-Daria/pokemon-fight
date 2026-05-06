@@ -1,16 +1,18 @@
 package ru.kovalenko.pokemon_fight.model;
 
+import lombok.Builder;
 import lombok.Data;
 import ru.kovalenko.pokemon_fight.entities.Transaction;
 
 import java.util.UUID;
 
 @Data
+@Builder
 public class PlayerSkillDTO {
 
     private UUID id;
 
-    private String playerId;
+    private UUID playerId;
 
     private SkillDTO skill;
 

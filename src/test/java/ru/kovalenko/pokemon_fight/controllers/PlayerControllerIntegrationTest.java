@@ -8,13 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
-import ru.kovalenko.pokemon_fight.model.PlayerDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
-import ru.kovalenko.pokemon_fight.model.PokemonType;
-import ru.kovalenko.pokemon_fight.model.SkillStatus;
-import ru.kovalenko.pokemon_fight.model.TransactionType;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
@@ -53,6 +49,15 @@ class PlayerControllerIntegrationTest {
 
     @Autowired
     TransactionRepository transactionRepository;
+
+    @Autowired
+    GameRepository gameRepository;
+
+    @Autowired
+    GamePokemonRepository gamePokemonRepository;
+
+    @Autowired
+    PlayerPokemonMapper playerPokemonMapper;
 
     @Test
     void testGetPlayerById() {
@@ -114,6 +119,33 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
+    void testChangePlayerPokemonName() {
+        Player player = playerRepository.save(Player.builder()
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
+                .build());
+        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
+        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
+                .player(player)
+                .pokemon(pokemon)
+                .name(ShopService.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .winAmt(0)
+                .build());
+        PlayerPokemonDTO playerPokemonDTO = playerPokemonMapper.playerPokemonToPlayerPokemonDTO(
+                playerPokemonRepository.findById(playerPokemon.getId()).orElseThrow(NotFoundException::new));
+        String newName = "testName";
+        playerPokemonDTO.setName(newName);
+        List<PlayerPokemonDTO> playerPokemonList = playerController.postPlayerPokemonName(playerPokemonDTO);
+        assertFalse(playerPokemonList.isEmpty());
+        assertEquals(newName, playerPokemonList.get(0).getName());
+    }
+
+    @Rollback
+    @Transactional
+    @Test
     void testGetPlayerSkills() {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUserWithSkills")
@@ -121,22 +153,22 @@ class PlayerControllerIntegrationTest {
                         .score(0)
                         .coinAmt(1000)
                 .build());
-        Skill skill = new Skill();
-        skill.setName("Test Skill");
-        skill.setHeal(10);
-        skill.setHarm(20);
-        skill.setPrice(100);
-        skillRepository.save(skill);
+        Skill skill = skillRepository.save(Skill.builder()
+                .name("Test Skill")
+                .heal(10)
+                .harm(20)
+                .price(100)
+                .imageName("123")
+                .build());
         Transaction transaction = transactionRepository.save(Transaction.builder()
                 .payAmt(100)
                 .type(TransactionType.BUY_SKILL)
                 .build());
-        PlayerSkill playerSkill = new PlayerSkill();
-        playerSkill.setPlayer(player);
-        playerSkill.setSkill(skill);
-        playerSkill.setBuyTransaction(transaction);
-        playerSkill.setStatus(SkillStatus.NEW);
-        playerSkillRepository.save(playerSkill);
+        playerSkillRepository.save(PlayerSkill.builder()
+                .player(player).skill(skill)
+                .buyTransaction(transaction)
+                .status(SkillStatus.NEW)
+                .build());
         List<PlayerSkillDTO> playerSkillList = playerController.getPlayerSkillList(player.getId());
         assertFalse(playerSkillList.isEmpty());
         assertEquals(1, playerSkillList.size());
@@ -148,13 +180,13 @@ class PlayerControllerIntegrationTest {
     @Transactional
     @Test
     void testGetPlayerTopList() {
-        Player player1 = playerRepository.save(Player.builder()
+        playerRepository.save(Player.builder()
                         .nickname("topPlayer1")
                         .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
                         .score(100)
                         .coinAmt(500)
                 .build());
-        Player player2 = playerRepository.save(Player.builder()
+        playerRepository.save(Player.builder()
                         .nickname("topPlayer2")
                         .playerLevel(playerLevelRepository.findByNumber(2))
                         .score(200)
@@ -168,5 +200,40 @@ class PlayerControllerIntegrationTest {
         assertNotNull(topPlayer.getScore());
         assertNotNull(topPlayer.getPlayerLevel());
     }
+
+    @Rollback
+    @Transactional
+    @Test
+    void testGetPlayerGames() {
+        Player player = playerRepository.save(Player.builder()
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
+                .build());
+        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
+        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
+                .player(player)
+                .pokemon(pokemon)
+                .name(ShopService.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .winAmt(0)
+                .build());
+        Game game = gameRepository.save(Game.builder()
+                .status(GameStatus.NEW)
+                .type(GameType.COMPUTER)
+                .build());
+        GamePokemon gamePokemon = gamePokemonRepository.save(GamePokemon.builder()
+                        .hp(100)
+                        .game(game)
+                        .playerPokemon(playerPokemon)
+                .build());
+        List<GameDTO> gameList = playerController.getPlayerCurrentGames(player.getId());
+        assertFalse(gameList.isEmpty());
+        assertEquals(1, gameList.size());
+        assertEquals(game.getId(), gameList.get(0).getId());
+    }
+
+
 
 }

@@ -11,9 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
-import ru.kovalenko.pokemon_fight.model.PlayerDTO;
-import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PokemonType;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
 import java.util.List;
@@ -158,6 +156,89 @@ class PlayerControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void testChangePlayerPokemonName() throws Exception {
+
+        given(playerService.changePlayerPokemon(any(PlayerPokemonDTO.class))).willReturn(getPlayerPokemonDTOList());
+
+        mockMvc.perform(patch(PlayerController.PLAYER_POKEMON_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(getPlayerPokemonDTO())))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testChangePlayerPokemonNotFound() throws Exception {
+
+        given(playerService.changePlayerPokemon(any(PlayerPokemonDTO.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(patch(PlayerController.PLAYER_POKEMON_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(getPlayerPokemonDTO())))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerSkills() throws Exception {
+
+        given(playerService.getPlayerSkills(any(UUID.class))).willReturn(getPlayerSkillDTOList());
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_SKILL_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGetPlayerSkillsNotFound() throws Exception {
+
+        given(playerService.getPlayerSkills(any(UUID.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(get(PlayerController.PLAYER_ID_SKILL_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerGames() throws Exception {
+
+        given(playerService.getPlayerCurrentGames(any(UUID.class))).willReturn(getGameDTOList());
+
+        mockMvc.perform(get(PlayerController.PLAYER_CURRENT_GAME_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void testGetPlayerGamesNotFound() throws Exception {
+
+        given(playerService.getPlayerCurrentGames(any(UUID.class))).willThrow(new NotFoundException());
+
+        mockMvc.perform(get(PlayerController.PLAYER_CURRENT_GAME_PATH, UUID.randomUUID())
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testGetPlayerTop() throws Exception {
+
+        given(playerService.getPlayerTop(any(Integer.class), any(Integer.class))).willReturn(List.of());
+
+        mockMvc.perform(get(PlayerController.PLAYER_TOP_PATH)
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(org.springframework.http.MediaType.APPLICATION_JSON));
+    }
+
     PlayerDTO getTestPlayerDTO() {
         return PlayerDTO.builder()
                 .id(UUID.randomUUID())
@@ -171,14 +252,38 @@ class PlayerControllerTest {
                 .build();
     }
 
-    List<PlayerPokemonDTO> getPlayerPokemonDTOList() {
-        return List.of(
-                PlayerPokemonDTO.builder()
+    PlayerPokemonDTO getPlayerPokemonDTO() {
+        return PlayerPokemonDTO.builder()
                         .id(UUID.randomUUID())
                         .name("testName")
                         .pokemonType(PokemonType.FIRE)
                         .pokemonLevel(1)
                         .transactionId(UUID.randomUUID())
+                        .build();
+    }
+
+    List<PlayerPokemonDTO> getPlayerPokemonDTOList() {
+        return List.of(getPlayerPokemonDTO());
+    }
+
+    List<PlayerSkillDTO> getPlayerSkillDTOList() {
+        return List.of(
+                PlayerSkillDTO.builder()
+                        .id(UUID.randomUUID())
+                        .skill(SkillDTO.builder().build())
+                        .buyTransactionId(UUID.randomUUID())
+                        .status(SkillStatus.NEW)
+                        .playerId(UUID.randomUUID())
+                        .build()
+        );
+    }
+
+    List<GameDTO> getGameDTOList() {
+        return List.of(
+                GameDTO.builder()
+                        .id(UUID.randomUUID())
+                        .type(GameType.COMPUTER)
+                        .status(GameStatus.IN_PROGRESS)
                         .build()
         );
     }

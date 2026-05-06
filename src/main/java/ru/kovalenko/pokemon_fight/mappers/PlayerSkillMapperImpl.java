@@ -12,29 +12,17 @@ public class PlayerSkillMapperImpl implements PlayerSkillMapper {
     private final SkillMapper skillMapper;
 
     @Override
-    public PlayerSkill playerSkillDTOToPlayerSkill(PlayerSkillDTO playerSkillDTO) {
-        if (playerSkillDTO == null) {
-            return null;
-        }
-        PlayerSkill playerSkill = new PlayerSkill();
-        playerSkill.setId(playerSkillDTO.getId());
-        playerSkill.setStatus(playerSkillDTO.getStatus());
-        return playerSkill;
-    }
-
-    @Override
     public PlayerSkillDTO playerSkillToPlayerSkillDTO(PlayerSkill playerSkill) {
         if (playerSkill == null) {
             return null;
         }
-        PlayerSkillDTO playerSkillDTO = new PlayerSkillDTO();
-        playerSkillDTO.setId(playerSkill.getId());
-        playerSkillDTO.setSkill(skillMapper.skillToSkillDTO(playerSkill.getSkill()));
-        playerSkillDTO.setStatus(playerSkill.getStatus());
-        playerSkillDTO.setBuyTransactionId(playerSkill.getBuyTransaction().getId());
-        if (playerSkill.getReturnTransaction() != null) {
-            playerSkillDTO.setReturnTransactionId(playerSkill.getReturnTransaction().getId());
-        }
-        return playerSkillDTO;
+        return PlayerSkillDTO.builder()
+                .id(playerSkill.getId())
+                .skill(skillMapper.skillToSkillDTO(playerSkill.getSkill()))
+                .status(playerSkill.getStatus())
+                .buyTransactionId(playerSkill.getBuyTransaction().getId())
+                .returnTransactionId((playerSkill.getReturnTransaction() != null)?
+                        playerSkill.getReturnTransaction().getId() : null)
+                .build();
     }
 }
