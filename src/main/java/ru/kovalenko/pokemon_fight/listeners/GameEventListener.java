@@ -11,19 +11,40 @@ import ru.kovalenko.pokemon_fight.controllers.GameWSController;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.GameService;;
+import ru.kovalenko.pokemon_fight.services.GameService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;;
+
+/**
+ * Listener to handle event for triggering computer move in game
+ * @author da.d.kovalenko
+ * @see GameServiceImpl
+ * @see GameEventListener
+ */
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class GameEventListener {
 
+    /**
+     * Service with game business logic.
+     */
     private final GameService gameService;
+    /**
+     * Mapper.
+     */
     private final GameActionMapper gameActionMapper;
 
+    /**
+     * Object for sending messages in WebSocket connection.
+     */
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    /**
+     * Handles event for triggering computer move in game
+     * @param event event for triggering computer move in game
+     */
     @Async
     @EventListener
     public void listen(GameMoveEvent event) {
