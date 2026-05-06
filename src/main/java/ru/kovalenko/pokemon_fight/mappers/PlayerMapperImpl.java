@@ -1,24 +1,30 @@
 package ru.kovalenko.pokemon_fight.mappers;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
+import ru.kovalenko.pokemon_fight.repositories.PlayerLevelRepository;
 
 @Component
+@RequiredArgsConstructor
 public class PlayerMapperImpl implements PlayerMapper {
+
+    private final PlayerLevelRepository playerLevelRepository;
 
     @Override
     public Player playerDTOToPlayer(PlayerDTO playerDTO) {
         if (playerDTO == null) {
             return null;
         }
-        Player player = new Player();
-        player.setId(playerDTO.getId());
-        player.setNickname(playerDTO.getNickname());
-        player.setScore(playerDTO.getScore());
-        player.setCoinAmt(playerDTO.getCoinAmt());
-        return player;
+        return Player.builder()
+                .id(playerDTO.getId())
+                .nickname(playerDTO.getNickname())
+                .score(playerDTO.getScore())
+                .coinAmt(playerDTO.getCoinAmt())
+                .playerLevel(playerLevelRepository.findByNumber(playerDTO.getPlayerLevel()))
+                .build();
     }
 
     @Override
@@ -26,21 +32,21 @@ public class PlayerMapperImpl implements PlayerMapper {
         if (player == null) {
             return null;
         }
-        PlayerDTO playerDTO = new PlayerDTO();
-        playerDTO.setId(player.getId());
-        playerDTO.setNickname(player.getNickname());
-        playerDTO.setScore(player.getScore());
-        playerDTO.setCoinAmt(player.getCoinAmt());
-        playerDTO.setPlayerLevel(player.getPlayerLevel().getNumber());
-        return playerDTO;
+        return PlayerDTO.builder()
+                .id(player.getId())
+                .nickname(player.getNickname())
+                .score(player.getScore())
+                .coinAmt(player.getCoinAmt())
+                .playerLevel(player.getPlayerLevel().getNumber())
+                .build();
     }
 
     @Override
     public PlayerTopDTO playerToPlayerTopDTO(Player player) {
-        PlayerTopDTO playerTopDTO = new PlayerTopDTO();
-        playerTopDTO.setNickname(player.getNickname());
-        playerTopDTO.setScore(player.getScore());
-        playerTopDTO.setPlayerLevel(player.getPlayerLevel().getNumber());
-        return playerTopDTO;
+        return PlayerTopDTO.builder()
+                .playerLevel(player.getPlayerLevel().getNumber())
+                .nickname(player.getNickname())
+                .score(player.getScore())
+                .build();
     }
 }

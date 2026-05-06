@@ -12,7 +12,5 @@ import java.util.UUID;
 
 public interface GameMapper {
 
-    Game gameDTOToGame(GameDTO gameDTO);
-
     GameDTO gameToGameDTO (Game game);
 }

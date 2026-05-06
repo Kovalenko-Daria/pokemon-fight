@@ -8,7 +8,5 @@ public interface GameActionMapper {
 
     GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO);
 
-    GameActionDTO gameActionToGameActionDTO(GameAction gameAction);
-
     GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO);
 }

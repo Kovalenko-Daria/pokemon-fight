@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Entity
 @Getter
-@Setter
 public class PokemonLevel {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

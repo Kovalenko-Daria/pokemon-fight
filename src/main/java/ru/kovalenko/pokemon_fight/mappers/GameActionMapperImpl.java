@@ -25,28 +25,16 @@ public class GameActionMapperImpl implements GameActionMapper {
         if (gameActionDTO == null) {
             return null;
         }
-        GameAction gameAction = new GameAction();
-        gameAction.setAttackSkill(skillRepository.findById(gameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new));
-        gameAction.setAttackPokemon(gamePokemonRepository.findById(gameActionDTO.getAttackGamePokemonId())
-                .orElseThrow(NotFoundException::new));
-        gameAction.setDefensePokemon(gamePokemonRepository.findById(gameActionDTO.getDefenseGamePokemonId())
-                .orElseThrow(NotFoundException::new));
-        gameAction.setGame(gameRepository.findById(gameActionDTO.getGameId())
-                .orElseThrow(NotFoundException::new));
-        return gameAction;
-    }
-
-    @Override
-    public GameActionDTO gameActionToGameActionDTO(GameAction gameAction) {
-        if (gameAction == null) {
-            return null;
-        }
-        GameActionDTO gameActionDTO = new GameActionDTO();
-        gameActionDTO.setGameId(gameAction.getGame().getId());
-        gameActionDTO.setAttackGamePokemonId(gameAction.getAttackPokemon().getId());
-        gameActionDTO.setAttackSkillId(gameAction.getAttackSkill().getId());
-        gameActionDTO.setDefenseGamePokemonId(gameAction.getDefensePokemon().getId());
-        return gameActionDTO;
+        return GameAction.builder()
+                .attackSkill(skillRepository.findById(gameActionDTO.getAttackSkillId())
+                        .orElseThrow(NotFoundException::new))
+                .attackPokemon(gamePokemonRepository.findById(gameActionDTO.getAttackGamePokemonId())
+                        .orElseThrow(NotFoundException::new))
+                .defensePokemon(gamePokemonRepository.findById(gameActionDTO.getDefenseGamePokemonId())
+                        .orElseThrow(NotFoundException::new))
+                .game(gameRepository.findById(gameActionDTO.getGameId())
+                        .orElseThrow(NotFoundException::new))
+                .build();
     }
 
     @Override

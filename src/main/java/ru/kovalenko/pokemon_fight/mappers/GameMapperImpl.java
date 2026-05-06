@@ -16,29 +16,15 @@ public class GameMapperImpl implements GameMapper {
     private final PlayerMapper playerMapper;
 
     @Override
-    public Game gameDTOToGame(GameDTO gameDTO) {
-        if (gameDTO == null) {
-            return null;
-        }
-        Game game = new Game();
-        game.setId(gameDTO.getId());
-        game.setType(gameDTO.getType());
-        game.setStatus(gameDTO.getStatus());
-        return game;
-    }
-
-    @Override
     public GameDTO gameToGameDTO(Game game) {
         if (game == null) {
             return null;
         }
-        GameDTO gameDTO = new GameDTO();
-        gameDTO.setId(game.getId());
-        gameDTO.setType(game.getType());
-        gameDTO.setStatus(game.getStatus());
-        if (game.getWinnerPlayer() != null) {
-            gameDTO.setWinnerPlayerDTO(playerMapper.playerToPlayerDTO(game.getWinnerPlayer()));
-        }
-        return gameDTO;
+        return GameDTO.builder()
+                .id(game.getId())
+                .type(game.getType())
+                .status(game.getStatus())
+                .winnerPlayerDTO((game.getWinnerPlayer() != null)? playerMapper.playerToPlayerDTO(game.getWinnerPlayer()): null)
+                .build();
     }
 }

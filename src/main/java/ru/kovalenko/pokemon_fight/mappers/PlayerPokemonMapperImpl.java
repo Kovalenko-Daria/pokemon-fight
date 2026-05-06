@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PlayerPokemonMapperImpl implements PlayerPokemonMapper {
 
-    private final SkillMapper skillMapper;
     private final PokemonMapper pokemonMapper;
 
     @Override

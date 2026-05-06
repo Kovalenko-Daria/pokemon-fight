@@ -9,8 +9,6 @@ import java.util.UUID;
 @Getter
 @Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class PlayerPokemon {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
