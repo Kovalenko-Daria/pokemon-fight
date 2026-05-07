@@ -1,0 +1,724 @@
+openapi: 3.0.3
+info:
+  title: Pokemon Fight API
+  description: |
+    REST API и WebSocket для игры Pokemon Fight.
+    
+    ## Описание
+    API предоставляет возможности для:
+    - Регистрации и управления аккаунтами игроков
+    - Покупки и управления покемонами и навыками
+    - Создания и участия в боях между покемонами
+    - Отслеживания статистики и рейтинга игроков
+    
+    ## Аутентификация
+    В текущей версии аутентификация осуществляется через передачу `playerId` в запросах.
+    
+    ## WebSocket
+    Для реального времени используется WebSocket для обновления состояния игры.
+  version: 1.0.0
+  contact:
+    name: da.d.kovalenko
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Player
+    description: Операции с игроками (регистрация, вход, получение информации)
+  - name: Shop
+    description: Магазин покемонов и навыков (покупка, возврат)
+  - name: Game
+    description: Управление играми и боями
+  - name: WebSocket
+    description: WebSocket сообщения для реального времени
+
+paths:
+  # ==================== Player Endpoints ====================
+  /api/v1/player/register:
+    post:
+      tags:
+        - Player
+      summary: Регистрация нового игрока
+      description: Создаёт новый аккаунт игрока с указанным никнеймом
+      operationId: registerPlayer
+      requestBody:
+        description: Данные для регистрации
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerDTO'
+      responses:
+        '201':
+          description: Игрок успешно зарегистрирован
+          headers:
+            Location:
+              description: URL созданного ресурса
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerDTO'
+        '400':
+          description: Некорректные данные запроса
+        '409':
+          description: Игрок с таким никнеймом уже существует
+
+  /api/v1/player/enter:
+    post:
+      tags:
+        - Player
+      summary: Вход в аккаунт
+      description: Получение информации об игроке по никнейму
+      operationId: enterPlayer
+      requestBody:
+        description: Никнейм игрока
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname:
+                  type: string
+                  description: Никнейм игрока
+              required:
+                - nickname
+      responses:
+        '200':
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerDTO'
+        '404':
+          description: Игрок не найден
+
+  /api/v1/player/{playerId}:
+    get:
+      tags:
+        - Player
+      summary: Получение информации об игроке
+      description: Возвращает полную информацию об игроке по ID
+      operationId: getPlayerById
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          description: Уникальный идентификатор игрока
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Информация об игроке
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerDTO'
+        '404':
+          description: Игрок не найден
+
+  /api/v1/player/{playerId}/pokemon:
+    get:
+      tags:
+        - Player
+      summary: Список покемонов игрока
+      description: Возвращает всех покемонов, принадлежащих игроку
+      operationId: getPlayerPokemons
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          description: Уникальный идентификатор игрока
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список покемонов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerPokemonDTO'
+
+  /api/v1/player/pokemon:
+    patch:
+      tags:
+        - Player
+      summary: Изменение имени покемона
+      description: Изменяет имя покемона игрока
+      operationId: changePlayerPokemonName
+      requestBody:
+        description: Данные покемона с новым именем
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerPokemonDTO'
+      responses:
+        '200':
+          description: Имя успешно изменено
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerPokemonDTO'
+        '404':
+          description: Покемон не найден
+
+  /api/v1/player/{playerId}/skill:
+    get:
+      tags:
+        - Player
+      summary: Список навыков игрока
+      description: Возвращает все навыки, принадлежащие игроку
+      operationId: getPlayerSkills
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          description: Уникальный идентификатор игрока
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список навыков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerSkillDTO'
+
+  /api/v1/player/top:
+    get:
+      tags:
+        - Player
+      summary: Топ игроков
+      description: Возвращает рейтинг игроков по очкам
+      operationId: getPlayerTop
+      parameters:
+        - name: limit
+          in: query
+          description: Количество игроков в списке
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          description: Количество пропускаемых игроков
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Список топ игроков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayerTopDTO'
+
+  /api/v1/player/{playerId}/game:
+    get:
+      tags:
+        - Player
+      summary: Текущие игры игрока
+      description: Возвращает все активные игры игрока
+      operationId: getPlayerCurrentGames
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          description: Уникальный идентификатор игрока
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список игр
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GameDTO'
+
+  # ==================== Shop Endpoints ====================
+  /api/v1/shop/buy/pokemon:
+    get:
+      tags:
+        - Shop
+      summary: Каталог покемонов
+      description: Возвращает список всех доступных для покупки покемонов
+      operationId: getAllPokemons
+      responses:
+        '200':
+          description: Список доступных покемонов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PokemonDTO'
+
+    post:
+      tags:
+        - Shop
+      summary: Покупка покемона
+      description: Покупает покемона для указанного игрока
+      operationId: buyPokemon
+      requestBody:
+        description: Данные для покупки
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerPokemonBuyDTO'
+      responses:
+        '201':
+          description: Покемон успешно куплен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerPokemonDTO'
+        '400':
+          description: Некорректные данные запроса
+        '404':
+          description: Игрок или покемон не найдены
+        '402':
+          description: Недостаточно монет
+
+  /api/v1/shop/buy/skill:
+    get:
+      tags:
+        - Shop
+      summary: Каталог навыков
+      description: Возвращает список всех доступных для покупки навыков
+      operationId: getAllSkills
+      responses:
+        '200':
+          description: Список доступных навыков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SkillDTO'
+
+    post:
+      tags:
+        - Shop
+      summary: Покупка навыка
+      description: Покупает навык для указанного игрока
+      operationId: buySkill
+      requestBody:
+        description: Данные для покупки
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerSkillBuyDTO'
+      responses:
+        '201':
+          description: Навык успешно куплен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerSkillDTO'
+        '400':
+          description: Некорректные данные запроса
+        '404':
+          description: Игрок или навык не найдены
+        '402':
+          description: Недостаточно монет
+
+  /api/v1/shop/return/skill/{playerSkillId}:
+    post:
+      tags:
+        - Shop
+      summary: Возврат навыка
+      description: Возвращает навык в магазин и возвращает деньги
+      operationId: returnSkill
+      parameters:
+        - name: playerSkillId
+          in: path
+          required: true
+          description: Уникальный идентификатор навыка игрока
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Навык успешно возвращён
+        '404':
+          description: Навык не найден
+
+  # ==================== Game Endpoints ====================
+  /api/v1/game/start:
+    post:
+      tags:
+        - Game
+      summary: Начало игры
+      description: |
+        Создаёт новую игру с указанным покемоном игрока.
+        
+        После создания игры рекомендуется подключиться к WebSocket для получения обновлений.
+      operationId: startGame
+      requestBody:
+        description: Параметры новой игры
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartGameDTO'
+      responses:
+        '201':
+          description: Игра успешно создана
+          headers:
+            Location:
+              description: WebSocket URL для подключения к игре
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameDTO'
+        '400':
+          description: Некорректные данные запроса
+        '404':
+          description: Покемон игрока не найден
+
+  # ==================== WebSocket ====================
+  /ws:
+    get:
+      tags:
+        - WebSocket
+      summary: WebSocket подключение
+      description: |
+        Точка входа для WebSocket подключений.
+        
+        ## Протокол STOMP
+        Подключение использует протокол STOMP поверх WebSocket.
+        
+        ## Подписки
+        - `/game/update/{gameId}` - получение обновлений состояния игры
+        
+        ## Отправка сообщений
+        - `/play/game/join/{gameId}` - присоединение к игре
+        - `/play/game/move/{gameId}` - ход в игре
+      
+      operationId: websocketConnection
+      responses:
+        '101':
+          description: Переключение протокола на WebSocket
+
+components:
+  schemas:
+    # ==================== Player Schemas ====================
+    PlayerDTO:
+      type: object
+      description: Информация об игроке
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Уникальный идентификатор игрока
+        nickname:
+          type: string
+          description: Никнейм игрока
+          minLength: 1
+          maxLength: 50
+        score:
+          type: integer
+          description: Очки игрока
+          minimum: 0
+        coinAmt:
+          type: integer
+          description: Количество монет
+          minimum: 0
+        playerLevel:
+          type: integer
+          description: Уровень игрока
+          minimum: 1
+      required:
+        - nickname
+
+    PlayerTopDTO:
+      type: object
+      description: Информация для топа игроков
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        nickname:
+          type: string
+        score:
+          type: integer
+        playerLevel:
+          type: integer
+
+    PlayerPokemonDTO:
+      type: object
+      description: Покемон игрока
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Имя покемона (можно изменить)
+        winAmt:
+          type: integer
+          description: Количество побед
+        pokemonType:
+          $ref: '#/components/schemas/PokemonType'
+        pokemonLevel:
+          type: integer
+        defaultSkills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillDTO'
+        imageName:
+          type: string
+          description: Название изображения покемона
+
+    PlayerSkillDTO:
+      type: object
+      description: Навык игрока
+      properties:
+        id:
+          type: string
+          format: uuid
+        skill:
+          $ref: '#/components/schemas/SkillDTO'
+        playerPokemon:
+          $ref: '#/components/schemas/PlayerPokemonDTO'
+
+    # ==================== Shop Schemas ====================
+    PokemonDTO:
+      type: object
+      description: Информация о покемоне в магазине
+      properties:
+        id:
+          type: string
+          format: uuid
+        pokemonType:
+          $ref: '#/components/schemas/PokemonType'
+        price:
+          type: integer
+          description: Стоимость покупки
+        imageName:
+          type: string
+
+    SkillDTO:
+      type: object
+      description: Навык
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        heal:
+          type: integer
+          description: Количество лечения
+        harm:
+          type: integer
+          description: Количество урона
+        price:
+          type: integer
+          description: Стоимость
+        imageName:
+          type: string
+
+    PlayerPokemonBuyDTO:
+      type: object
+      description: Запрос на покупку покемона
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        pokemonId:
+          type: string
+          format: uuid
+      required:
+        - playerId
+        - pokemonId
+
+    PlayerSkillBuyDTO:
+      type: object
+      description: Запрос на покупку навыка
+      properties:
+        playerId:
+          type: string
+          format: uuid
+        skillId:
+          type: string
+          format: uuid
+        playerPokemonId:
+          type: string
+          format: uuid
+      required:
+        - playerId
+        - skillId
+
+    # ==================== Game Schemas ====================
+    GameDTO:
+      type: object
+      description: Информация об игре
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/GameStatus'
+        type:
+          $ref: '#/components/schemas/GameType'
+        winnerPlayerDTO:
+          $ref: '#/components/schemas/PlayerDTO'
+          description: Победитель игры (если игра завершена)
+
+    GameStatus:
+      type: string
+      enum:
+        - NEW
+        - IN_PROGRESS
+        - FINISHED
+      description: Статус игры
+
+    GameType:
+      type: string
+      enum:
+        - COMPUTER
+        - HUMAN
+      description: Тип игры (против компьютера или игрока)
+
+    StartGameDTO:
+      type: object
+      description: Запрос на начало игры
+      properties:
+        playerPokemonId:
+          type: string
+          format: uuid
+          description: ID покемона игрока для боя
+        gameType:
+          $ref: '#/components/schemas/GameType'
+      required:
+        - playerPokemonId
+        - gameType
+
+    GameActionDTO:
+      type: object
+      description: Действие в игре (ход)
+      properties:
+        gameId:
+          type: string
+          format: uuid
+        attackGamePokemonId:
+          type: string
+          format: uuid
+          description: ID атакующего покемона в игре
+        attackSkillId:
+          type: string
+          format: uuid
+          description: ID используемого навыка
+        defenseGamePokemonId:
+          type: string
+          format: uuid
+          description: ID защищающегося покемона в игре
+      required:
+        - gameId
+        - attackGamePokemonId
+        - attackSkillId
+        - defenseGamePokemonId
+
+    PokemonType:
+      type: string
+      enum:
+        - FIRE
+        - WATER
+        - GRASS
+      description: Тип покемона
+
+    # ==================== WebSocket Schemas ====================
+    WSMessageDTO:
+      type: object
+      description: WebSocket сообщение
+      properties:
+        type:
+          $ref: '#/components/schemas/WSMessageType'
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/GameDataWSDTO'
+            - $ref: '#/components/schemas/GameActionWSDTO'
+
+    WSMessageType:
+      type: string
+      enum:
+        - GAME_UPDATE
+        - MOVE
+      description: Тип WebSocket сообщения
+
+    GameDataWSDTO:
+      type: object
+      description: Данные состояния игры
+      properties:
+        game:
+          $ref: '#/components/schemas/GameDTO'
+        gamePokemons:
+          type: array
+          items:
+            $ref: '#/components/schemas/GamePokemonDTO'
+
+    GamePokemonDTO:
+      type: object
+      description: Покемон в игре
+      properties:
+        id:
+          type: string
+          format: uuid
+        hp:
+          type: integer
+          description: Текущее здоровье
+        playerPokemon:
+          $ref: '#/components/schemas/PlayerPokemonDTO'
+
+    GameActionWSDTO:
+      type: object
+      description: Действие в игре (для WebSocket)
+      properties:
+        attackGamePokemonId:
+          type: string
+          format: uuid
+        attackSkill:
+          $ref: '#/components/schemas/SkillDTO'
+        defenseGamePokemonId:
+          type: string
+          format: uuid
+
+  securitySchemes:
+    PlayerIdAuth:
+      type: apiKey
+      in: header
+      name: X-Player-ID
+      description: ID игрока для аутентификации
+
+security:
+  - PlayerIdAuth: []
