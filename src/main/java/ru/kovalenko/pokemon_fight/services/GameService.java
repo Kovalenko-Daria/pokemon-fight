@@ -17,6 +17,14 @@ public interface GameService {
      */
     public static final Integer GAME_POKEMON_HP = 1000;
     /**
+     * Const for score upgrade after victory.
+     */
+    public static final Integer SCORE_WIN = 100;
+    /**
+     * Const for coin upgrade after victory.
+     */
+    public static final Integer COIN_WIN = 1000;
+    /**
      * Const for game start status.
      */
     public static final GameStatus NEW_GAME_STATUS=GameStatus.NEW;

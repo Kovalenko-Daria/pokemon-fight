@@ -1220,6 +1220,17 @@ body {
     opacity: 0.8;
 }
 
+.battle-skill-count {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 3px 8px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary-yellow);
+}
+
 /* Журнал боя */
 .battle-log-container {
     background: rgba(255, 255, 255, 0.95);

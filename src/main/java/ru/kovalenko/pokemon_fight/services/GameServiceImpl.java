@@ -133,10 +133,11 @@ public class GameServiceImpl implements GameService {
     }
 
     void updateGame(UUID gameId) {
+        Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameId(gameId);
+        game.setStatus(GameStatus.IN_PROGRESS);
         if (gamePokemons.stream()
                 .anyMatch(gamePokemon -> gamePokemon.getHp() == 0)) {
-            Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
             game.setStatus(GameStatus.FINISHED);
             Player winnerPlayer = gamePokemons.stream().filter(gamePokemon -> gamePokemon.getHp() > 0).findFirst().orElseThrow(NotFoundException::new)
                     .getPlayerPokemon()
@@ -144,10 +145,9 @@ public class GameServiceImpl implements GameService {
             PlayerPokemon playerPokemon = gamePokemons.stream().filter(gamePokemon -> gamePokemon.getHp() > 0).findFirst().orElseThrow(NotFoundException::new)
                     .getPlayerPokemon();
             game.setWinnerPlayer(winnerPlayer);
-            gameRepository.save(game);
             if (!winnerPlayer.getNickname().equals("computer")) {
-                winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + 100);
-                winnerPlayer.setScore(winnerPlayer.getScore() + 100);
+                winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + COIN_WIN);
+                winnerPlayer.setScore(winnerPlayer.getScore() +  SCORE_WIN);
                 PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreGreaterThanOrderByNumberAsc(winnerPlayer.getScore());
                 winnerPlayer.setPlayerLevel(playerLevel);
                 playerRepository.save(winnerPlayer);
@@ -157,6 +157,7 @@ public class GameServiceImpl implements GameService {
                 playerPokemonRepository.save(playerPokemon);
             }
        }
+        gameRepository.save(game);
     }
 
     void addComputerPokemon(UUID gameId) {

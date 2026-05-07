@@ -228,22 +228,18 @@ function switchTab(tab) {
 function switchPage(page) {
     elements.navBtns.forEach(btn => btn.classList.remove('active'));
     document.querySelector(`[data-page="${page}"]`).classList.add('active');
-    
+
     // Скрываем все страницы
     elements.dashboardContent.classList.remove('active');
     elements.shopPage.classList.remove('active');
     elements.topPage.classList.remove('active');
-    
+
     if (page === 'dashboard') {
         elements.dashboardContent.classList.add('active');
     } else if (page === 'shop') {
         elements.shopPage.classList.add('active');
-        // Загружаем данные магазина, только если они ещё не загружены
-        if (AppState.shopPokemons.length === 0 && AppState.shopSkills.length === 0) {
-            loadShopData();
-        } else {
-            renderShopData();
-        }
+        // Загружаем данные магазина КАЖДЫЙ раз при входе (для актуальности данных)
+        loadShopData();
     } else if (page === 'top') {
         elements.topPage.classList.add('active');
         loadTopPlayers();
@@ -254,20 +250,18 @@ function switchPage(page) {
 function switchShopTab(tab) {
     elements.shopTabBtns.forEach(btn => btn.classList.remove('active'));
     document.querySelector(`[data-shop-tab="${tab}"]`).classList.add('active');
-    
+
     elements.shopPokemonTab.classList.remove('active');
     elements.shopSkillTab.classList.remove('active');
-    
+
     if (tab === 'pokemon') {
         elements.shopPokemonTab.classList.add('active');
     } else {
         elements.shopSkillTab.classList.add('active');
     }
-    
-    // Перерисовываем данные при переключении вкладки, только если они уже загружены
-    if (AppState.shopPokemons.length > 0 || AppState.shopSkills.length > 0) {
-        renderShopData();
-    }
+
+    // Перерисовываем данные при переключении вкладки
+    renderShopData();
 }
 
 // Обработка входа
@@ -372,20 +366,40 @@ async function loadPlayerData() {
 
 // Загрузка данных магазина
 async function loadShopData() {
+    if (!AppState.player || !AppState.player.id) return;
+
     try {
-        const [pokemonRes, skillRes] = await Promise.all([
+        // Загружаем ВСЕ данные параллельно:
+        // 1. Каталог покемонов для покупки
+        // 2. Каталог скиллов для покупки
+        // 3. Приобретённые покемоны игрока
+        // 4. Приобретённые скиллы игрока
+        const [pokemonBuyRes, skillBuyRes, pokemonOwnedRes, skillOwnedRes] = await Promise.all([
             fetch(`${API_BASE_URL}/shop/buy/pokemon`),
-            fetch(`${API_BASE_URL}/shop/buy/skill`)
+            fetch(`${API_BASE_URL}/shop/buy/skill`),
+            fetch(`${API_BASE_URL}/player/${AppState.player.id}/pokemon`),
+            fetch(`${API_BASE_URL}/player/${AppState.player.id}/skill`)
         ]);
-        
-        if (pokemonRes.ok) {
-            AppState.shopPokemons = await pokemonRes.json();
+
+        // Каталог для покупки
+        if (pokemonBuyRes.ok) {
+            AppState.shopPokemons = await pokemonBuyRes.json();
         }
-        
-        if (skillRes.ok) {
-            AppState.shopSkills = await skillRes.json();
+
+        if (skillBuyRes.ok) {
+            AppState.shopSkills = await skillBuyRes.json();
         }
-        
+
+        // Приобретённые игроком
+        if (pokemonOwnedRes.ok) {
+            AppState.pokemons = await pokemonOwnedRes.json();
+        }
+
+        if (skillOwnedRes.ok) {
+            AppState.skills = await skillOwnedRes.json();
+        }
+
+        // Перерисовываем магазин с актуальными данными
         renderShopData();
     } catch (error) {
         console.error('Error loading shop data:', error);
@@ -423,42 +437,41 @@ async function loadCurrentGames() {
 // Отображение текущих игр
 function renderCurrentGames(games) {
     elements.currentGamesContainer.innerHTML = '';
-    
+
     if (!games || games.length === 0) {
         elements.currentGamesContainer.innerHTML = '<div class="empty-state">Нет активных игр</div>';
         return;
     }
-    
+
     games.forEach(game => {
         const card = document.createElement('div');
         card.className = 'game-card';
         card.style.cursor = 'pointer';
-        
-        const statusText = game.status === 'NEW' ? 'Новая' :
-                          game.status === 'WAITING' ? 'Ожидание' : 
-                          game.status === 'IN_PROGRESS' ? 'В процессе' : 
-                          game.status === 'FINISHED' ? 'Завершена' : game.status;
-        
-        const typeText = game.type === 'PVE' || game.type === 'COMPUTER' ? 'Игрок vs Компьютер' : 
+
+        const statusText = game.status === 'NEW' ? 'Ожидание боя' :
+                          game.status === 'IN_PROGRESS' ? 'Бой идет' :
+                          game.status === 'FINISHED' ? 'Игра завершена' : game.status;
+
+        const typeText = game.type === 'PVE' || game.type === 'COMPUTER' ? 'Игрок vs Компьютер' :
                         game.type === 'PVP' || game.type === 'HUMAN' ? 'Игрок vs Игрок' : game.type;
-        
-        const winnerText = game.winnerPlayerDTO ? 
+
+        const winnerText = game.winnerPlayerDTO ?
             `🏆 Победитель: ${game.winnerPlayerDTO.nickname}` : '';
-        
+
         card.innerHTML = `
             <div class="game-status game-status-${game.status}">${statusText}</div>
             <div class="game-type">${typeText}</div>
             ${winnerText ? `<div class="game-winner">${winnerText}</div>` : ''}
             <div class="game-id">ID: ${game.id}</div>
         `;
-        
+
         // Добавляем обработчик клика для присоединения к игре
         if (game.status !== 'FINISHED') {
             card.addEventListener('click', () => {
                 joinGame(game.id);
             });
         }
-        
+
         elements.currentGamesContainer.appendChild(card);
     });
 }
@@ -732,6 +745,7 @@ function getPokemonTypeName(type) {
         'WATER': '💧 Вода',
         'GRASS': '🌿 Трава',
         'ELECTRIC': '⚡ Электричество',
+        'ELECTRICITY': '⚡ Электричество',
         'ICE': '❄️ Лёд',
         'FIGHTING': '🥊 Боевой',
         'POISON': '☠️ Яд',
@@ -753,17 +767,17 @@ window.buyItem = async function(type, id) {
         alert('Ошибка: игрок не авторизован');
         return;
     }
-    
+
     const body = {
         playerId: AppState.player.id,
         [type === 'pokemon' ? 'pokemonId' : 'skillId']: id
     };
-    
+
     try {
-        const endpoint = type === 'pokemon' 
+        const endpoint = type === 'pokemon'
             ? `${API_BASE_URL}/shop/buy/pokemon`
             : `${API_BASE_URL}/shop/buy/skill`;
-        
+
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
@@ -771,23 +785,10 @@ window.buyItem = async function(type, id) {
             },
             body: JSON.stringify(body)
         });
-        
+
         if (response.ok) {
-            const result = await response.json();
-            
-            // Обновляем список приобретённых предметов
-            if (type === 'pokemon') {
-                // Добавляем нового покемона в список
-                AppState.pokemons.push(result);
-                renderCards(elements.shopPokemonOwned, AppState.pokemons, 'pokemon', 'owned');
-                renderCards(elements.shopPokemonBuy, AppState.shopPokemons, 'pokemon', 'buy');
-            } else {
-                // Добавляем новый скилл в список
-                AppState.skills.push(result);
-                // Группируем и отображаем скиллы
-                renderGroupedSkills(elements.shopSkillOwned, AppState.skills, 'owned');
-                renderCards(elements.shopSkillBuy, AppState.shopSkills, 'skill', 'buy');
-            }
+            // После покупки ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
+            await loadShopData();
             
             // Обновляем данные игрока (баланс)
             await updatePlayerData();
@@ -871,7 +872,7 @@ function closeReturnModal() {
 // Подтверждение возврата скилла
 async function confirmReturnSkill() {
     if (!currentReturnSkillId) return;
-    
+
     try {
         const response = await fetch(`${API_BASE_URL}/shop/return/skill/${currentReturnSkillId}`, {
             method: 'POST',
@@ -879,20 +880,14 @@ async function confirmReturnSkill() {
                 'Content-Type': 'application/json'
             }
         });
-        
+
         if (response.ok) {
-            // Находим и удаляем возвращённый скилл из списка
-            const skillIndex = AppState.skills.findIndex(s => s.id === currentReturnSkillId);
-            if (skillIndex !== -1) {
-                AppState.skills.splice(skillIndex, 1);
-            }
-            
-            // Перерисовываем скиллы
-            renderGroupedSkills(elements.shopSkillOwned, AppState.skills, 'owned');
-            
             closeReturnModal();
             
-            // Обновляем данные игрока
+            // ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
+            await loadShopData();
+            
+            // Обновляем данные игрока (баланс)
             await updatePlayerData();
         } else {
             const errorData = await response.json().catch(() => ({}));
@@ -907,13 +902,13 @@ async function confirmReturnSkill() {
 // Сохранение имени покемона
 async function savePokemonName() {
     if (!currentEditingPokemon) return;
-    
+
     const newName = elements.modalPokemonName.value.trim();
     if (!newName) {
         alert('Введите имя покемона');
         return;
     }
-    
+
     try {
         const response = await fetch(`${API_BASE_URL}/player/pokemon`, {
             method: 'PATCH',
@@ -925,17 +920,12 @@ async function savePokemonName() {
                 name: newName
             })
         });
-        
+
         if (response.ok) {
-            const updatedPokemons = await response.json();
-            
-            // Обновляем список покемонов
-            AppState.pokemons = updatedPokemons;
-            
-            // Перерисовываем карточки
-            renderCards(elements.shopPokemonOwned, AppState.pokemons, 'pokemon', 'owned');
-            
             closeModal();
+            
+            // ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
+            await loadShopData();
         } else {
             const errorData = await response.json().catch(() => ({}));
             alert(`Ошибка сохранения: ${errorData.message || 'Неизвестная ошибка'}`);
@@ -1262,9 +1252,9 @@ async function handleGameUpdate(gameData) {
 
 // Обновление статуса игры
 function updateGameStatus(game) {
-    const statusText = game.status === 'NEW' ? 'Ожидание начала' :
-                       game.status === 'IN_PROGRESS' ? 'Битва в процессе' :
-                       game.status === 'FINISHED' ? 'Битва завершена' : game.status;
+    const statusText = game.status === 'NEW' ? 'Ожидание боя' :
+                       game.status === 'IN_PROGRESS' ? 'Бой идет' :
+                       game.status === 'FINISHED' ? 'Игра завершена' : game.status;
     elements.gameStatusText.textContent = statusText;
 }
 
@@ -1395,43 +1385,100 @@ async function loadBattleSkills(pokemon) {
 // Отображение скиллов для битвы
 function renderBattleSkills() {
     elements.battleSkills.innerHTML = '';
-    
+
+    // Разделяем дефолтные и приобретённые скиллы
+    const defaultSkillIds = new Set();
+    const defaultSkills = [];
+    const purchasedSkills = [];
+
     AppState.playerSkills.forEach(skill => {
-        const btn = document.createElement('button');
-        btn.className = 'battle-skill-btn';
-        
-        // Определяем структуру скилла (может быть из разных источников)
-        let skillId, skillName, harm, heal;
-        
+        // Определяем структуру скилла
+        let skillId, skillObj;
+
         if (skill.skill) {
             // Приобретённый скилл игрока: { id, skill: { id, name, harm, heal } }
             skillId = skill.skill.id;
-            skillName = skill.skill.name;
-            harm = skill.skill.harm || 0;
-            heal = skill.skill.heal || 0;
+            skillObj = skill.skill;
+            purchasedSkills.push({ id: skill.id, ...skillObj });
         } else if (skill.id && skill.name !== undefined) {
             // Дефолтный скилл из API: { id, name, harm, heal }
             skillId = skill.id;
-            skillName = skill.name || 'Unknown';
-            harm = skill.harm || 0;
-            heal = skill.heal || 0;
-        } else {
-            // fallback
-            skillId = skill.id || 'unknown';
-            skillName = 'Unknown';
-            harm = 0;
-            heal = 0;
+            skillObj = skill;
+            defaultSkills.push({ id: skillId, ...skillObj });
+            defaultSkillIds.add(skillId);
         }
-        
-        console.log('Rendering skill:', { skillId, skillName, harm, heal });
-        
-        btn.innerHTML = `
+    });
+
+    // Группируем приобретённые скиллы по имени
+    const skillGroups = {};
+    purchasedSkills.forEach(skill => {
+        const key = skill.name;
+        if (!skillGroups[key]) {
+            skillGroups[key] = {
+                id: skill.id,
+                name: skill.name,
+                harm: skill.harm || 0,
+                heal: skill.heal || 0,
+                count: 1
+            };
+        } else {
+            skillGroups[key].count++;
+        }
+    });
+
+    // Создаём массив для отображения: дефолтные скиллы + сгруппированные приобретённые
+    const skillsToRender = [
+        ...defaultSkills,
+        ...Object.values(skillGroups)
+    ];
+
+    // Убираем дубликаты: если приобретённый скилл совпадает с дефолтным, показываем только дефолтный
+    const renderedSkillNames = new Set(defaultSkills.map(s => s.name));
+    const uniqueSkills = skillsToRender.filter(skill => {
+        if (defaultSkillIds.has(skill.id)) {
+            return true;
+        }
+        if (renderedSkillNames.has(skill.name)) {
+            return false;
+        }
+        renderedSkillNames.add(skill.name);
+        return true;
+    });
+
+    uniqueSkills.forEach(skill => {
+        const btn = document.createElement('button');
+        btn.className = 'battle-skill-btn';
+
+        const skillName = skill.name || 'Unknown';
+        const harm = skill.harm || 0;
+        const heal = skill.heal || 0;
+        const count = skill.count || 0;
+        const isDefault = defaultSkills.some(s => s.name === skillName);
+
+        console.log('Rendering skill:', { skillName, harm, heal, count, isDefault });
+
+        // Формируем HTML с количеством для приобретённых скиллов
+        let skillHtml = `
             <span class="battle-skill-name">${skillName}</span>
             <span class="battle-skill-stats">💥 ${harm} | 💚 ${heal}</span>
         `;
-        
-        btn.addEventListener('click', () => useSkill(skillId, skillName));
-        
+
+        // Добавляем количество только для приобретённых скиллов (не дефолтных)
+        if (!isDefault && count > 0) {
+            skillHtml += `
+                <span class="battle-skill-count">x${count}</span>
+            `;
+        }
+
+        btn.innerHTML = skillHtml;
+
+        // Для дефолтных скиллов используем их ID, для приобретённых - первый ID из группы
+        const useSkillId = isDefault 
+            ? defaultSkills.find(s => s.name === skillName)?.id 
+            : skill.id;
+
+        btn.addEventListener('click', () => useSkill(useSkillId, skillName));
+
         elements.battleSkills.appendChild(btn);
     });
 }
