@@ -1,6 +1,6 @@
 # 🎮 Pokemon Fight
 
-**Pokemon Fight** — это веб-приложение для пошаговых боёв между покемонами. Игра позволяет пользователям регистрироваться, собирать коллекцию покемонов, изучать навыки и сражаться против компьютера в захватывающих битвах.
+**Pokemon Fight** — это веб-приложение для пошаговых боёв между покемонами. Игра позволяет пользователям регистрироваться, собирать коллекцию покемонов, изучать навыки и сражаться против компьютера.
 
 ## 📖 О проекте
 
@@ -24,73 +24,23 @@
 ## 🛠 Технологии
 
 ### Backend
-- **Java 17+** — основной язык программирования
-- **Spring Boot 3** — фреймворк для создания REST API и WebSocket
+- **Java 24** — основной язык программирования
+- **Spring Boot 4** — фреймворк для создания REST API и WebSocket
 - **Spring Data JPA** — работа с базой данных
 - **Spring WebSocket (STOMP)** — реальное время для обновлений игры
 - **Flyway** — миграции базы данных
 - **PostgreSQL** — основная СУБД
-- **H2** — база данных для тестирования
 - **Lombok** — уменьшение шаблонного кода
-- **Jackson** — сериализация JSON
-- **MapStruct** — маппинг DTO
 - **JUnit 5 + Mockito** — тестирование
 
 ### Frontend
-- **React** — UI библиотека
-- **TypeScript** — типизированный JavaScript
+- **JavaScript** — основной язык программирования
 - **WebSocket API** — подключение к игровому серверу
-- **CSS3** — стилизация интерфейса
 
 ### Инструменты
 - **Maven** — сборка проекта
 - **Git** — контроль версий
 - **OpenAPI 3.0** — документация API
-
----
-
-## 📐 API Спецификация
-
-Проект использует **OpenAPI 3.0** для документирования REST API и WebSocket эндпоинтов.
-
-### Файлы спецификации
-
-| Файл | Описание |
-|------|----------|
-| [`openapi.yaml`](./openapi.yaml) | Полная OpenAPI 3.0 спецификация всех эндпоинтов |
-| [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md) | Документация API на русском языке с примерами |
-
-### Использование
-
-#### 1. Просмотр в Swagger UI (если подключён springdoc)
-```
-http://localhost:8080/swagger-ui.html
-```
-
-#### 2. Валидация спецификации
-```bash
-npm install -g @swagger-api/cli
-swagger-cli validate openapi.yaml
-```
-
-#### 3. Генерация клиента
-```bash
-# TypeScript клиент
-npx @openapitools/openapi-generator-cli generate \
-  -i openapi.yaml \
-  -g typescript-axios \
-  -o ./pokemon-client
-
-# Java клиент
-npx @openapitools/openapi-generator-cli generate \
-  -i openapi.yaml \
-  -g java \
-  -o ./pokemon-client
-```
-
-#### 4. Онлайн редакторы
-- [Swagger Editor](https://editor.swagger.io/) — загрузите `openapi.yaml` для просмотра и редактирования
-- [Stoplight Studio](https://stoplight.io/studio/) — визуальное редактирование спецификации
 
 ---
 
@@ -260,7 +210,7 @@ sequenceDiagram
     participant BE as Backend API
     participant DB as Database
 
-    U->>FE: Нажатие "Рейтинг"
+    U->>FE: Нажатие "Топ игроков"
     FE->>BE: GET /api/v1/player/top?limit=10&offset=0
     BE->>DB: SELECT * FROM player ORDER BY score DESC LIMIT ? OFFSET ?
     DB-->>BE: Список игроков
