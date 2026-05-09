@@ -11,5 +11,5 @@ public interface PlayerLevelRepository extends JpaRepository<PlayerLevel, UUID> 
 
     PlayerLevel findByNumber(Integer number);
 
-    PlayerLevel findFirstByStartScoreGreaterThanOrderByNumberAsc(Integer score);
+    PlayerLevel findFirstByStartScoreLessThanEqualOrderByNumberDesc(Integer score);
 }

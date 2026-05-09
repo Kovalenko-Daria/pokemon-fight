@@ -8,5 +8,5 @@ import java.util.UUID;
 public interface  PokemonLevelRepository extends JpaRepository<PokemonLevel, UUID> {
 
     PokemonLevel findByNumber(Integer number);
-    PokemonLevel findFirstByStartWinAmtGreaterThanOrderByNumberAsc(Integer winAmt);
+    PokemonLevel findFirstByStartWinAmtLessThanEqualOrderByNumberDesc(Integer winAmt);
 }

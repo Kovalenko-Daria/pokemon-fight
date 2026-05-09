@@ -148,11 +148,11 @@ public class GameServiceImpl implements GameService {
             if (!winnerPlayer.getNickname().equals("computer")) {
                 winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + COIN_WIN);
                 winnerPlayer.setScore(winnerPlayer.getScore() +  SCORE_WIN);
-                PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreGreaterThanOrderByNumberAsc(winnerPlayer.getScore());
+                PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreLessThanEqualOrderByNumberDesc(winnerPlayer.getScore());
                 winnerPlayer.setPlayerLevel(playerLevel);
                 playerRepository.save(winnerPlayer);
                 playerPokemon.setWinAmt(playerPokemon.getWinAmt() + 1);
-                PokemonLevel pokemonLevel = pokemonLevelRepository.findFirstByStartWinAmtGreaterThanOrderByNumberAsc(playerPokemon.getWinAmt());
+                PokemonLevel pokemonLevel = pokemonLevelRepository.findFirstByStartWinAmtLessThanEqualOrderByNumberDesc(playerPokemon.getWinAmt());
                 playerPokemon.setPokemonLevel(pokemonLevel);
                 playerPokemonRepository.save(playerPokemon);
             }
