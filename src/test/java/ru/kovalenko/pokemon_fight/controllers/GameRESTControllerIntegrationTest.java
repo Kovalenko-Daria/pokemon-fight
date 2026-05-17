@@ -10,6 +10,7 @@ import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.GameType;
 import ru.kovalenko.pokemon_fight.model.PokemonType;
@@ -46,7 +47,7 @@ class GameRESTControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testStartGame() {
+    void testStartGame() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
                 .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))

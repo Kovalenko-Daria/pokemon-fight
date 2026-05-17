@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
 import ru.kovalenko.pokemon_fight.model.GameType;
@@ -60,7 +61,7 @@ class GameWSControllerIntegrationTest {
     @Test
     @Rollback
     @Transactional
-    void testJoinGame_verifyGameDataRetrieval() {
+    void testJoinGame_verifyGameDataRetrieval() throws NotFoundException {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
@@ -98,7 +99,7 @@ class GameWSControllerIntegrationTest {
     @Test
     @Rollback
     @Transactional
-    void testMoveGame_verifyActionProcessing() {
+    void testMoveGame_verifyActionProcessing() throws NotFoundException {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")

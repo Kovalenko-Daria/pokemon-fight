@@ -7,6 +7,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
+import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
@@ -46,7 +49,7 @@ class ShopControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testBuyPlayerPokemon() {
+    void testBuyPlayerPokemon() throws NotFoundException, NotEnoughMoneyException {
         Player player = playerRepository.save(getPlayer());
         Pokemon pokemon = pokemonRepository.save(Pokemon.builder()
                 .pokemonType(PokemonType.FIRE)
@@ -72,7 +75,7 @@ class ShopControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testBuyPlayerSkill() {
+    void testBuyPlayerSkill() throws NotEnoughMoneyException, NotFoundException {
         Player player = playerRepository.save(getPlayer());
         Skill skill = skillRepository.save(Skill.builder()
                 .name("testSkill")
@@ -97,7 +100,7 @@ class ShopControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testReturnPlayerSkill() {
+    void testReturnPlayerSkill() throws NotEnoughMoneyException, NotFoundException, WrongStatusException {
         Player player = playerRepository.save(getPlayer());
         Skill skill = skillRepository.save(Skill.builder()
                 .name("testSkill")

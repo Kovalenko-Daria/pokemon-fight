@@ -10,7 +10,5 @@ import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
  * @see PlayerServiceImpl
  */
 @ResponseStatus(value = HttpStatus.BAD_REQUEST, reason = "Bad data")
-public class InvalidDataException extends RuntimeException {
-    public InvalidDataException() {
-    }
+public class InvalidDataException extends LogicException {
 }

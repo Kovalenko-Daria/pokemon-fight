@@ -37,7 +37,7 @@ public class ShopServiceImpl implements ShopService {
     private final PlayerSkillMapper playerSkillMapper;
 
     @Override
-    public PlayerPokemonDTO initPokemon(UUID playerId) {
+    public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException {
         Pokemon initPokemon = pokemonRepository.findByPokemonType(NEW_POKEMON_TYPE);
         return addPokemon(playerId, initPokemon.getId(), null);
     }
@@ -60,7 +60,7 @@ public class ShopServiceImpl implements ShopService {
 
     @Transactional
     @Override
-    public PlayerSkillDTO buySkill(PlayerSkillBuyDTO playerSkillBuyDTO) {
+    public PlayerSkillDTO buySkill(PlayerSkillBuyDTO playerSkillBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         Optional<Player> player = playerRepository.findById(playerSkillBuyDTO.getPlayerId());
         if (player.isEmpty()) {
             throw new NotFoundException();
@@ -91,7 +91,7 @@ public class ShopServiceImpl implements ShopService {
 
     @Transactional
     @Override
-    public void returnSkill(UUID playerSkillId) {
+    public void returnSkill(UUID playerSkillId) throws WrongStatusException, NotFoundException {
         PlayerSkill playerSkill = playerSkillRepository.findById(playerSkillId).orElseThrow(NotFoundException::new);
         if (playerSkill.getStatus() == SkillStatus.RETURNED || playerSkill.getStatus() == SkillStatus.USED) {
             throw new WrongStatusException();
@@ -113,7 +113,7 @@ public class ShopServiceImpl implements ShopService {
 
     @Transactional
     @Override
-    public PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) {
+    public PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         Optional<Player> player = playerRepository.findById(playerPokemonBuyDTO.getPlayerId());
         if (player.isEmpty()) {
             throw new NotFoundException();
@@ -135,7 +135,7 @@ public class ShopServiceImpl implements ShopService {
     }
 
     @Transactional
-    PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) {
+    PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException {
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(NEW_POKEMON_NAME)
                 .player(playerRepository.findById(playerId).orElseThrow(NotFoundException::new))

@@ -50,7 +50,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException {
+    public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException {
         if (playerRepository.findByNickname(playerDTO.getNickname()) != null) {
             throw new InvalidDataException();
         }
@@ -64,7 +64,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public List<PlayerPokemonDTO> getPlayerPokemons(UUID playerId) {
+    public List<PlayerPokemonDTO> getPlayerPokemons(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
         }
@@ -75,7 +75,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public List<PlayerSkillDTO> getPlayerSkills(UUID playerId) {
+    public List<PlayerSkillDTO> getPlayerSkills(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
         }
@@ -94,7 +94,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) {
+    public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
         PlayerPokemon playerPokemon = playerPokemonRepository.findById(playerPokemonDTO.getId()).orElseThrow(NotFoundException::new);
         playerPokemon.setName(playerPokemonDTO.getName());
         playerPokemonRepository.save(playerPokemon);
@@ -105,7 +105,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public List<GameDTO> getPlayerCurrentGames(UUID playerId) {
+    public List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException {
         Player player = playerRepository.findById(playerId).orElseThrow(NotFoundException::new);
         return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
                 .stream()

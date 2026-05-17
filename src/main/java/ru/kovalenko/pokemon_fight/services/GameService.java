@@ -2,6 +2,8 @@ package ru.kovalenko.pokemon_fight.services;
 
 import org.springframework.web.bind.annotation.RestController;
 import ru.kovalenko.pokemon_fight.entities.Game;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.model.*;
 
 import java.util.UUID;
@@ -33,29 +35,29 @@ public interface GameService {
      * Handles starting of the game.
      * @param startGameDTO data necessary to start new game
      */
-    GameDTO startGame(StartGameDTO startGameDTO);
+    GameDTO startGame(StartGameDTO startGameDTO) throws NotFoundException;
 
     /**
      * Handles returning info about the game.
      * @param gameId identifier of the game
      */
-    GameDataWSDTO getGameData(UUID gameId);
+    GameDataWSDTO getGameData(UUID gameId) throws NotFoundException;
 
     /**
      * Handles creating move of computer in the game.
      * @param gameId identifier of the game
      */
-    GameActionDTO createMoveComputer(UUID gameId);
+    GameActionDTO createMoveComputer(UUID gameId) throws NotFoundException;
 
     /**
      * Handles registring move of player in the game.
      * @param playerGameActionDTO data describing move
      */
-    GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO);
+    GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException;
 
     /**
      * Handles registring move of computer in the game.
      * @param playerGameActionDTO data describing move
      */
-    GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO);
+    GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException;
 }

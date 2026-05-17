@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameService;
@@ -71,7 +72,7 @@ public class PlayerController {
      * @param playerDTO necessary data for entering account
      */
     @PostMapping(PLAYER_ENTRY_PATH)
-    public PlayerDTO postPlayerEnter(@Validated @RequestBody PlayerDTO playerDTO) {
+    public PlayerDTO postPlayerEnter(@Validated @RequestBody PlayerDTO playerDTO) throws NotFoundException {
         log.info("POST " + PLAYER_ENTRY_PATH + " got request for " + playerDTO.getNickname());
         return playerService.getPlayerByNickname(playerDTO).orElseThrow(NotFoundException::new);
     }
@@ -81,7 +82,7 @@ public class PlayerController {
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_PATH)
-    public PlayerDTO getPlayerById(@PathVariable UUID playerId) {
+    public PlayerDTO getPlayerById(@PathVariable UUID playerId) throws NotFoundException {
         log.info("GET " + PLAYER_ID_PATH + " got request for " + playerId);
         return playerService.getPlayerById(playerId).orElseThrow(NotFoundException::new);
     }
@@ -91,7 +92,7 @@ public class PlayerController {
      * @param playerDTO necessary data for creating account
      */
     @PostMapping(PLAYER_REGISTER_PATH)
-    public ResponseEntity<PlayerDTO> postPlayer(@Validated @RequestBody PlayerDTO playerDTO) {
+    public ResponseEntity<PlayerDTO> postPlayer(@Validated @RequestBody PlayerDTO playerDTO) throws InvalidDataException, NotFoundException {
         log.info("POST " + PLAYER_REGISTER_PATH + " got request for " + playerDTO.getNickname());
         PlayerDTO newPlayer = playerService.postPlayer(playerDTO);
         URI location = ServletUriComponentsBuilder
@@ -109,7 +110,7 @@ public class PlayerController {
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_POKEMON_PATH)
-    public List<PlayerPokemonDTO> getPlayerPokemonList(@PathVariable UUID playerId) {
+    public List<PlayerPokemonDTO> getPlayerPokemonList(@PathVariable UUID playerId) throws NotFoundException {
         log.info("GET " + PLAYER_ID_POKEMON_PATH + " got request for " + playerId);
         return playerService.getPlayerPokemons(playerId);
     }
@@ -119,7 +120,7 @@ public class PlayerController {
      * @param playerPokemonDTO data about player pokemon
      */
     @PatchMapping(PLAYER_POKEMON_PATH)
-    public List<PlayerPokemonDTO> postPlayerPokemonName(@Validated @RequestBody PlayerPokemonDTO playerPokemonDTO) {
+    public List<PlayerPokemonDTO> postPlayerPokemonName(@Validated @RequestBody PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
         log.info("POST " + PLAYER_POKEMON_PATH + " got request for " + playerPokemonDTO.getId());
         return playerService.changePlayerPokemon(playerPokemonDTO);
     }
@@ -129,7 +130,7 @@ public class PlayerController {
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_SKILL_PATH)
-    public List<PlayerSkillDTO> getPlayerSkillList(@PathVariable UUID playerId) {
+    public List<PlayerSkillDTO> getPlayerSkillList(@PathVariable UUID playerId) throws NotFoundException {
         log.info("GET " + PLAYER_ID_SKILL_PATH + " got request for " + playerId);
         return playerService.getPlayerSkills(playerId);
     }
@@ -151,7 +152,7 @@ public class PlayerController {
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_CURRENT_GAME_PATH)
-    public List<GameDTO> getPlayerCurrentGames(@PathVariable UUID playerId) {
+    public List<GameDTO> getPlayerCurrentGames(@PathVariable UUID playerId) throws NotFoundException {
         log.info("GET " + PLAYER_CURRENT_GAME_PATH + " got request for " + playerId);
         return playerService.getPlayerCurrentGames(playerId);
     }

@@ -9,6 +9,8 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
@@ -70,7 +72,7 @@ public class GameWSController {
      * @param gameId identifier of the gama which is joined
      */
     @MessageMapping(JOIN_GAME_PATH)
-    public void joinGame(@DestinationVariable UUID gameId) {
+    public void joinGame(@DestinationVariable UUID gameId) throws NotFoundException {
         GameDataWSDTO gameData = gameService.getGameData(gameId);
         WSMessageDTO message = WSMessageDTO.builder()
                 .type(WSMessageType.GAME_UPDATE)
@@ -87,7 +89,7 @@ public class GameWSController {
      */
     @MessageMapping(MOVE_GAME_PATH)
     public void moveGame(@DestinationVariable UUID gameId,
-                         @Payload @Validated GameActionDTO playerGameActionDTO) {
+                         @Payload @Validated GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         WSMessageDTO messageMove = WSMessageDTO.builder()
                 .type(WSMessageType.MOVE)
                 .data(gameActionMapper.gameActionDTOToWSDTO(playerGameActionDTO))

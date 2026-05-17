@@ -10,11 +10,5 @@ import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
  */
 
 @ResponseStatus(value = HttpStatus.NOT_FOUND, reason = "Value not found")
-public class NotFoundException extends RuntimeException {
-    public NotFoundException() {
-    }
-
-    public NotFoundException(String message) {
-        super(message);
-    }
+public class NotFoundException extends LogicException {
 }

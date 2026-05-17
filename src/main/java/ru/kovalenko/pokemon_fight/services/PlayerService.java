@@ -50,25 +50,25 @@ public interface PlayerService {
      * Handles returning info about player.
      * @param playerId identifier of the player
      */
-    Optional<PlayerDTO> getPlayerById(UUID playerId);
+    Optional<PlayerDTO> getPlayerById(UUID playerId) throws NotFoundException;
 
     /**
      * Handles registering account by nickname.
      * @param playerDTO data including nickname of player
      */
-    PlayerDTO postPlayer(PlayerDTO playerDTO);
+    PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException;
 
     /**
      * Handles returning list of player pokemons.
      * @param playerId identifier of the player
      */
-    List<PlayerPokemonDTO>  getPlayerPokemons(UUID playerId);
+    List<PlayerPokemonDTO>  getPlayerPokemons(UUID playerId) throws NotFoundException;
 
     /**
      * Handles returning list of player skills.
      * @param playerId identifier of the player
      */
-    List<PlayerSkillDTO>  getPlayerSkills(UUID playerId);
+    List<PlayerSkillDTO>  getPlayerSkills(UUID playerId) throws NotFoundException;
 
     /**
      * Handles returning list of top players.
@@ -81,11 +81,11 @@ public interface PlayerService {
      * Handles changing name of player pokemon.
      * @param playerPokemonDTO data including new name of player pokemon
      */
-    List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO);
+    List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException;
 
     /**
      * Handles returning list of player active games.
      * @param playerId identifier of the player
      */
-    List<GameDTO> getPlayerCurrentGames(UUID playerId);
+    List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException;
 }

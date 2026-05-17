@@ -21,7 +21,7 @@ public class GameActionMapperImpl implements GameActionMapper {
     private final SkillMapper skillMapper;
 
     @Override
-    public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) {
+    public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) throws NotFoundException {
         if (gameActionDTO == null) {
             return null;
         }
@@ -38,7 +38,7 @@ public class GameActionMapperImpl implements GameActionMapper {
     }
 
     @Override
-    public GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO) {
+    public GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO) throws NotFoundException {
         return GameActionWSDTO.builder()
                 .attackGamePokemonId(gameActionDTO.getAttackGamePokemonId())
                 .attackSkill(skillMapper.skillToSkillDTO(skillRepository.findById(gameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new)))

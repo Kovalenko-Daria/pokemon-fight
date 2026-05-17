@@ -7,6 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
+import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
@@ -49,7 +52,7 @@ public class ShopController {
      * @param playerSkillBuyDTO necessary data for buying skill
      */
     @PostMapping(SHOP_BUY_SKILL_PATH)
-    public ResponseEntity<PlayerSkillDTO> buySkill(@RequestBody @Validated PlayerSkillBuyDTO playerSkillBuyDTO) {
+    public ResponseEntity<PlayerSkillDTO> buySkill(@RequestBody @Validated PlayerSkillBuyDTO playerSkillBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         log.info("Controller POST " + SHOP_BUY_SKILL_PATH + " got request for "
                 + playerSkillBuyDTO.getPlayerId()
                 + " to buy " + playerSkillBuyDTO.getSkillId());
@@ -73,7 +76,7 @@ public class ShopController {
      * @param playerSkillId identifier of returning skill
      */
     @PostMapping(SHOP_RETURN_SKILL_ID_PATH)
-    public ResponseEntity<Void> returnSkill(@PathVariable UUID playerSkillId) {
+    public ResponseEntity<Void> returnSkill(@PathVariable UUID playerSkillId) throws WrongStatusException, NotFoundException {
         log.info("Controller POST " + SHOP_RETURN_SKILL_ID_PATH + " got request for " + playerSkillId);
         shopService.returnSkill(playerSkillId);
         return ResponseEntity.noContent().build();
@@ -84,7 +87,7 @@ public class ShopController {
      * @param playerPokemonBuyDTO necessary data for buying pokemon
      */
     @PostMapping(SHOP_BUY_POKEMON_PATH)
-    public ResponseEntity<PlayerPokemonDTO> buyPokemon(@RequestBody @Validated PlayerPokemonBuyDTO playerPokemonBuyDTO) {
+    public ResponseEntity<PlayerPokemonDTO> buyPokemon(@RequestBody @Validated PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         log.info("Controller POST " + SHOP_BUY_POKEMON_PATH + " got request for "
                 + playerPokemonBuyDTO.getPlayerId()
                 + " to buy " + playerPokemonBuyDTO.getPokemonId());

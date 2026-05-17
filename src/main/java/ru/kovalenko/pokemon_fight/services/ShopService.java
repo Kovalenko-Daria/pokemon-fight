@@ -1,5 +1,8 @@
 package ru.kovalenko.pokemon_fight.services;
 
+import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 
 import java.util.List;
@@ -29,25 +32,25 @@ public interface ShopService {
      * Handles buying skill.
      * @param playerSkillBuyDTO necessary data for buying skill
      */
-    PlayerSkillDTO buySkill(PlayerSkillBuyDTO playerSkillBuyDTO);
+    PlayerSkillDTO buySkill(PlayerSkillBuyDTO playerSkillBuyDTO) throws NotEnoughMoneyException, NotFoundException;
 
     /**
      * Handles returning skill.
      * @param playerSkillId identifier of returning skill
      */
-    void returnSkill(UUID playerSkillId);
+    void returnSkill(UUID playerSkillId) throws WrongStatusException, NotFoundException;
 
     /**
      * Handles buying pokemon.
      * @param playerPokemonBuyDTO necessary data for buying skill
      */
-    PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO);
+    PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException;
 
     /**
      * Handles initing first pokemon after registration.
      * @param playerId identifier of the player
      */
-    PlayerPokemonDTO initPokemon(UUID playerId);
+    PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException;
 
     /**
      * Handles returning list of all available pokemons to buy.

@@ -12,7 +12,5 @@ import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
  */
 
 @ResponseStatus(value = HttpStatus.CONFLICT, reason = "Wrong status")
-public class WrongStatusException extends RuntimeException {
-    public WrongStatusException() {
-    }
+public class WrongStatusException extends LogicException {
 }

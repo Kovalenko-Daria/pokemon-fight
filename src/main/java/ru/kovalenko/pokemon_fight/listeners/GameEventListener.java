@@ -9,6 +9,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.controllers.GameWSController;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
+import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameService;
@@ -47,7 +49,7 @@ public class GameEventListener {
      */
     @Async
     @EventListener
-    public void listen(GameMoveEvent event) {
+    public void listen(GameMoveEvent event) throws NotFoundException, UnavailableItemException {
         log.info("Game move event: {}", event);
         if (event.getGameData().getGame().getStatus() == GameStatus.FINISHED) {
             return;

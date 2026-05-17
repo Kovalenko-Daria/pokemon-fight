@@ -40,7 +40,7 @@ public class GameServiceImpl implements GameService {
 
     @Transactional
     @Override
-    public GameDTO startGame(StartGameDTO startGameDTO) {
+    public GameDTO startGame(StartGameDTO startGameDTO) throws NotFoundException {
         Game newGame = Game.builder()
                 .type(startGameDTO.getGameType())
                 .status(NEW_GAME_STATUS)
@@ -60,7 +60,7 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataWSDTO getGameData(UUID gameId) {
+    public GameDataWSDTO getGameData(UUID gameId) throws NotFoundException {
         Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameIdWithSkills(gameId);
 
@@ -74,7 +74,7 @@ public class GameServiceImpl implements GameService {
 
     @Transactional
     @Override
-    public GameActionDTO createMoveComputer(UUID gameId) {
+    public GameActionDTO createMoveComputer(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         GamePokemon computerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerId(gameId, computerId);
         GamePokemon playerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerIdNot(gameId, computerId);
@@ -87,7 +87,7 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) {
+    public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
         publisher.publishEvent(new GameMoveEvent(gameDataWSDTO));
@@ -95,14 +95,14 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) {
+    public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
         return gameDataWSDTO;
     }
 
     @Transactional
-    void useSkill(GameActionDTO playerGameActionDTO) {
+    void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
         System.out.println(mapper.writeValueAsString(playerGameActionDTO));
         Skill attackSkill = skillRepository.findById(playerGameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new);
         GamePokemon attackGamePokemon = gamePokemonRepository.findByIdWithSkills(playerGameActionDTO.getAttackGamePokemonId())
@@ -132,7 +132,7 @@ public class GameServiceImpl implements GameService {
         updateGame(playerGameActionDTO.getGameId());
     }
 
-    void updateGame(UUID gameId) {
+    void updateGame(UUID gameId) throws NotFoundException {
         Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameId(gameId);
         game.setStatus(GameStatus.IN_PROGRESS);
@@ -160,7 +160,7 @@ public class GameServiceImpl implements GameService {
         gameRepository.save(game);
     }
 
-    void addComputerPokemon(UUID gameId) {
+    void addComputerPokemon(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);
         Random rand = new Random();

@@ -1,6 +1,7 @@
 package ru.kovalenko.pokemon_fight.controllers;
 
 import jakarta.transaction.Transactional;
+import org.checkerframework.checker.units.qual.N;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
+import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -60,14 +62,14 @@ class PlayerControllerIntegrationTest {
     PlayerPokemonMapper playerPokemonMapper;
 
     @Test
-    void testGetPlayerById() {
+    void testGetPlayerById() throws NotFoundException {
         Player player = playerRepository.findAll().getFirst();
         PlayerDTO playerDTO = playerController.getPlayerById(player.getId());
         assertNotNull(playerDTO);
     }
 
     @Test
-    void testLoginPlayerByNickname() {
+    void testLoginPlayerByNickname() throws NotFoundException {
         Player player = playerRepository.findAll().getFirst();
         PlayerDTO nickNamePlayerDTO = PlayerDTO.builder().nickname(player.getNickname()).build();
         PlayerDTO playerDTO = playerController.postPlayerEnter(nickNamePlayerDTO);
@@ -78,7 +80,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testRegisterPlayer() {
+    void testRegisterPlayer() throws InvalidDataException, NotFoundException {
         String name = "testUser";
         PlayerDTO playerDTO = PlayerDTO.builder().nickname(name).build();
         ResponseEntity<PlayerDTO> createdPlayer = playerController.postPlayer(playerDTO);
@@ -95,7 +97,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testGetPlayerPokemons() {
+    void testGetPlayerPokemons() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUser")
                         .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
@@ -119,7 +121,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testChangePlayerPokemonName() {
+    void testChangePlayerPokemonName() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
                 .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
@@ -146,7 +148,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testGetPlayerSkills() {
+    void testGetPlayerSkills() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUserWithSkills")
                         .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
@@ -204,7 +206,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testGetPlayerGames() {
+    void testGetPlayerGames() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
                 .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))

@@ -11,7 +11,5 @@ import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
  * @see ShopServiceImpl
  */
 @ResponseStatus(value = HttpStatus.PAYMENT_REQUIRED, reason = "Not enough money")
-public class NotEnoughMoneyException extends RuntimeException {
-    public NotEnoughMoneyException() {
-    }
+public class NotEnoughMoneyException extends LogicException {
 }
