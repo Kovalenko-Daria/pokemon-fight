@@ -9,7 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
+import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameService;
 import tools.jackson.databind.ObjectMapper;
@@ -29,7 +29,7 @@ class GameWSControllerTest {
     private GameService gameService;
 
     @Mock
-    private GameActionMapper actionMapper;
+    private GameActionMapperImpl actionMapper;
 
     @Mock
     private ObjectMapper objectMapper;

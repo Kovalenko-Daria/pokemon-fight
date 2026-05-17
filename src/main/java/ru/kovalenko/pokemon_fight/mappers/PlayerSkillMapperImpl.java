@@ -7,11 +7,10 @@ import ru.kovalenko.pokemon_fight.model.PlayerSkillDTO;
 
 @RequiredArgsConstructor
 @Component
-public class PlayerSkillMapperImpl implements PlayerSkillMapper {
+public class PlayerSkillMapperImpl {
 
-    private final SkillMapper skillMapper;
+    private final SkillMapperImpl skillMapper;
 
-    @Override
     public PlayerSkillDTO playerSkillToPlayerSkillDTO(PlayerSkill playerSkill) {
         if (playerSkill == null) {
             return null;

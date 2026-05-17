@@ -8,9 +8,7 @@ import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
-import ru.kovalenko.pokemon_fight.mappers.GameMapper;
-import ru.kovalenko.pokemon_fight.mappers.GamePokemonMapper;
+import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import tools.jackson.databind.ObjectMapper;
@@ -31,10 +29,10 @@ public class GameServiceImpl implements GameService {
     private final PlayerLevelRepository playerLevelRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
     private final SkillRepository skillRepository;
-    private final GameMapper gameMapper;
-    private final GamePokemonMapper gamePokemonMapper;
+    private final GameMapperImpl gameMapper;
+    private final GamePokemonMapperImpl gamePokemonMapper;
     private final GameActionRepository gameActionRepository;
-    private final GameActionMapper gameActionMapper;
+    private final GameActionMapperImpl gameActionMapper;
     private final ApplicationEventPublisher publisher;
     private final ObjectMapper mapper;
 

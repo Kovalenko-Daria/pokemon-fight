@@ -1,7 +1,6 @@
 package ru.kovalenko.pokemon_fight.controllers;
 
 import jakarta.transaction.Transactional;
-import org.checkerframework.checker.units.qual.N;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,7 +10,7 @@ import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
-import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
+import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapperImpl;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
@@ -59,7 +58,7 @@ class PlayerControllerIntegrationTest {
     GamePokemonRepository gamePokemonRepository;
 
     @Autowired
-    PlayerPokemonMapper playerPokemonMapper;
+    PlayerPokemonMapperImpl playerPokemonMapper;
 
     @Test
     void testGetPlayerById() throws NotFoundException {

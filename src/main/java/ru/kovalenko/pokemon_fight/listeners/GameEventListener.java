@@ -11,7 +11,7 @@ import ru.kovalenko.pokemon_fight.controllers.GameWSController;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
+import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameService;
 import ru.kovalenko.pokemon_fight.services.GameServiceImpl;;
@@ -35,7 +35,7 @@ public class GameEventListener {
     /**
      * Mapper.
      */
-    private final GameActionMapper gameActionMapper;
+    private final GameActionMapperImpl gameActionMapper;
 
     /**
      * Object for sending messages in WebSocket connection.

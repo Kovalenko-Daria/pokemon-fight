@@ -11,11 +11,10 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class GameMapperImpl implements GameMapper {
+public class GameMapperImpl {
 
-    private final PlayerMapper playerMapper;
+    private final PlayerMapperImpl playerMapper;
 
-    @Override
     public GameDTO gameToGameDTO(Game game) {
         if (game == null) {
             return null;

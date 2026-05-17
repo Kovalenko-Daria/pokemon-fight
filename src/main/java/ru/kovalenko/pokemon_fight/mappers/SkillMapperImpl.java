@@ -7,9 +7,8 @@ import ru.kovalenko.pokemon_fight.model.SkillDTO;
 import java.util.HashSet;
 
 @Component
-public class SkillMapperImpl implements SkillMapper {
+public class SkillMapperImpl {
 
-    @Override
     public SkillDTO skillToSkillDTO(Skill skill) {
         if (skill == null) {
             return null;

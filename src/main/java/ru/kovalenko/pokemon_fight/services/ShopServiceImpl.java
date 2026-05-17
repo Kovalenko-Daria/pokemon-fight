@@ -7,10 +7,7 @@ import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
-import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
-import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
-import ru.kovalenko.pokemon_fight.mappers.PokemonMapper;
-import ru.kovalenko.pokemon_fight.mappers.SkillMapper;
+import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 
@@ -31,10 +28,10 @@ public class ShopServiceImpl implements ShopService {
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
 
-    private final PokemonMapper pokemonMapper;
-    private final PlayerPokemonMapper playerPokemonMapper;
-    private final SkillMapper skillMapper;
-    private final PlayerSkillMapper playerSkillMapper;
+    private final PokemonMapperImpl pokemonMapper;
+    private final PlayerPokemonMapperImpl playerPokemonMapper;
+    private final SkillMapperImpl skillMapper;
+    private final PlayerSkillMapperImpl playerSkillMapper;
 
     @Override
     public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException {

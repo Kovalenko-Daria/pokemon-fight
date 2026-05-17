@@ -11,7 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapper;
+import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
 import ru.kovalenko.pokemon_fight.model.WSMessageDTO;
@@ -54,7 +54,7 @@ public class GameWSController {
     /**
      * Mapper for converting GameActionDTO.
      */
-    private final GameActionMapper gameActionMapper;
+    private final GameActionMapperImpl gameActionMapper;
 
     /**
      * Mapper for serializing objects to JSON for logging.

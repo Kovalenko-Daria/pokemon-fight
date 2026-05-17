@@ -9,11 +9,10 @@ import ru.kovalenko.pokemon_fight.repositories.PlayerLevelRepository;
 
 @Component
 @RequiredArgsConstructor
-public class PlayerMapperImpl implements PlayerMapper {
+public class PlayerMapperImpl {
 
     private final PlayerLevelRepository playerLevelRepository;
 
-    @Override
     public Player playerDTOToPlayer(PlayerDTO playerDTO) {
         if (playerDTO == null) {
             return null;
@@ -27,7 +26,6 @@ public class PlayerMapperImpl implements PlayerMapper {
                 .build();
     }
 
-    @Override
     public PlayerDTO playerToPlayerDTO(Player player) {
         if (player == null) {
             return null;
@@ -41,7 +39,6 @@ public class PlayerMapperImpl implements PlayerMapper {
                 .build();
     }
 
-    @Override
     public PlayerTopDTO playerToPlayerTopDTO(Player player) {
         return PlayerTopDTO.builder()
                 .playerLevel(player.getPlayerLevel().getNumber())

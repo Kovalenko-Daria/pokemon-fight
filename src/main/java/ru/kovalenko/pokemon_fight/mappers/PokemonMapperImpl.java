@@ -11,11 +11,10 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class PokemonMapperImpl implements PokemonMapper {
+public class PokemonMapperImpl {
 
-    private final SkillMapper skillMapper;
+    private final SkillMapperImpl skillMapper;
 
-    @Override
     public PokemonDTO pokemonToPokemonDTO(Pokemon pokemon) {
         if (pokemon == null) {
             return null;

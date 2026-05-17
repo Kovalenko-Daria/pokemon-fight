@@ -9,10 +9,7 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.entities.Player;
-import ru.kovalenko.pokemon_fight.mappers.GameMapper;
-import ru.kovalenko.pokemon_fight.mappers.PlayerMapper;
-import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
-import ru.kovalenko.pokemon_fight.mappers.PlayerSkillMapper;
+import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 
@@ -26,16 +23,16 @@ import java.util.stream.Collectors;
 public class PlayerServiceImpl implements PlayerService {
 
     private final PlayerRepository playerRepository;
-    private final PlayerMapper playerMapper;
+    private final PlayerMapperImpl playerMapper;
     private final PlayerLevelRepository playerLevelRepository;
 
     private final PlayerPokemonRepository playerPokemonRepository;
     private final GamePokemonRepository gamePokemonRepository;
-    private final PlayerPokemonMapper playerPokemonMapper;
+    private final PlayerPokemonMapperImpl playerPokemonMapper;
 
     private final PlayerSkillRepository playerSkillRepository;
-    private final GameMapper gameMapper;
-    private final PlayerSkillMapper playerSkillMapper;
+    private final GameMapperImpl gameMapper;
+    private final PlayerSkillMapperImpl playerSkillMapper;
 
     private final ShopService shopService;
 

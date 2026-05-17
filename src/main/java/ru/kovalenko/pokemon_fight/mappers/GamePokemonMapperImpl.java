@@ -7,10 +7,9 @@ import ru.kovalenko.pokemon_fight.model.GamePokemonDTO;
 
 @Component
 @RequiredArgsConstructor
-public class GamePokemonMapperImpl implements GamePokemonMapper {
-    private final PlayerPokemonMapper playerPokemonMapper;
+public class GamePokemonMapperImpl {
+    private final PlayerPokemonMapperImpl playerPokemonMapper;
 
-    @Override
     public GamePokemonDTO gamePokemonToGamePokemonDTO(GamePokemon gamePokemon) {
         if (gamePokemon == null) {
             return null;

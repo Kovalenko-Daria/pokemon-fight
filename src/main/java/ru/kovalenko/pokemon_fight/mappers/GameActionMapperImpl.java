@@ -12,15 +12,14 @@ import ru.kovalenko.pokemon_fight.repositories.SkillRepository;
 
 @Component
 @RequiredArgsConstructor
-public class GameActionMapperImpl implements GameActionMapper {
+public class GameActionMapperImpl {
 
     private final GameRepository gameRepository;
     private final GamePokemonRepository gamePokemonRepository;
 
     private final SkillRepository skillRepository;
-    private final SkillMapper skillMapper;
+    private final SkillMapperImpl skillMapper;
 
-    @Override
     public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) throws NotFoundException {
         if (gameActionDTO == null) {
             return null;
@@ -37,7 +36,6 @@ public class GameActionMapperImpl implements GameActionMapper {
                 .build();
     }
 
-    @Override
     public GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO) throws NotFoundException {
         return GameActionWSDTO.builder()
                 .attackGamePokemonId(gameActionDTO.getAttackGamePokemonId())
