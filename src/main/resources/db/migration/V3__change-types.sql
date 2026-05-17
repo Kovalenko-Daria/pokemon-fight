@@ -1,0 +1,23 @@
+ALTER TYPE pokemontype RENAME VALUE 'ELECTRICITY' TO 'ELECTRIC';
+ALTER TYPE pokemontype ADD VALUE 'BUG';
+ALTER TYPE pokemontype ADD VALUE 'DARK';
+ALTER TYPE pokemontype ADD VALUE 'DRAGON';
+ALTER TYPE pokemontype ADD VALUE 'FAIRY';
+ALTER TYPE pokemontype ADD VALUE 'FIGHTING';
+ALTER TYPE pokemontype ADD VALUE 'FLYING';
+ALTER TYPE pokemontype ADD VALUE 'GHOST';
+ALTER TYPE pokemontype ADD VALUE 'GROUND';
+ALTER TYPE pokemontype ADD VALUE 'ICE';
+ALTER TYPE pokemontype ADD VALUE 'NORMAL';
+ALTER TYPE pokemontype ADD VALUE 'POISON';
+ALTER TYPE pokemontype ADD VALUE 'PSYCHIC';
+ALTER TYPE pokemontype ADD VALUE 'ROCK';
+ALTER TYPE pokemontype ADD VALUE 'STEEL';
+
+ALTER TABLE pokemon
+    ADD COLUMN available BOOLEAN DEFAULT true;
+
+CREATE TYPE pokemonname AS (
+    name VARCHAR(50),
+    pokemon_id UUID
+    );
