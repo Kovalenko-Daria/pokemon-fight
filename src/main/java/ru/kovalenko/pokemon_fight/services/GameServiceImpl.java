@@ -11,6 +11,7 @@ import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
+import ru.kovalenko.pokemon_fight.utils.RandomUtil;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -209,8 +210,7 @@ public class GameServiceImpl {
     void addComputerPokemon(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);
-        Random rand = new Random();
-        int randomIndex = rand.nextInt(computerPokemons.size());
+        int randomIndex = RandomUtil.getRandomInt(0, computerPokemons.size());
         PlayerPokemon playerPokemon = playerPokemonRepository.findById(computerPokemons.get(randomIndex).getId()).orElseThrow(NotFoundException::new);
         GamePokemon computerGamePokemon = GamePokemon.builder()
                 .game(gameRepository.findById(gameId).orElseThrow(NotFoundException::new))
