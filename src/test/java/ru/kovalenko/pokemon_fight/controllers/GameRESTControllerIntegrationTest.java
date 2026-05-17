@@ -16,9 +16,9 @@ import ru.kovalenko.pokemon_fight.model.GameType;
 import ru.kovalenko.pokemon_fight.model.PokemonType;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
 import ru.kovalenko.pokemon_fight.repositories.*;
-import ru.kovalenko.pokemon_fight.services.GameService;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
-import ru.kovalenko.pokemon_fight.services.ShopService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
+import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -50,7 +50,7 @@ class GameRESTControllerIntegrationTest {
     void testStartGame() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build());
@@ -58,8 +58,8 @@ class GameRESTControllerIntegrationTest {
         PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build());
         StartGameDTO testStartGameDTO = StartGameDTO.builder()
@@ -70,7 +70,7 @@ class GameRESTControllerIntegrationTest {
         assertTrue(newGame.hasBody());
         assertNotNull(newGame.getHeaders().getLocation());
         assertNotNull(newGame.getBody().getId());
-        assertEquals(GameService.NEW_GAME_STATUS, newGame.getBody().getStatus());
+        assertEquals(GameServiceImpl.NEW_GAME_STATUS, newGame.getBody().getStatus());
         assertEquals(testStartGameDTO.getGameType(), newGame.getBody().getType());
         assertNull(newGame.getBody().getWinnerPlayerDTO());
     }

@@ -9,8 +9,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.GameService;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
+import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
 
 import java.net.URI;
 import java.util.List;
@@ -21,7 +20,7 @@ import java.util.UUID;
  *
  * @author da.d.kovalenko
  * @see RestController
- * @see PlayerService
+ * @see PlayerServiceImpl
  */
 
 @Slf4j
@@ -65,7 +64,7 @@ public class PlayerController {
     /**
      * Service with player business logic.
      */
-    private final PlayerService playerService;
+    private final PlayerServiceImpl playerService;
 
     /**
      * Handles request to enter account.

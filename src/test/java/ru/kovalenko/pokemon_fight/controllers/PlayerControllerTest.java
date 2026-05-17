@@ -9,10 +9,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
-import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
+import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +21,6 @@ import static org.hamcrest.core.Is.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
-import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -34,7 +32,7 @@ class PlayerControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    PlayerService playerService;
+    PlayerServiceImpl playerService;
 
     ObjectMapper objectMapper;
 

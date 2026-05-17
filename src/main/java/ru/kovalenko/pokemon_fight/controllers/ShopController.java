@@ -6,13 +6,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
-import ru.kovalenko.pokemon_fight.services.ShopService;
+import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,7 +20,7 @@ import java.util.UUID;
  *
  * @author da.d.kovalenko
  * @see RestController
- * @see ShopService
+ * @see ShopServiceImpl
  */
 
 @Slf4j
@@ -45,7 +43,7 @@ public class ShopController {
     /**
      * Service with shop business logic.
      */
-    private final ShopService shopService;
+    private final ShopServiceImpl shopService;
 
     /**
      * Handles request to buy skill.

@@ -18,9 +18,39 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Service with business logic of the player.
+ *
+ * @author da.d.kovalenko
+ */
 @RequiredArgsConstructor
 @Service
-public class PlayerServiceImpl implements PlayerService {
+public class PlayerServiceImpl {
+
+    /**
+     * Const for player start coin amount after registration.
+     */
+    public static final Integer START_COIN_AMT = 1000;
+    /**
+     * Const for player start score after registration.
+     */
+    public static final Integer START_SCORE = 0;
+    /**
+     * Const for player start level after registration.
+     */
+    public static final Integer START_PLAYER_LEVEL = 1;
+    /**
+     * Const for limit in returning player top.
+     */
+    public static final Integer DEFAULT_LIMIT = 10;
+    /**
+     * Const for offset in returning player top.
+     */
+    public static final Integer DEFAULT_OFFSET = 0;
+    /**
+     * Const for statuses in which game is active.
+     */
+    public static final List<GameStatus> CURRENT_GAME_STATUS = List.of(GameStatus.NEW, GameStatus.IN_PROGRESS);
 
     private final PlayerRepository playerRepository;
     private final PlayerMapperImpl playerMapper;
@@ -34,19 +64,28 @@ public class PlayerServiceImpl implements PlayerService {
     private final GameMapperImpl gameMapper;
     private final PlayerSkillMapperImpl playerSkillMapper;
 
-    private final ShopService shopService;
+    private final ShopServiceImpl shopService;
 
-    @Override
+    /**
+     * Handles entering account by nickname.
+     * @param playerDTO data including nickname of player
+     */
     public Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO) {
         return Optional.ofNullable(playerMapper.playerToPlayerDTO(playerRepository.findByNickname(playerDTO.getNickname())));
     }
 
-    @Override
+    /**
+     * Handles returning info about player.
+     * @param playerId identifier of the player
+     */
     public Optional<PlayerDTO> getPlayerById(UUID playerId) {
         return Optional.ofNullable(playerMapper.playerToPlayerDTO(playerRepository.findById(playerId).orElse(null)));
     }
 
-    @Override
+    /**
+     * Handles registering account by nickname.
+     * @param playerDTO data including nickname of player
+     */
     public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException {
         if (playerRepository.findByNickname(playerDTO.getNickname()) != null) {
             throw new InvalidDataException();
@@ -60,7 +99,10 @@ public class PlayerServiceImpl implements PlayerService {
         return playerMapper.playerToPlayerDTO(savedPlayer);
     }
 
-    @Override
+    /**
+     * Handles returning list of player pokemons.
+     * @param playerId identifier of the player
+     */
     public List<PlayerPokemonDTO> getPlayerPokemons(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
@@ -71,7 +113,10 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
-    @Override
+    /**
+     * Handles returning list of player skills.
+     * @param playerId identifier of the player
+     */
     public List<PlayerSkillDTO> getPlayerSkills(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
@@ -82,7 +127,11 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
-    @Override
+    /**
+     * Handles returning list of top players.
+     * @param limit amount of players in the list
+     * @param offset amount of the players which are skipped
+     */
     public List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset) {;
         return playerRepository.findAll(buildPageRequest(limit, offset)).getContent()
                 .stream()
@@ -90,7 +139,10 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
-    @Override
+    /**
+     * Handles changing name of player pokemon.
+     * @param playerPokemonDTO data including new name of player pokemon
+     */
     public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
         PlayerPokemon playerPokemon = playerPokemonRepository.findById(playerPokemonDTO.getId()).orElseThrow(NotFoundException::new);
         playerPokemon.setName(playerPokemonDTO.getName());
@@ -101,7 +153,10 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
-    @Override
+    /**
+     * Handles returning list of player active games.
+     * @param playerId identifier of the player
+     */
     public List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException {
         Player player = playerRepository.findById(playerId).orElseThrow(NotFoundException::new);
         return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
@@ -110,6 +165,11 @@ public class PlayerServiceImpl implements PlayerService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Helps to build request for pageable object.
+     * @param limit amount of players in the list
+     * @param offset amount of the players which are skipped
+     */
     public PageRequest buildPageRequest(Integer limit, Integer offset) {
         int queryLimit = DEFAULT_LIMIT;
         int queryOffset = DEFAULT_OFFSET;

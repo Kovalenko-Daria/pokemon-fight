@@ -16,10 +16,30 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
-
+/**
+ * Service with business logic of the game.
+ *
+ * @author da.d.kovalenko
+ */
 @Service
 @RequiredArgsConstructor
-public class GameServiceImpl implements GameService {
+public class GameServiceImpl {
+    /**
+     * Const for pokemon start hp in new game.
+     */
+    public static final Integer GAME_POKEMON_HP = 1000;
+    /**
+     * Const for score upgrade after victory.
+     */
+    public static final Integer SCORE_WIN = 100;
+    /**
+     * Const for coin upgrade after victory.
+     */
+    public static final Integer COIN_WIN = 1000;
+    /**
+     * Const for game start status.
+     */
+    public static final GameStatus NEW_GAME_STATUS=GameStatus.NEW;
 
     private final GameRepository gameRepository;
     private final GamePokemonRepository gamePokemonRepository;
@@ -36,8 +56,12 @@ public class GameServiceImpl implements GameService {
     private final ApplicationEventPublisher publisher;
     private final ObjectMapper mapper;
 
+
+    /**
+     * Handles starting of the game.
+     * @param startGameDTO data necessary to start new game
+     */
     @Transactional
-    @Override
     public GameDTO startGame(StartGameDTO startGameDTO) throws NotFoundException {
         Game newGame = Game.builder()
                 .type(startGameDTO.getGameType())
@@ -57,7 +81,10 @@ public class GameServiceImpl implements GameService {
         return gameMapper.gameToGameDTO(newGame);
     }
 
-    @Override
+    /**
+     * Handles returning info about the game.
+     * @param gameId identifier of the game
+     */
     public GameDataWSDTO getGameData(UUID gameId) throws NotFoundException {
         Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameIdWithSkills(gameId);
@@ -70,8 +97,11 @@ public class GameServiceImpl implements GameService {
                 .build();
     }
 
+    /**
+     * Handles creating move of computer in the game.
+     * @param gameId identifier of the game
+     */
     @Transactional
-    @Override
     public GameActionDTO createMoveComputer(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         GamePokemon computerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerId(gameId, computerId);
@@ -84,7 +114,10 @@ public class GameServiceImpl implements GameService {
                 .build();
     }
 
-    @Override
+    /**
+     * Handles registring move of player in the game.
+     * @param playerGameActionDTO data describing move
+     */
     public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
@@ -92,13 +125,20 @@ public class GameServiceImpl implements GameService {
         return gameDataWSDTO;
     }
 
-    @Override
+    /**
+     * Handles registring move of computer in the game.
+     * @param playerGameActionDTO data describing move
+     */
     public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
         return gameDataWSDTO;
     }
 
+    /**
+     * Handles using of the skill in the game move.
+     * @param playerGameActionDTO data describing move
+     */
     @Transactional
     void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
         System.out.println(mapper.writeValueAsString(playerGameActionDTO));
@@ -130,6 +170,10 @@ public class GameServiceImpl implements GameService {
         updateGame(playerGameActionDTO.getGameId());
     }
 
+    /**
+     * Handles updating status of the game.
+     * @param gameId identifier of the game
+     */
     void updateGame(UUID gameId) throws NotFoundException {
         Game game = gameRepository.findById(gameId).orElseThrow(NotFoundException::new);
         List<GamePokemon> gamePokemons = gamePokemonRepository.findAllByGameId(gameId);
@@ -158,6 +202,10 @@ public class GameServiceImpl implements GameService {
         gameRepository.save(game);
     }
 
+    /**
+     * Handles addition of the computer pokemon.
+     * @param gameId identifier of the game
+     */
     void addComputerPokemon(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname("computer").getId();
         List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);

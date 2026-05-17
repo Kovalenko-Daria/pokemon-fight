@@ -14,7 +14,7 @@ import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.GameStatus;
 import ru.kovalenko.pokemon_fight.model.GameType;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
-import ru.kovalenko.pokemon_fight.services.GameService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
 
 import java.util.UUID;
 
@@ -33,7 +33,7 @@ class GameRESTControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    GameService gameService;
+    GameServiceImpl gameService;
 
     ObjectMapper objectMapper;
 

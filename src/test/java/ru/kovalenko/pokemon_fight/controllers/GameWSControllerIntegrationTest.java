@@ -20,9 +20,9 @@ import ru.kovalenko.pokemon_fight.repositories.PlayerPokemonRepository;
 import ru.kovalenko.pokemon_fight.repositories.PlayerRepository;
 import ru.kovalenko.pokemon_fight.repositories.PokemonLevelRepository;
 import ru.kovalenko.pokemon_fight.repositories.PokemonRepository;
-import ru.kovalenko.pokemon_fight.services.GameService;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
-import ru.kovalenko.pokemon_fight.services.ShopService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
+import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
 
 import java.util.UUID;
 
@@ -56,7 +56,7 @@ class GameWSControllerIntegrationTest {
     private PlayerPokemonRepository playerPokemonRepository;
 
     @Autowired
-    private GameService gameService;
+    private GameServiceImpl gameService;
 
     @Test
     @Rollback
@@ -65,7 +65,7 @@ class GameWSControllerIntegrationTest {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build());
@@ -73,8 +73,8 @@ class GameWSControllerIntegrationTest {
         PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build());
 
@@ -103,7 +103,7 @@ class GameWSControllerIntegrationTest {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build());
@@ -111,8 +111,8 @@ class GameWSControllerIntegrationTest {
         PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build());
 
@@ -147,7 +147,7 @@ class GameWSControllerIntegrationTest {
         
         // Verify at least one pokemon took damage or was healed
         boolean hpChanged = updatedGameData.getGamePokemons().stream()
-                .anyMatch(pokemonDTO -> pokemonDTO.getHp() != GameService.GAME_POKEMON_HP);
+                .anyMatch(pokemonDTO -> pokemonDTO.getHp() != GameServiceImpl.GAME_POKEMON_HP);
         assertTrue(hpChanged, "At least one pokemon's HP should have changed after the move");
     }
 }

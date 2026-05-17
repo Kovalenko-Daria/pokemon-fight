@@ -17,7 +17,20 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class ShopServiceImpl implements ShopService {
+public class ShopServiceImpl {
+
+    /**
+     * Const for player pokemon name after buying it.
+     */
+    public static final String NEW_POKEMON_NAME = "New Pokemon";
+    /**
+     * Const for player pokemon start level after buying it.
+     */
+    public static final Integer START_POKEMON_LEVEL = 1;
+    /**
+     * Const for first player pokemon type.
+     */
+    public static final PokemonType NEW_POKEMON_TYPE = PokemonType.GRASS;
 
     private final PlayerRepository playerRepository;
     private final PokemonRepository pokemonRepository;
@@ -33,13 +46,18 @@ public class ShopServiceImpl implements ShopService {
     private final SkillMapperImpl skillMapper;
     private final PlayerSkillMapperImpl playerSkillMapper;
 
-    @Override
+    /**
+     * Handles initing first pokemon after registration.
+     * @param playerId identifier of the player
+     */
     public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException {
         Pokemon initPokemon = pokemonRepository.findByPokemonType(NEW_POKEMON_TYPE);
         return addPokemon(playerId, initPokemon.getId(), null);
     }
 
-    @Override
+    /**
+     * Handles returning list of all available pokemons to buy.
+     */
     public List<PokemonDTO> getAllPokemons() {
         return pokemonRepository.findAll()
                 .stream()
@@ -47,7 +65,9 @@ public class ShopServiceImpl implements ShopService {
                 .toList();
     }
 
-    @Override
+    /**
+     * Handles returning list of all available skills to buy.
+     */
     public List<SkillDTO> getAllSkills() {
         return skillRepository.findAll()
                 .stream()
@@ -55,8 +75,11 @@ public class ShopServiceImpl implements ShopService {
                 .toList();
     }
 
+    /**
+     * Handles buying skill.
+     * @param playerSkillBuyDTO necessary data for buying skill
+     */
     @Transactional
-    @Override
     public PlayerSkillDTO buySkill(PlayerSkillBuyDTO playerSkillBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         Optional<Player> player = playerRepository.findById(playerSkillBuyDTO.getPlayerId());
         if (player.isEmpty()) {
@@ -86,8 +109,11 @@ public class ShopServiceImpl implements ShopService {
         return playerSkillMapper.playerSkillToPlayerSkillDTO(playerSkillRepository.save(playerSkill));
     }
 
+    /**
+     * Handles returning skill.
+     * @param playerSkillId identifier of returning skill
+     */
     @Transactional
-    @Override
     public void returnSkill(UUID playerSkillId) throws WrongStatusException, NotFoundException {
         PlayerSkill playerSkill = playerSkillRepository.findById(playerSkillId).orElseThrow(NotFoundException::new);
         if (playerSkill.getStatus() == SkillStatus.RETURNED || playerSkill.getStatus() == SkillStatus.USED) {
@@ -108,8 +134,11 @@ public class ShopServiceImpl implements ShopService {
         playerRepository.save(playerSkill.getPlayer());
     }
 
+    /**
+     * Handles buying pokemon.
+     * @param playerPokemonBuyDTO necessary data for buying skill
+     */
     @Transactional
-    @Override
     public PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException {
         Optional<Player> player = playerRepository.findById(playerPokemonBuyDTO.getPlayerId());
         if (player.isEmpty()) {
@@ -131,6 +160,12 @@ public class ShopServiceImpl implements ShopService {
         return addPokemon(playerPokemonBuyDTO.getPlayerId(), playerPokemonBuyDTO.getPokemonId(), transaction.getId());
     }
 
+    /**
+     * Adds new pokemon to player.
+     * @param playerId identifier of the player
+     * @param pokemonId identifier of the pokemon
+     * @param transactionId identifier of the transaction
+     */
     @Transactional
     PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException {
         PlayerPokemon playerPokemon = PlayerPokemon.builder()

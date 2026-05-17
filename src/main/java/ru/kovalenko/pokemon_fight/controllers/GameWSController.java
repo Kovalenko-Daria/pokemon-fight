@@ -16,7 +16,7 @@ import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
 import ru.kovalenko.pokemon_fight.model.WSMessageDTO;
 import ru.kovalenko.pokemon_fight.model.WSMessageType;
-import ru.kovalenko.pokemon_fight.services.GameService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
@@ -25,7 +25,7 @@ import java.util.UUID;
  * WebSocket controller for processing player actions.
  * @author da.d.kovalenko
  * @see Controller
- * @see GameService
+ * @see GameServiceImpl
  */
 
 @Slf4j
@@ -49,7 +49,7 @@ public class GameWSController {
     /**
      * Service with game business logic.
      */
-    private final GameService gameService;
+    private final GameServiceImpl gameService;
 
     /**
      * Mapper for converting GameActionDTO.

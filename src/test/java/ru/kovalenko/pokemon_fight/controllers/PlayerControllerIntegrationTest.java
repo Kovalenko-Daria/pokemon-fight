@@ -13,8 +13,8 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapperImpl;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
-import ru.kovalenko.pokemon_fight.services.PlayerService;
-import ru.kovalenko.pokemon_fight.services.ShopService;
+import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
+import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
 
 import java.util.List;
 
@@ -88,9 +88,9 @@ class PlayerControllerIntegrationTest {
         assertNotNull(createdPlayer.getHeaders().getLocation());
         assertNotNull(playerController.getPlayerById(createdPlayer.getBody().getId()));
         assertEquals(name, createdPlayer.getBody().getNickname());
-        assertEquals(PlayerService.START_SCORE, createdPlayer.getBody().getScore());
-        assertEquals(PlayerService.START_COIN_AMT, createdPlayer.getBody().getCoinAmt());
-        assertEquals(PlayerService.START_PLAYER_LEVEL, createdPlayer.getBody().getPlayerLevel());
+        assertEquals(PlayerServiceImpl.START_SCORE, createdPlayer.getBody().getScore());
+        assertEquals(PlayerServiceImpl.START_COIN_AMT, createdPlayer.getBody().getCoinAmt());
+        assertEquals(PlayerServiceImpl.START_PLAYER_LEVEL, createdPlayer.getBody().getPlayerLevel());
     }
 
     @Rollback
@@ -99,7 +99,7 @@ class PlayerControllerIntegrationTest {
     void testGetPlayerPokemons() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUser")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                        .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                         .score(0)
                         .coinAmt(1000)
                 .build());
@@ -107,8 +107,8 @@ class PlayerControllerIntegrationTest {
         playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                        .name(ShopService.NEW_POKEMON_NAME)
-                        .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                        .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                        .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                         .winAmt(0)
                 .build());
         List<PlayerPokemonDTO> playerPokemonList = playerController.getPlayerPokemonList(player.getId());
@@ -123,7 +123,7 @@ class PlayerControllerIntegrationTest {
     void testChangePlayerPokemonName() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build());
@@ -131,8 +131,8 @@ class PlayerControllerIntegrationTest {
         PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build());
         PlayerPokemonDTO playerPokemonDTO = playerPokemonMapper.playerPokemonToPlayerPokemonDTO(
@@ -150,7 +150,7 @@ class PlayerControllerIntegrationTest {
     void testGetPlayerSkills() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                         .nickname("testUserWithSkills")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                        .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                         .score(0)
                         .coinAmt(1000)
                 .build());
@@ -183,7 +183,7 @@ class PlayerControllerIntegrationTest {
     void testGetPlayerTopList() {
         playerRepository.save(Player.builder()
                         .nickname("topPlayer1")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                        .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                         .score(100)
                         .coinAmt(500)
                 .build());
@@ -208,7 +208,7 @@ class PlayerControllerIntegrationTest {
     void testGetPlayerGames() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build());
@@ -216,8 +216,8 @@ class PlayerControllerIntegrationTest {
         PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .name(ShopServiceImpl.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopServiceImpl.START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build());
         Game game = gameRepository.save(Game.builder()

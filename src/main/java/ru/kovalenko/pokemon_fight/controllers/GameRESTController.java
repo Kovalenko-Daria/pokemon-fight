@@ -8,13 +8,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
-import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import ru.kovalenko.pokemon_fight.configs.WebSocketConfig;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
-import ru.kovalenko.pokemon_fight.services.GameService;
+import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
 
 import java.net.URI;
 
@@ -23,7 +21,7 @@ import java.net.URI;
  *
  * @author da.d.kovalenko
  * @see RestController
- * @see GameService
+ * @see GameServiceImpl
  */
 
 @Slf4j
@@ -39,7 +37,7 @@ public class GameRESTController {
     /**
      * Service with game business logic.
      */
-    private final GameService gameService;
+    private final GameServiceImpl gameService;
 
     /**
      * Handles request to start game.
