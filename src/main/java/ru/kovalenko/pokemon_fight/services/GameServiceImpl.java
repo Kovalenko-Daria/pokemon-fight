@@ -41,6 +41,10 @@ public class GameServiceImpl {
      * Const for game start status.
      */
     public static final GameStatus NEW_GAME_STATUS=GameStatus.NEW;
+    /**
+     * Const for computer (bot) player nickname.
+     */
+    public static final String COMPUTER_NICKNAME = "computer";
 
     private final GameRepository gameRepository;
     private final GamePokemonRepository gamePokemonRepository;
@@ -77,7 +81,7 @@ public class GameServiceImpl {
                 .build();
         gamePokemonRepository.save(newGamePokemon);
         if (startGameDTO.getGameType() == GameType.COMPUTER) {
-            addComputerPokemon(newGame.getId());
+            addComputerPokemon(newGame);
         }
         return gameMapper.gameToGameDTO(newGame);
     }
@@ -104,7 +108,7 @@ public class GameServiceImpl {
      */
     @Transactional
     public GameActionDTO createMoveComputer(UUID gameId) throws NotFoundException {
-        UUID computerId = playerRepository.findByNickname("computer").getId();
+        UUID computerId = playerRepository.findByNickname(COMPUTER_NICKNAME).getId();
         GamePokemon computerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerId(gameId, computerId);
         GamePokemon playerGamePokemon = gamePokemonRepository.findByGameIdAndPlayerPokemonPlayerIdNot(gameId, computerId);
         return GameActionDTO.builder()
@@ -188,7 +192,7 @@ public class GameServiceImpl {
             PlayerPokemon playerPokemon = gamePokemons.stream().filter(gamePokemon -> gamePokemon.getHp() > 0).findFirst().orElseThrow(NotFoundException::new)
                     .getPlayerPokemon();
             game.setWinnerPlayer(winnerPlayer);
-            if (!winnerPlayer.getNickname().equals("computer")) {
+            if (!winnerPlayer.getNickname().equals(COMPUTER_NICKNAME)) {
                 winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + COIN_WIN);
                 winnerPlayer.setScore(winnerPlayer.getScore() +  SCORE_WIN);
                 PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreLessThanEqualOrderByNumberDesc(winnerPlayer.getScore());
@@ -205,15 +209,15 @@ public class GameServiceImpl {
 
     /**
      * Handles addition of the computer pokemon.
-     * @param gameId identifier of the game
+     * @param game game entity
      */
-    void addComputerPokemon(UUID gameId) throws NotFoundException {
-        UUID computerId = playerRepository.findByNickname("computer").getId();
+    void addComputerPokemon(Game game) throws NotFoundException {
+        UUID computerId = playerRepository.findByNickname(COMPUTER_NICKNAME).getId();
         List<PlayerPokemon> computerPokemons = playerPokemonRepository.findAllByPlayerId(computerId);
         int randomIndex = RandomUtil.getRandomInt(0, computerPokemons.size());
         PlayerPokemon playerPokemon = playerPokemonRepository.findById(computerPokemons.get(randomIndex).getId()).orElseThrow(NotFoundException::new);
         GamePokemon computerGamePokemon = GamePokemon.builder()
-                .game(gameRepository.findById(gameId).orElseThrow(NotFoundException::new))
+                .game(game)
                 .playerPokemon(playerPokemon)
                 .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                 .build();
