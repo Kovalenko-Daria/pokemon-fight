@@ -10,6 +10,10 @@ import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
+import ru.kovalenko.pokemon_fight.utils.PlayerRepositoryUtil;
+import ru.kovalenko.pokemon_fight.utils.PlayerSkillRepositoryUtil;
+import ru.kovalenko.pokemon_fight.utils.PokemonRepositoryUtil;
+import ru.kovalenko.pokemon_fight.utils.TransactionRepositoryUtil;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,13 +37,17 @@ public class ShopService {
     public static final PokemonType NEW_POKEMON_TYPE = PokemonType.GRASS;
 
     private final PlayerRepository playerRepository;
+    private final PlayerRepositoryUtil playerRepositoryUtil;
     private final PokemonRepository pokemonRepository;
+    private final PokemonRepositoryUtil pokemonRepositoryUtil;
     private final PlayerPokemonRepository playerPokemonRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
     private final TransactionRepository transactionRepository;
+    private final TransactionRepositoryUtil transactionRepositoryUtil;
 
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
+    private final PlayerSkillRepositoryUtil playerSkillRepositoryUtil;
 
     private final PokemonMapper pokemonMapper;
     private final PlayerPokemonMapper playerPokemonMapper;
@@ -115,7 +123,7 @@ public class ShopService {
      */
     @Transactional
     public void returnSkill(UUID playerSkillId) throws WrongStatusException, NotFoundException {
-        PlayerSkill playerSkill = playerSkillRepository.findById(playerSkillId).orElseThrow(NotFoundException::new);
+        PlayerSkill playerSkill = playerSkillRepositoryUtil.getPlayerSkillByPlayerSkillId(playerSkillId);
         if (playerSkill.getStatus() == SkillStatus.RETURNED || playerSkill.getStatus() == SkillStatus.USED) {
             throw new WrongStatusException();
         }
@@ -170,13 +178,13 @@ public class ShopService {
     PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException {
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(NEW_POKEMON_NAME)
-                .player(playerRepository.findById(playerId).orElseThrow(NotFoundException::new))
-                .pokemon(pokemonRepository.findById(pokemonId).orElseThrow(NotFoundException::new))
+                .player(playerRepositoryUtil.getPlayerByPlayerId(playerId))
+                .pokemon(pokemonRepositoryUtil.getPokemonByPokemonId(pokemonId))
                 .pokemonLevel(pokemonLevelRepository.findByNumber(START_POKEMON_LEVEL))
                 .winAmt(0)
                 .build();
         if (transactionId != null) {
-            playerPokemon.setTransaction(transactionRepository.findById(transactionId).orElseThrow(NotFoundException::new));
+            playerPokemon.setTransaction(transactionRepositoryUtil.getTransactionByTransactionId(transactionId));
         }
         return playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemonRepository.save(playerPokemon));
     }
