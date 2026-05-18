@@ -11,11 +11,11 @@ import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
+import ru.kovalenko.pokemon_fight.utils.GameActionUtil;
 import ru.kovalenko.pokemon_fight.utils.RandomUtil;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
-import java.util.Random;
 import java.util.UUID;
 /**
  * Service with business logic of the game.
@@ -24,7 +24,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
-public class GameServiceImpl {
+public class GameService {
     /**
      * Const for pokemon start hp in new game.
      */
@@ -54,10 +54,10 @@ public class GameServiceImpl {
     private final PlayerLevelRepository playerLevelRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
     private final SkillRepository skillRepository;
-    private final GameMapperImpl gameMapper;
-    private final GamePokemonMapperImpl gamePokemonMapper;
+    private final GameMapper gameMapper;
+    private final GamePokemonMapper gamePokemonMapper;
     private final GameActionRepository gameActionRepository;
-    private final GameActionMapperImpl gameActionMapper;
+    private final GameActionUtil gameActionMapper;
     private final ApplicationEventPublisher publisher;
     private final ObjectMapper mapper;
 

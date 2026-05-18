@@ -10,14 +10,14 @@ import ru.kovalenko.pokemon_fight.controllers.GameWSController;
 import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
+import ru.kovalenko.pokemon_fight.utils.GameActionUtil;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.GameService;
 
 /**
  * Listener to handle event for triggering computer move in game
  * @author da.d.kovalenko
- * @see GameServiceImpl
+ * @see GameService
  * @see GameEventListener
  */
 
@@ -29,11 +29,11 @@ public class GameEventListener {
     /**
      * Service with game business logic.
      */
-    private final GameServiceImpl gameService;
+    private final GameService gameService;
     /**
      * Mapper.
      */
-    private final GameActionMapperImpl gameActionMapper;
+    private final GameActionUtil gameActionMapper;
 
     /**
      * Object for sending messages in WebSocket connection.

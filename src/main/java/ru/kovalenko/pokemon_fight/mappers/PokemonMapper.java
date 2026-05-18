@@ -4,16 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.model.PokemonDTO;
-import ru.kovalenko.pokemon_fight.model.PokemonType;
 
-import java.util.HashSet;
 import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class PokemonMapperImpl {
+public class PokemonMapper {
 
-    private final SkillMapperImpl skillMapper;
+    private final SkillMapper skillMapper;
 
     public PokemonDTO pokemonToPokemonDTO(Pokemon pokemon) {
         if (pokemon == null) {

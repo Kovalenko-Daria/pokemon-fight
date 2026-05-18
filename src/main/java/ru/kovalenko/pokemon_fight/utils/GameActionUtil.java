@@ -1,9 +1,10 @@
-package ru.kovalenko.pokemon_fight.mappers;
+package ru.kovalenko.pokemon_fight.utils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.GameAction;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.mappers.SkillMapper;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameActionWSDTO;
 import ru.kovalenko.pokemon_fight.repositories.GamePokemonRepository;
@@ -12,13 +13,13 @@ import ru.kovalenko.pokemon_fight.repositories.SkillRepository;
 
 @Component
 @RequiredArgsConstructor
-public class GameActionMapperImpl {
+public class GameActionUtil {
 
     private final GameRepository gameRepository;
     private final GamePokemonRepository gamePokemonRepository;
 
     private final SkillRepository skillRepository;
-    private final SkillMapperImpl skillMapper;
+    private final SkillMapper skillMapper;
 
     public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) throws NotFoundException {
         if (gameActionDTO == null) {

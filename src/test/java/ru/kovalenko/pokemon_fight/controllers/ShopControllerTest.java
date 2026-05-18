@@ -12,7 +12,7 @@ import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
+import ru.kovalenko.pokemon_fight.services.ShopService;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +29,7 @@ class ShopControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    ShopServiceImpl shopService;
+    ShopService shopService;
 
     ObjectMapper objectMapper;
 

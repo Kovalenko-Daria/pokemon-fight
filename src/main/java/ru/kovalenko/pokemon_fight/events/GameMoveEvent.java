@@ -4,12 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import ru.kovalenko.pokemon_fight.listeners.GameEventListener;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
-import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.GameService;
 
 /**
  * Event to trigger computer move in game
  * @author da.d.kovalenko
- * @see GameServiceImpl
+ * @see GameService
  * @see GameEventListener
  */
 

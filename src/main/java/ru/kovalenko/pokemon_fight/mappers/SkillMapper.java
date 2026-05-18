@@ -4,10 +4,8 @@ import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.Skill;
 import ru.kovalenko.pokemon_fight.model.SkillDTO;
 
-import java.util.HashSet;
-
 @Component
-public class SkillMapperImpl {
+public class SkillMapper {
 
     public SkillDTO skillToSkillDTO(Skill skill) {
         if (skill == null) {

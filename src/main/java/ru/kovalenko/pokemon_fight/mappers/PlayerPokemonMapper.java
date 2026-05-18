@@ -6,13 +6,11 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.model.PlayerPokemonDTO;
 import ru.kovalenko.pokemon_fight.model.PokemonDTO;
 
-import java.util.stream.Collectors;
-
 @Component
 @RequiredArgsConstructor
-public class PlayerPokemonMapperImpl {
+public class PlayerPokemonMapper {
 
-    private final PokemonMapperImpl pokemonMapper;
+    private final PokemonMapper pokemonMapper;
 
     public PlayerPokemonDTO playerPokemonToPlayerPokemonDTO(PlayerPokemon playerPokemon) {
         if (playerPokemon == null) {

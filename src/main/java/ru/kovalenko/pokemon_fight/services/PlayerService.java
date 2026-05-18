@@ -1,7 +1,6 @@
 package ru.kovalenko.pokemon_fight.services;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -25,7 +24,7 @@ import java.util.stream.Collectors;
  */
 @RequiredArgsConstructor
 @Service
-public class PlayerServiceImpl {
+public class PlayerService {
 
     /**
      * Const for player start coin amount after registration.
@@ -53,18 +52,18 @@ public class PlayerServiceImpl {
     public static final List<GameStatus> CURRENT_GAME_STATUS = List.of(GameStatus.NEW, GameStatus.IN_PROGRESS);
 
     private final PlayerRepository playerRepository;
-    private final PlayerMapperImpl playerMapper;
+    private final PlayerMapper playerMapper;
     private final PlayerLevelRepository playerLevelRepository;
 
     private final PlayerPokemonRepository playerPokemonRepository;
     private final GamePokemonRepository gamePokemonRepository;
-    private final PlayerPokemonMapperImpl playerPokemonMapper;
+    private final PlayerPokemonMapper playerPokemonMapper;
 
     private final PlayerSkillRepository playerSkillRepository;
-    private final GameMapperImpl gameMapper;
-    private final PlayerSkillMapperImpl playerSkillMapper;
+    private final GameMapper gameMapper;
+    private final PlayerSkillMapper playerSkillMapper;
 
-    private final ShopServiceImpl shopService;
+    private final ShopService shopService;
 
     /**
      * Handles entering account by nickname.
@@ -90,10 +89,12 @@ public class PlayerServiceImpl {
         if (playerRepository.findByNickname(playerDTO.getNickname()) != null) {
             throw new InvalidDataException();
         }
-        Player player = playerMapper.playerDTOToPlayer(playerDTO);
-        player.setCoinAmt(START_COIN_AMT);
-        player.setScore(START_SCORE);
-        player.setPlayerLevel(playerLevelRepository.findByNumber(START_PLAYER_LEVEL));
+        Player player = Player.builder()
+                        .nickname(playerDTO.getNickname())
+                        .coinAmt(START_COIN_AMT)
+                        .score(START_SCORE)
+                        .playerLevel(playerLevelRepository.findByNumber(START_PLAYER_LEVEL))
+                       .build();
         Player savedPlayer = playerRepository.save(player);
         shopService.initPokemon(savedPlayer.getId());
         return playerMapper.playerToPlayerDTO(savedPlayer);

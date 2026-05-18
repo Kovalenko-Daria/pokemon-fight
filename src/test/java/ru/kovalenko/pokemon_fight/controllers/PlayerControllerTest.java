@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
+import ru.kovalenko.pokemon_fight.services.PlayerService;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +32,7 @@ class PlayerControllerTest {
     MockMvc mockMvc;
 
     @MockitoBean
-    PlayerServiceImpl playerService;
+    PlayerService playerService;
 
     ObjectMapper objectMapper;
 

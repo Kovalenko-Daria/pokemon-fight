@@ -12,8 +12,8 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
-import ru.kovalenko.pokemon_fight.services.PlayerServiceImpl;
-import ru.kovalenko.pokemon_fight.services.ShopServiceImpl;
+import ru.kovalenko.pokemon_fight.services.PlayerService;
+import ru.kovalenko.pokemon_fight.services.ShopService;
 
 import java.util.List;
 import java.util.Optional;
@@ -63,8 +63,8 @@ class ShopControllerIntegrationTest {
         PlayerPokemonDTO playerPokemon = shopController.buyPokemon(playerPokemonBuyDTO).getBody();
         assertNotNull(playerPokemon);
         assertEquals(pokemon.getPokemonType(), playerPokemon.getPokemonType());
-        assertEquals(ShopServiceImpl.NEW_POKEMON_NAME, playerPokemon.getName());
-        assertEquals(ShopServiceImpl.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
+        assertEquals(ShopService.NEW_POKEMON_NAME, playerPokemon.getName());
+        assertEquals(ShopService.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
         assertEquals(PokemonType.FIRE, playerPokemon.getPokemonType());
         assertNotNull(playerPokemon.getTransactionId());
         Optional<Transaction> transaction = transactionRepository.findById(playerPokemon.getTransactionId());
@@ -142,7 +142,7 @@ class ShopControllerIntegrationTest {
     Player getPlayer() {
         return Player.builder()
                 .nickname("testUser")
-                .playerLevel(playerLevelRepository.findByNumber(PlayerServiceImpl.START_PLAYER_LEVEL))
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
                 .score(0)
                 .coinAmt(1000)
                 .build();

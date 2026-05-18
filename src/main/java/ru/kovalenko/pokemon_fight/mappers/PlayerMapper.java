@@ -5,26 +5,10 @@ import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.model.PlayerDTO;
 import ru.kovalenko.pokemon_fight.model.PlayerTopDTO;
-import ru.kovalenko.pokemon_fight.repositories.PlayerLevelRepository;
 
 @Component
 @RequiredArgsConstructor
-public class PlayerMapperImpl {
-
-    private final PlayerLevelRepository playerLevelRepository;
-
-    public Player playerDTOToPlayer(PlayerDTO playerDTO) {
-        if (playerDTO == null) {
-            return null;
-        }
-        return Player.builder()
-                .id(playerDTO.getId())
-                .nickname(playerDTO.getNickname())
-                .score(playerDTO.getScore())
-                .coinAmt(playerDTO.getCoinAmt())
-                .playerLevel(playerLevelRepository.findByNumber(playerDTO.getPlayerLevel()))
-                .build();
-    }
+public class PlayerMapper {
 
     public PlayerDTO playerToPlayerDTO(Player player) {
         if (player == null) {

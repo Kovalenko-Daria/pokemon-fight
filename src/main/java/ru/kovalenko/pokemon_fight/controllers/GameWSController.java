@@ -11,9 +11,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
-import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
+import ru.kovalenko.pokemon_fight.utils.GameActionUtil;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.GameService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
@@ -22,7 +22,7 @@ import java.util.UUID;
  * WebSocket controller for processing player actions.
  * @author da.d.kovalenko
  * @see Controller
- * @see GameServiceImpl
+ * @see GameService
  */
 
 @Slf4j
@@ -46,12 +46,12 @@ public class GameWSController {
     /**
      * Service with game business logic.
      */
-    private final GameServiceImpl gameService;
+    private final GameService gameService;
 
     /**
      * Mapper for converting GameActionDTO.
      */
-    private final GameActionMapperImpl gameActionMapper;
+    private final GameActionUtil gameActionMapper;
 
     /**
      * Mapper for serializing objects to JSON for logging.

@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class ShopServiceImpl {
+public class ShopService {
 
     /**
      * Const for player pokemon name after buying it.
@@ -41,10 +41,10 @@ public class ShopServiceImpl {
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
 
-    private final PokemonMapperImpl pokemonMapper;
-    private final PlayerPokemonMapperImpl playerPokemonMapper;
-    private final SkillMapperImpl skillMapper;
-    private final PlayerSkillMapperImpl playerSkillMapper;
+    private final PokemonMapper pokemonMapper;
+    private final PlayerPokemonMapper playerPokemonMapper;
+    private final SkillMapper skillMapper;
+    private final PlayerSkillMapper playerSkillMapper;
 
     /**
      * Handles initing first pokemon after registration.

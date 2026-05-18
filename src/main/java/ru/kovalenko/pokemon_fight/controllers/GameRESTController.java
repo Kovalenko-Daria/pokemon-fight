@@ -12,7 +12,7 @@ import ru.kovalenko.pokemon_fight.configs.WebSocketConfig;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
-import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
+import ru.kovalenko.pokemon_fight.services.GameService;
 
 import java.net.URI;
 
@@ -21,7 +21,7 @@ import java.net.URI;
  *
  * @author da.d.kovalenko
  * @see RestController
- * @see GameServiceImpl
+ * @see GameService
  */
 
 @Slf4j
@@ -37,7 +37,7 @@ public class GameRESTController {
     /**
      * Service with game business logic.
      */
-    private final GameServiceImpl gameService;
+    private final GameService gameService;
 
     /**
      * Handles request to start game.
