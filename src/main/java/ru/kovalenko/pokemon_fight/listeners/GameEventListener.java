@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.controllers.GameWSController;
@@ -14,7 +13,6 @@ import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.GameActionMapperImpl;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameServiceImpl;
-import ru.kovalenko.pokemon_fight.services.GameServiceImpl;;
 
 /**
  * Listener to handle event for triggering computer move in game
@@ -41,7 +39,7 @@ public class GameEventListener {
      * Object for sending messages in WebSocket connection.
      */
     @Autowired
-    private SimpMessagingTemplate messagingTemplate;
+    private GameWSController gameWSController;
 
     /**
      * Handles event for triggering computer move in game
@@ -55,18 +53,7 @@ public class GameEventListener {
             return;
         }
         GameActionDTO gameActionDTO = gameService.createMoveComputer(event.getGameData().getGame().getId());
-        WSMessageDTO messageMove = WSMessageDTO.builder()
-                .type(WSMessageType.MOVE)
-                .data(gameActionMapper.gameActionDTOToWSDTO(gameActionDTO))
-                .build();
-        log.info("computer move " + messageMove.toString());
-        messagingTemplate.convertAndSend(GameWSController.GAME_UPDATE_PATH + gameActionDTO.getGameId(), messageMove);
-        GameDataWSDTO gameData = gameService.moveComputer(gameActionDTO);
-        WSMessageDTO messageGame = WSMessageDTO.builder()
-                .type(WSMessageType.GAME_UPDATE)
-                .data(gameData)
-                .build();
-        log.info("computer game " + messageGame.toString());
-        messagingTemplate.convertAndSend(GameWSController.GAME_UPDATE_PATH + gameActionDTO.getGameId(), messageGame);
+        gameWSController.sendMessage(event.getGameData().getGame().getId(), WSMessageType.MOVE, gameActionMapper.gameActionDTOToWSDTO(gameActionDTO), "move computer ");
+        gameWSController.sendMessage(event.getGameData().getGame().getId(), WSMessageType.GAME_UPDATE, gameService.moveComputer(gameActionDTO), "game computer ");
     }
 }
