@@ -19,5 +19,7 @@ public class PokemonDTO {
 
     private String imageName;
 
+    private Boolean available;
+
     private Set<SkillDTO> defaultSkillDTOs;
 }

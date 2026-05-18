@@ -8,6 +8,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.ShopService;
@@ -85,7 +86,7 @@ public class ShopController {
      * @param playerPokemonBuyDTO necessary data for buying pokemon
      */
     @PostMapping(SHOP_BUY_POKEMON_PATH)
-    public ResponseEntity<PlayerPokemonDTO> buyPokemon(@RequestBody @Validated PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException {
+    public ResponseEntity<PlayerPokemonDTO> buyPokemon(@RequestBody @Validated PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException, UnavailableItemException {
         log.info("Controller POST " + SHOP_BUY_POKEMON_PATH + " got request for "
                 + playerPokemonBuyDTO.getPlayerId()
                 + " to buy " + playerPokemonBuyDTO.getPokemonId());

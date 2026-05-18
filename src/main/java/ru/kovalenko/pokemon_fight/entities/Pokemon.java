@@ -30,6 +30,8 @@ public class Pokemon {
 
     private String imageName;
 
+    private Boolean available;
+
     @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinTable(
             name = "default_pokemon_skill",

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -70,6 +71,7 @@ public class ShopService {
     public List<PokemonDTO> getAllPokemons() {
         return pokemonRepository.findAll()
                 .stream()
+                .filter(pokemon -> pokemon.getAvailable() == true)
                 .map(pokemonMapper::pokemonToPokemonDTO)
                 .toList();
     }
@@ -148,7 +150,7 @@ public class ShopService {
      * @param playerPokemonBuyDTO necessary data for buying skill
      */
     @Transactional
-    public PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException {
+    public PlayerPokemonDTO buyPokemon(PlayerPokemonBuyDTO playerPokemonBuyDTO) throws NotEnoughMoneyException, NotFoundException, UnavailableItemException {
         Optional<Player> player = playerRepository.findById(playerPokemonBuyDTO.getPlayerId());
         if (player.isEmpty()) {
             throw new NotFoundException();
@@ -156,6 +158,9 @@ public class ShopService {
         Optional<Pokemon> pokemon = pokemonRepository.findById(playerPokemonBuyDTO.getPokemonId());
         if (pokemon.isEmpty()) {
             throw new NotFoundException();
+        }
+        if (pokemon.get().getAvailable() == false) {
+            throw new UnavailableItemException();
         }
         if (player.get().getCoinAmt() < pokemon.get().getPrice()) {
             throw new NotEnoughMoneyException();

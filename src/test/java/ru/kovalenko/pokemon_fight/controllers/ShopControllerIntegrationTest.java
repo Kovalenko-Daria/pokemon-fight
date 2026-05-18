@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotEnoughMoneyException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongStatusException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
@@ -49,7 +50,7 @@ class ShopControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testBuyPlayerPokemon() throws NotFoundException, NotEnoughMoneyException {
+    void testBuyPlayerPokemon() throws NotFoundException, NotEnoughMoneyException, UnavailableItemException {
         Player player = playerRepository.save(getPlayer());
         Pokemon pokemon = pokemonRepository.save(Pokemon.builder()
                 .pokemonType(PokemonType.FIRE)

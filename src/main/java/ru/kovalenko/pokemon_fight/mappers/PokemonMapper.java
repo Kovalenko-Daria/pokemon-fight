@@ -22,6 +22,7 @@ public class PokemonMapper {
                 .pokemonType(pokemon.getPokemonType())
                 .price(pokemon.getPrice())
                 .imageName(pokemon.getImageName())
+                .available(pokemon.getAvailable())
                 .defaultSkillDTOs((pokemon.getDefaultSkills() != null)?
                         pokemon.getDefaultSkills()
                         .stream()

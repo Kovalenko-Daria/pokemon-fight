@@ -115,7 +115,7 @@ public class PlayerService {
         return  playerPokemonRepository.findAllByPlayerId(playerId)
                 .stream()
                 .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -129,7 +129,7 @@ public class PlayerService {
         return  playerSkillRepository.findAllByPlayerIdAndStatus(playerId, SkillStatus.NEW)
                 .stream()
                 .map(playerSkillMapper::playerSkillToPlayerSkillDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
