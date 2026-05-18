@@ -11,6 +11,8 @@ import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
+import ru.kovalenko.pokemon_fight.utils.PlayerPokemonRepositoryUtil;
+import ru.kovalenko.pokemon_fight.utils.PlayerRepositoryUtil;
 
 import java.util.List;
 import java.util.Optional;
@@ -52,10 +54,12 @@ public class PlayerService {
     public static final List<GameStatus> CURRENT_GAME_STATUS = List.of(GameStatus.NEW, GameStatus.IN_PROGRESS);
 
     private final PlayerRepository playerRepository;
+    private final PlayerRepositoryUtil playerRepositoryUtil;
     private final PlayerMapper playerMapper;
     private final PlayerLevelRepository playerLevelRepository;
 
     private final PlayerPokemonRepository playerPokemonRepository;
+    private final PlayerPokemonRepositoryUtil playerPokemonRepositoryUtil;
     private final GamePokemonRepository gamePokemonRepository;
     private final PlayerPokemonMapper playerPokemonMapper;
 
@@ -145,7 +149,7 @@ public class PlayerService {
      * @param playerPokemonDTO data including new name of player pokemon
      */
     public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
-        PlayerPokemon playerPokemon = playerPokemonRepository.findById(playerPokemonDTO.getId()).orElseThrow(NotFoundException::new);
+        PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonDTO.getId());
         playerPokemon.setName(playerPokemonDTO.getName());
         playerPokemonRepository.save(playerPokemon);
         return playerPokemonRepository.findAllByPlayerId(playerPokemon.getPlayer().getId())
@@ -159,7 +163,7 @@ public class PlayerService {
      * @param playerId identifier of the player
      */
     public List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException {
-        Player player = playerRepository.findById(playerId).orElseThrow(NotFoundException::new);
+        playerRepositoryUtil.getPlayerByPlayerId(playerId);
         return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
                 .stream()
                 .map(gamePokemon -> gameMapper.gameToGameDTO(gamePokemon.getGame()))
