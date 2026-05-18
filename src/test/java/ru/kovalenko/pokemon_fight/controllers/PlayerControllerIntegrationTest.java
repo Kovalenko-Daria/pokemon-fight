@@ -49,7 +49,10 @@ class PlayerControllerIntegrationTest {
     SkillRepository skillRepository;
 
     @Autowired
-    TransactionRepository transactionRepository;
+    PokemonTransactionRepository pokemonTransactionRepository;
+
+    @Autowired
+    SkillTransactionRepository skillTransactionRepository;
 
     @Autowired
     GameRepository gameRepository;
@@ -161,10 +164,12 @@ class PlayerControllerIntegrationTest {
                 .price(100)
                 .imageName("123")
                 .build());
-        Transaction transaction = transactionRepository.save(Transaction.builder()
-                .payAmt(100)
-                .type(TransactionType.BUY_SKILL)
-                .build());
+        SkillTransaction transaction = skillTransactionRepository.save(SkillTransaction.builder()
+                        .player(player)
+                        .skill(skill)
+                        .payAmt(100)
+                        .type(TransactionType.BUY_SKILL)
+                        .build());
         playerSkillRepository.save(PlayerSkill.builder()
                 .player(player).skill(skill)
                 .buyTransaction(transaction)

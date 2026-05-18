@@ -44,7 +44,10 @@ class ShopControllerIntegrationTest {
     PlayerSkillRepository playerSkillRepository;
 
     @Autowired
-    TransactionRepository transactionRepository;
+    PokemonTransactionRepository pokemonTransactionRepository;
+
+    @Autowired
+    SkillTransactionRepository skillTransactionRepository;
 
 
     @Rollback
@@ -68,7 +71,7 @@ class ShopControllerIntegrationTest {
         assertEquals(ShopService.START_POKEMON_LEVEL, playerPokemon.getPokemonLevel());
         assertEquals(PokemonType.FIRE, playerPokemon.getPokemonType());
         assertNotNull(playerPokemon.getTransactionId());
-        Optional<Transaction> transaction = transactionRepository.findById(playerPokemon.getTransactionId());
+        Optional<PokemonTransaction> transaction = pokemonTransactionRepository.findById(playerPokemon.getTransactionId());
         assertTrue(transaction.isPresent());
         assertEquals(TransactionType.BUY_POKEMON, transaction.get().getType());
     }
@@ -93,7 +96,7 @@ class ShopControllerIntegrationTest {
         assertEquals(skill.getName(), playerSkill.getSkill().getName());
         assertEquals(SkillStatus.NEW, playerSkill.getStatus());
         assertNotNull(playerSkill.getBuyTransactionId());
-        Optional<Transaction> transaction = transactionRepository.findById(playerSkill.getBuyTransactionId());
+        Optional<SkillTransaction> transaction = skillTransactionRepository.findById(playerSkill.getBuyTransactionId());
         assertTrue(transaction.isPresent());
         assertEquals(TransactionType.BUY_SKILL, transaction.get().getType());
     }
@@ -119,7 +122,7 @@ class ShopControllerIntegrationTest {
         assertTrue(playerSkillReturned.isPresent());
         assertEquals(SkillStatus.RETURNED, playerSkillReturned.get().getStatus());
         assertNotNull(playerSkillReturned.get().getReturnTransaction());
-        Optional<Transaction> transaction = transactionRepository.findById(playerSkillReturned.get().getReturnTransaction().getId());
+        Optional<SkillTransaction> transaction = skillTransactionRepository.findById(playerSkillReturned.get().getReturnTransaction().getId());
         assertTrue(transaction.isPresent());
         assertEquals(TransactionType.RETURN_SKILL, transaction.get().getType());
     }

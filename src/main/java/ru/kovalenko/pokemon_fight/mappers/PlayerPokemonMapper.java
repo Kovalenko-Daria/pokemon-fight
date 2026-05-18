@@ -25,7 +25,7 @@ public class PlayerPokemonMapper {
                 .defaultSkills(pokemonDTO.getDefaultSkillDTOs())
                 .winAmt(playerPokemon.getWinAmt())
                 .imageName(pokemonDTO.getImageName())
-                .transactionId((playerPokemon.getPokemonTransaction() != null)? playerPokemon.getPokemonTransaction().getId(): null)
+                .transactionId((playerPokemon.getTransaction() != null)? playerPokemon.getTransaction().getId(): null)
                 .build();
     }
 }

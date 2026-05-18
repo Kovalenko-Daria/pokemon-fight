@@ -2,7 +2,6 @@ package ru.kovalenko.pokemon_fight.model;
 
 import lombok.Builder;
 import lombok.Data;
-import ru.kovalenko.pokemon_fight.entities.Transaction;
 
 import java.util.UUID;
 
@@ -20,9 +19,5 @@ public class PlayerSkillDTO {
 
     private UUID buyTransactionId;
 
-    private UUID buySkillTransactionId;
-
     private UUID returnTransactionId;
-
-    private UUID returnSkillTransactionId;
 }

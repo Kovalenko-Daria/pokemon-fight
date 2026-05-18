@@ -14,7 +14,7 @@ import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.PlayerRepositoryUtil;
 import ru.kovalenko.pokemon_fight.utils.PlayerSkillRepositoryUtil;
 import ru.kovalenko.pokemon_fight.utils.PokemonRepositoryUtil;
-import ru.kovalenko.pokemon_fight.utils.TransactionRepositoryUtil;
+import ru.kovalenko.pokemon_fight.utils.PokemonTransactionRepositoryUtil;
 
 import java.util.List;
 import java.util.Optional;
@@ -43,8 +43,9 @@ public class ShopService {
     private final PokemonRepositoryUtil pokemonRepositoryUtil;
     private final PlayerPokemonRepository playerPokemonRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
-    private final TransactionRepository transactionRepository;
-    private final TransactionRepositoryUtil transactionRepositoryUtil;
+    private final SkillTransactionRepository skillTransactionRepository;
+    private final PokemonTransactionRepository pokemonTransactionRepository;
+    private final PokemonTransactionRepositoryUtil pokemonTransactionRepositoryUtil;
 
     private final SkillRepository skillRepository;
     private final PlayerSkillRepository playerSkillRepository;
@@ -103,10 +104,12 @@ public class ShopService {
         if (player.get().getCoinAmt() < skill.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
-        Transaction transaction = transactionRepository.save(Transaction.builder()
-                .type(TransactionType.BUY_SKILL)
-                .payAmt(skill.get().getPrice())
-                .build());
+        SkillTransaction transaction = skillTransactionRepository.save(SkillTransaction.builder()
+                        .skill(skill.get())
+                        .player(player.get())
+                        .type(TransactionType.BUY_SKILL)
+                        .payAmt(skill.get().getPrice())
+                        .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - skill.get().getPrice());
         playerRepository.save(player.get());
 
@@ -133,11 +136,13 @@ public class ShopService {
         if (playerSkill.getBuyTransaction() == null) {
             throw new NotFoundException();
         }
-        Transaction returnTransaction = transactionRepository
-                .save(Transaction.builder()
+        SkillTransaction returnTransaction = skillTransactionRepository
+                .save(SkillTransaction.builder()
+                        .skill(playerSkill.getSkill())
+                        .player(playerSkill.getPlayer())
                         .type(TransactionType.RETURN_SKILL)
                         .payAmt(playerSkill.getBuyTransaction().getPayAmt())
-                .build());
+                        .build());
         playerSkill.setStatus(SkillStatus.RETURNED);
         playerSkill.setReturnTransaction(returnTransaction);
         playerSkillRepository.save(playerSkill);
@@ -165,10 +170,12 @@ public class ShopService {
         if (player.get().getCoinAmt() < pokemon.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
-        Transaction transaction = transactionRepository.save(Transaction.builder()
-                .type(TransactionType.BUY_POKEMON)
-                .payAmt(pokemon.get().getPrice())
-                .build());
+        PokemonTransaction transaction = pokemonTransactionRepository.save(PokemonTransaction.builder()
+                        .pokemon(pokemon.get())
+                        .player(player.get())
+                        .type(TransactionType.BUY_POKEMON)
+                        .payAmt(pokemon.get().getPrice())
+                        .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - pokemon.get().getPrice());
         playerRepository.save(player.get());
         return addPokemon(playerPokemonBuyDTO.getPlayerId(), playerPokemonBuyDTO.getPokemonId(), transaction.getId());
@@ -189,7 +196,7 @@ public class ShopService {
                 .winAmt(0)
                 .build();
         if (transactionId != null) {
-            playerPokemon.setTransaction(transactionRepositoryUtil.getTransactionByTransactionId(transactionId));
+            playerPokemon.setTransaction(pokemonTransactionRepositoryUtil.getPokemonTransactionByPokemonTransactionId(transactionId));
         }
         return playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemonRepository.save(playerPokemon));
     }
