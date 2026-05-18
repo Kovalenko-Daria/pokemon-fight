@@ -58,6 +58,7 @@ public class ShopService {
      * Handles initing first pokemon after registration.
      * @param playerId identifier of the player
      */
+    @Transactional
     public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException {
         Pokemon initPokemon = pokemonRepository.findByPokemonType(NEW_POKEMON_TYPE);
         return addPokemon(playerId, initPokemon.getId(), null);
@@ -174,7 +175,6 @@ public class ShopService {
      * @param pokemonId identifier of the pokemon
      * @param transactionId identifier of the transaction
      */
-    @Transactional
     PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException {
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(NEW_POKEMON_NAME)

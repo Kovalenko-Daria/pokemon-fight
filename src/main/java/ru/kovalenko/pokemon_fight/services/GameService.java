@@ -131,6 +131,7 @@ public class GameService {
      * Handles registring move of player in the game.
      * @param playerGameActionDTO data describing move
      */
+    @Transactional
     public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
@@ -142,6 +143,7 @@ public class GameService {
      * Handles registring move of computer in the game.
      * @param playerGameActionDTO data describing move
      */
+    @Transactional
     public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
         useSkill(playerGameActionDTO);
         GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
@@ -152,7 +154,6 @@ public class GameService {
      * Handles using of the skill in the game move.
      * @param playerGameActionDTO data describing move
      */
-    @Transactional
     void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
         System.out.println(mapper.writeValueAsString(playerGameActionDTO));
         Skill attackSkill = skillRepositoryUtil.getSkillBySkillId(playerGameActionDTO.getAttackSkillId());
