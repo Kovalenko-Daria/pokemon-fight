@@ -3,10 +3,13 @@ package ru.kovalenko.pokemon_fight.entities;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.hibernate.type.SqlTypes;
 import ru.kovalenko.pokemon_fight.model.GameStatus;
 import ru.kovalenko.pokemon_fight.model.GameType;
 
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -33,4 +36,9 @@ public class Game {
     @ManyToOne
     @JoinColumn(name = "winner_player_id")
     private Player winnerPlayer;
+
+    private Integer size;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<GamePokemon> gamePokemonList;
 }

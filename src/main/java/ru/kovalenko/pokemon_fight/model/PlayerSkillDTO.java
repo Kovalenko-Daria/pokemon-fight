@@ -20,5 +20,9 @@ public class PlayerSkillDTO {
 
     private UUID buyTransactionId;
 
+    private UUID buySkillTransactionId;
+
     private UUID returnTransactionId;
+
+    private UUID returnSkillTransactionId;
 }

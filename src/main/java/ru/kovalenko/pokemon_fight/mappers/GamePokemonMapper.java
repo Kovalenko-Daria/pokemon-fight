@@ -15,7 +15,6 @@ public class GamePokemonMapper {
             return null;
         }
         return GamePokemonDTO.builder()
-                .id(gamePokemon.getId())
                 .hp(gamePokemon.getHp())
                 .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(gamePokemon.getPlayerPokemon()))
                 .build();

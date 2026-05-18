@@ -10,6 +10,7 @@ import ru.kovalenko.pokemon_fight.model.GameDTO;
 public class GameMapper {
 
     private final PlayerMapper playerMapper;
+    private final GamePokemonMapper gamePokemonMapper;
 
     public GameDTO gameToGameDTO(Game game) {
         if (game == null) {
@@ -19,7 +20,12 @@ public class GameMapper {
                 .id(game.getId())
                 .type(game.getType())
                 .status(game.getStatus())
+                .size(game.getSize())
                 .winnerPlayerDTO((game.getWinnerPlayer() != null)? playerMapper.playerToPlayerDTO(game.getWinnerPlayer()): null)
+                .gamePokemonDTOList(game.getGamePokemonList()
+                        .stream()
+                        .map(gamePokemonMapper::gamePokemonToGamePokemonDTO)
+                        .toList())
                 .build();
     }
 }

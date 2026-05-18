@@ -10,10 +10,6 @@ import java.util.UUID;
 @Data
 @Builder
 public class GamePokemonDTO {
-    private UUID id;
-
-    private GameDTO game;
-
     private PlayerPokemonDTO playerPokemon;
 
     private Integer hp;

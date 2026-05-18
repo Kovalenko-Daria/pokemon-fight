@@ -24,6 +24,7 @@ public class SkillDTO {
     private Integer heal;
     private Integer harm;
     private Integer price;
+    private Integer cooldown;
     private String imageName;
 
 

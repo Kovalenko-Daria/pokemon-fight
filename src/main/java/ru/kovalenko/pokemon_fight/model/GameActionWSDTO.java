@@ -17,7 +17,11 @@ public class GameActionWSDTO extends WSDTO {
 
     private UUID attackGamePokemonId;
 
+    private UUID attackPlayerPokemonId;
+
     private SkillDTO attackSkill;
 
     private UUID defenseGamePokemonId;
+
+    private UUID defensePlayerPokemonId;
 }

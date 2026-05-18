@@ -33,6 +33,6 @@ public class PlayerPokemon {
     private PokemonLevel pokemonLevel;
 
     @OneToOne
-    @JoinColumn(name = "transaction_id")
-    private Transaction transaction;
+    @JoinColumn(name = "pokemon_transaction_id")
+    private PokemonTransaction pokemonTransaction;
 }

@@ -1,7 +1,11 @@
 package ru.kovalenko.pokemon_fight.model;
 
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import ru.kovalenko.pokemon_fight.entities.GamePokemon;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -16,4 +20,8 @@ public class GameDTO {
     private GameType type;
 
     private PlayerDTO winnerPlayerDTO;
+
+    private Integer size;
+
+    private List<GamePokemonDTO> gamePokemonDTOList;
 }

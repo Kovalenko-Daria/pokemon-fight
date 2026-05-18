@@ -2,22 +2,22 @@ package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.springframework.stereotype.Component;
+import ru.kovalenko.pokemon_fight.model.PokemonType;
 
 import java.util.UUID;
 
-@Entity
+@Data
 @Getter
 @Setter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class GamePokemon {
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
-
     @ManyToOne
-    @JoinColumn(name = "game_id")
+    @JoinColumn(name = "id")
     private Game game;
 
     @ManyToOne

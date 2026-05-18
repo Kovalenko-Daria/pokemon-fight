@@ -22,16 +22,16 @@ public class GameAction {
     private Game game;
 
     @ManyToOne
-    @JoinColumn(name = "attack_game_pokemon_id")
-    private GamePokemon attackPokemon;
+    @JoinColumn(name = "attack_player_pokemon_id")
+    private PlayerPokemon attackPokemon;
 
     @ManyToOne
     @JoinColumn(name = "attack_skill_id")
     private Skill attackSkill;
 
     @ManyToOne
-    @JoinColumn(name = "defense_game_pokemon_id")
-    private GamePokemon defensePokemon;
+    @JoinColumn(name = "defense_player_pokemon_id")
+    private PlayerPokemon defensePokemon;
 
     @CreationTimestamp
     private LocalDateTime time;

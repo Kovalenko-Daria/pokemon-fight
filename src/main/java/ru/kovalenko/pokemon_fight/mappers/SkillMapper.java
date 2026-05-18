@@ -18,6 +18,7 @@ public class SkillMapper {
                 .harm(skill.getHarm())
                 .price(skill.getPrice())
                 .imageName(skill.getImageName())
+                .cooldown(skill.getCooldown())
                 .build();
     }
 }

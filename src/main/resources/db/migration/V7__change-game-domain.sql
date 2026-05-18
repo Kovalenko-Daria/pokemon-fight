@@ -26,8 +26,24 @@ WITH game_pokemon_aggregate AS (
 SELECT 'update game_pokemon_list' AS result;
 
 CREATE TABLE game_player(
+    id UUID PRIMARY KEY,
     game_id UUID NOT NULL REFERENCES game(id),
     player_id UUID NOT NULL REFERENCES player(id),
-    ultimate_amt INT NOT NULL DEFAULT 0,
-    PRIMARY KEY (game_id, player_id)
+    ultimate_amt INT NOT NULL DEFAULT 0
 );
+
+INSERT INTO game_player (game_id, player_id)
+SELECT DISTINCT (game_pokemon.game_id, player_pokemon.player_id)
+FROM game_pokemon JOIN player_pokemon ON game_pokemon.player_pokemon_id = player_pokemon.id;
+
+ALTER TABLE game_action
+ADD COLUMN attack_player_pokemon_id UUID REFERENCES player_pokemon(id),
+ADD COLUMN defense_player_pokemon_id UUID REFERENCES player_pokemon(id);
+
+UPDATE game_action
+SET attack_player_pokemon_id = game_pokemon.player_pokemon_id
+FROM game_action JOIN game_pokemon ON game_pokemon.id = game_action.attack_game_pokemon_id;
+
+UPDATE game_action
+SET defense_player_pokemon_id = game_pokemon.player_pokemon_id
+FROM game_action JOIN game_pokemon ON game_pokemon.id = game_action.defense_game_pokemon_id;
