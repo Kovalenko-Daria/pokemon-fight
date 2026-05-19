@@ -42,8 +42,10 @@ ADD COLUMN defense_player_pokemon_id UUID REFERENCES player_pokemon(id);
 
 UPDATE game_action
 SET attack_player_pokemon_id = game_pokemon.player_pokemon_id
-FROM game_action JOIN game_pokemon ON game_pokemon.id = game_action.attack_game_pokemon_id;
+FROM game_pokemon
+WHERE game_pokemon.id = game_action.attack_game_pokemon_id;
 
 UPDATE game_action
 SET defense_player_pokemon_id = game_pokemon.player_pokemon_id
-FROM game_action JOIN game_pokemon ON game_pokemon.id = game_action.defense_game_pokemon_id;
+FROM game_pokemon
+WHERE game_pokemon.id = game_action.defense_game_pokemon_id;
