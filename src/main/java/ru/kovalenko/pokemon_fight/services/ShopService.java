@@ -61,7 +61,7 @@ public class ShopService {
      * @param playerId identifier of the player
      */
     @Transactional
-    public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException {
+    public PlayerPokemonDTO initPokemon(UUID playerId) throws NotFoundException, UnavailableItemException {
         Pokemon initPokemon = pokemonRepository.findByPokemonType(NEW_POKEMON_TYPE);
         return addPokemon(playerId, initPokemon.getId(), null);
     }
@@ -164,9 +164,6 @@ public class ShopService {
         if (pokemon.isEmpty()) {
             throw new NotFoundException();
         }
-        if (pokemon.get().getAvailable() == false) {
-            throw new UnavailableItemException();
-        }
         if (player.get().getCoinAmt() < pokemon.get().getPrice()) {
             throw new NotEnoughMoneyException();
         }
@@ -187,7 +184,11 @@ public class ShopService {
      * @param pokemonId identifier of the pokemon
      * @param transactionId identifier of the transaction
      */
-    PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException {
+    PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException, UnavailableItemException {
+        Pokemon pokemon = pokemonRepositoryUtil.getPokemonByPokemonId(pokemonId);
+        if (pokemon.getAvailable() == false) {
+            throw new UnavailableItemException();
+        }
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(NEW_POKEMON_NAME)
                 .player(playerRepositoryUtil.getPlayerByPlayerId(playerId))

@@ -59,6 +59,7 @@ class ShopControllerIntegrationTest {
                 .pokemonType(PokemonType.FIRE)
                 .price(100)
                 .imageName("123")
+                .available(true)
                 .build());
         PlayerPokemonBuyDTO playerPokemonBuyDTO = PlayerPokemonBuyDTO.builder()
                 .playerId(player.getId())

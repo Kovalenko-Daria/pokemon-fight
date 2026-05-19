@@ -10,6 +10,7 @@ import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
@@ -79,7 +80,7 @@ class PlayerControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testRegisterPlayer() throws InvalidDataException, NotFoundException {
+    void testRegisterPlayer() throws InvalidDataException, NotFoundException, UnavailableItemException {
         String name = "testUser";
         PlayerDTO playerDTO = PlayerDTO.builder().nickname(name).build();
         ResponseEntity<PlayerDTO> createdPlayer = playerController.postPlayer(playerDTO);

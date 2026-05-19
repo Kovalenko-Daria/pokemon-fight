@@ -8,6 +8,7 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.entities.Player;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
@@ -90,7 +91,7 @@ public class PlayerService {
      * Handles registering account by nickname.
      * @param playerDTO data including nickname of player
      */
-    public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException {
+    public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException, UnavailableItemException {
         if (playerRepository.findByNickname(playerDTO.getNickname()) != null) {
             throw new InvalidDataException();
         }

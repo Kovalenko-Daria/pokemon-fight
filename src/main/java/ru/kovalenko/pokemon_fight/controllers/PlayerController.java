@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 
@@ -91,7 +92,7 @@ public class PlayerController {
      * @param playerDTO necessary data for creating account
      */
     @PostMapping(PLAYER_REGISTER_PATH)
-    public ResponseEntity<PlayerDTO> postPlayer(@Validated @RequestBody PlayerDTO playerDTO) throws InvalidDataException, NotFoundException {
+    public ResponseEntity<PlayerDTO> postPlayer(@Validated @RequestBody PlayerDTO playerDTO) throws InvalidDataException, NotFoundException, UnavailableItemException {
         log.info("POST " + PLAYER_REGISTER_PATH + " got request for " + playerDTO.getNickname());
         PlayerDTO newPlayer = playerService.postPlayer(playerDTO);
         URI location = ServletUriComponentsBuilder
