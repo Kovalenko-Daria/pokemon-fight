@@ -17,6 +17,7 @@ import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,7 +51,7 @@ class PlayerControllerIntegrationTest {
     SkillRepository skillRepository;
 
     @Autowired
-    PokemonTransactionRepository pokemonTransactionRepository;
+    GamePlayerRepository gamePlayerRepository;
 
     @Autowired
     SkillTransactionRepository skillTransactionRepository;
@@ -161,6 +162,7 @@ class PlayerControllerIntegrationTest {
                 .harm(20)
                 .price(100)
                 .imageName("123")
+                .cooldown(1000)
                 .build());
         SkillTransaction transaction = skillTransactionRepository.save(SkillTransaction.builder()
                         .player(player)
@@ -215,23 +217,18 @@ class PlayerControllerIntegrationTest {
                 .score(0)
                 .coinAmt(1000)
                 .build());
-        Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
-        PlayerPokemon playerPokemon = playerPokemonRepository.save(PlayerPokemon.builder()
-                .player(player)
-                .pokemon(pokemon)
-                .name(ShopService.NEW_POKEMON_NAME)
-                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
-                .winAmt(0)
-                .build());
         Game game = gameRepository.save(Game.builder()
                 .status(GameStatus.NEW)
                 .type(GameType.COMPUTER)
+                .size(1)
+                .gamePokemonList(new ArrayList<>())
                 .build());
-        GamePokemon gamePokemon = GamePokemon.builder()
-                        .hp(100)
-                        .game(game)
-                        .playerPokemon(playerPokemon)
+        GamePlayer gamePlayer = GamePlayer.builder()
+                .player(player)
+                .game(game)
+                .ultimateAmt(0)
                 .build();
+        gamePlayerRepository.save(gamePlayer);
         List<GameDTO> gameList = playerController.getPlayerCurrentGames(player.getId());
         assertFalse(gameList.isEmpty());
         assertEquals(1, gameList.size());

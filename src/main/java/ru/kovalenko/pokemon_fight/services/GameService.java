@@ -101,7 +101,7 @@ public class GameService {
                     .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .build());
         }
-        gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).build());
+        gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).ultimateAmt(0).build());
         return getGameData(playerEnterGameDTO.getGameId());
     }
 
@@ -287,6 +287,7 @@ public class GameService {
         gamePlayerRepository.save(GamePlayer.builder()
                 .game(game)
                 .player(computer)
+                .ultimateAmt(0)
                 .build());
         return gameRepository.save(game);
     }
