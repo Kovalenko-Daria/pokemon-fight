@@ -75,7 +75,6 @@ class GameRESTControllerTest {
 
     StartGameDTO testStartGameDTO() {
         return StartGameDTO.builder()
-                .playerPokemonId(UUID.randomUUID())
                 .gameType(GameType.COMPUTER)
                 .build();
     }

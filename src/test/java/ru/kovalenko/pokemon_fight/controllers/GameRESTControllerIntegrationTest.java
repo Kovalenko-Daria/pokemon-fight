@@ -11,6 +11,7 @@ import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.GameType;
 import ru.kovalenko.pokemon_fight.model.PokemonType;
@@ -47,7 +48,7 @@ class GameRESTControllerIntegrationTest {
     @Rollback
     @Transactional
     @Test
-    void testStartGame() throws NotFoundException {
+    void testStartGame() throws NotFoundException, UnavailableGameException {
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
                 .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
@@ -63,7 +64,6 @@ class GameRESTControllerIntegrationTest {
                 .winAmt(0)
                 .build());
         StartGameDTO testStartGameDTO = StartGameDTO.builder()
-                .playerPokemonId(playerPokemon.getId())
                 .gameType(GameType.COMPUTER)
                 .build();
         ResponseEntity<GameDTO> newGame = gameRESTController.startGame(testStartGameDTO);

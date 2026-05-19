@@ -58,9 +58,10 @@ public class PlayerService {
     private final PlayerMapper playerMapper;
     private final PlayerLevelRepository playerLevelRepository;
 
+    private final GamePlayerRepository gamePlayerRepository;
+
     private final PlayerPokemonRepository playerPokemonRepository;
     private final PlayerPokemonRepositoryUtil playerPokemonRepositoryUtil;
-    private final GamePokemonRepository gamePokemonRepository;
     private final PlayerPokemonMapper playerPokemonMapper;
 
     private final PlayerSkillRepository playerSkillRepository;
@@ -164,10 +165,11 @@ public class PlayerService {
      */
     public List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException {
         playerRepositoryUtil.getPlayerByPlayerId(playerId);
-        return gamePokemonRepository.findAllByGameStatusInAndPlayerPokemonPlayerId(CURRENT_GAME_STATUS, playerId)
+        return gamePlayerRepository.findAllByPlayerId(playerId)
                 .stream()
-                .map(gamePokemon -> gameMapper.gameToGameDTO(gamePokemon.getGame()))
-                .collect(Collectors.toList());
+                .filter(gamePlayer -> CURRENT_GAME_STATUS.contains(gamePlayer.getGame().getStatus()))
+                .map(gamePlayer -> gameMapper.gameToGameDTO(gamePlayer.getGame()))
+                .toList();
     }
 
     /**

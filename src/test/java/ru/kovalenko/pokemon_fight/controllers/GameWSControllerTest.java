@@ -75,13 +75,13 @@ class GameWSControllerTest {
     void testMoveGame() throws Exception {
         GameActionDTO actionDTO = new GameActionDTO();
         actionDTO.setGameId(gameId);
-        actionDTO.setAttackGamePokemonId(UUID.randomUUID());
+        actionDTO.setAttackPlayerPokemonId(UUID.randomUUID());
         actionDTO.setAttackSkillId(UUID.randomUUID());
-        actionDTO.setDefenseGamePokemonId(UUID.randomUUID());
+        actionDTO.setDefensePlayerPokemonId(UUID.randomUUID());
 
         GameActionWSDTO wsActionDTO = new GameActionWSDTO();
-        wsActionDTO.setAttackGamePokemonId(actionDTO.getAttackGamePokemonId());
-        wsActionDTO.setDefenseGamePokemonId(actionDTO.getDefenseGamePokemonId());
+        wsActionDTO.setAttackPlayerPokemonId(actionDTO.getAttackPlayerPokemonId());
+        wsActionDTO.setDefensePlayerPokemonId(actionDTO.getDefensePlayerPokemonId());
 
         GameDataWSDTO updatedGameData = new GameDataWSDTO();
 

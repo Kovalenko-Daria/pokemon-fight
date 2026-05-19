@@ -10,6 +10,7 @@ import ru.kovalenko.pokemon_fight.model.GameStatus;
 import ru.kovalenko.pokemon_fight.model.GameType;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity

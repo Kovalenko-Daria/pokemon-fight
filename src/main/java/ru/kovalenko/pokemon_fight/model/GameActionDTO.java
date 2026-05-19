@@ -16,16 +16,10 @@ public class GameActionDTO {
     private UUID gameId;
 
     @NotNull
-    private UUID attackGamePokemonId;
-
-    @NotNull
     private UUID attackPlayerPokemonId;
 
     @NotNull
     private UUID attackSkillId;
-
-    @NotNull
-    private UUID defenseGamePokemonId;
 
     @NotNull
     private UUID defensePlayerPokemonId;

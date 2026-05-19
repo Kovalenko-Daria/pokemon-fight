@@ -10,6 +10,7 @@ import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
 import ru.kovalenko.pokemon_fight.model.GameType;
@@ -61,7 +62,7 @@ class GameWSControllerIntegrationTest {
     @Test
     @Rollback
     @Transactional
-    void testJoinGame_verifyGameDataRetrieval() throws NotFoundException {
+    void testJoinGame_verifyGameDataRetrieval() throws NotFoundException, UnavailableGameException {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
@@ -80,7 +81,7 @@ class GameWSControllerIntegrationTest {
 
         // Start game
         StartGameDTO startGameDTO = StartGameDTO.builder()
-                .playerPokemonId(playerPokemon.getId())
+                .size(1)
                 .gameType(GameType.COMPUTER)
                 .build();
         GameDTO gameDTO = gameService.startGame(startGameDTO);
@@ -93,13 +94,13 @@ class GameWSControllerIntegrationTest {
         GameDataWSDTO gameData = gameService.getGameData(gameId);
         assertNotNull(gameData);
         assertEquals(gameId, gameData.getGame().getId());
-        assertEquals(2, gameData.getGamePokemons().size());
+        assertEquals(1, gameData.getGame().getGamePokemonDTOList().size());
     }
 
     @Test
     @Rollback
     @Transactional
-    void testMoveGame_verifyActionProcessing() throws NotFoundException {
+    void testMoveGame_verifyActionProcessing() throws NotFoundException, UnavailableGameException {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
@@ -118,7 +119,7 @@ class GameWSControllerIntegrationTest {
 
         // Start game
         StartGameDTO startGameDTO = StartGameDTO.builder()
-                .playerPokemonId(playerPokemon.getId())
+                .size(1)
                 .gameType(GameType.COMPUTER)
                 .build();
         GameDTO gameDTO = gameService.startGame(startGameDTO);
@@ -126,15 +127,15 @@ class GameWSControllerIntegrationTest {
 
         // Get game data for move action
         GameDataWSDTO gameData = gameService.getGameData(gameId);
-        UUID attackGamePokemonId = gameData.getGamePokemons().get(0).getId();
-        UUID defenseGamePokemonId = gameData.getGamePokemons().get(1).getId();
+        UUID attackPlayerPokemonId = gameData.getGame().getGamePokemonDTOList().get(0).getPlayerPokemon().getId();
+        UUID defensePlayerPokemonId = gameData.getGame().getGamePokemonDTOList().get(1).getPlayerPokemon().getId();
         UUID attackSkillId = pokemon.getDefaultSkills().iterator().next().getId();
 
         // Create move action DTO
         ru.kovalenko.pokemon_fight.model.GameActionDTO actionDTO = ru.kovalenko.pokemon_fight.model.GameActionDTO.builder()
                 .gameId(gameId)
-                .attackGamePokemonId(attackGamePokemonId)
-                .defenseGamePokemonId(defenseGamePokemonId)
+                .attackPlayerPokemonId(attackPlayerPokemonId)
+                .defensePlayerPokemonId(defensePlayerPokemonId)
                 .attackSkillId(attackSkillId)
                 .build();
 
@@ -146,7 +147,7 @@ class GameWSControllerIntegrationTest {
         assertNotNull(updatedGameData);
         
         // Verify at least one pokemon took damage or was healed
-        boolean hpChanged = updatedGameData.getGamePokemons().stream()
+        boolean hpChanged = updatedGameData.getGame().getGamePokemonDTOList().stream()
                 .anyMatch(pokemonDTO -> pokemonDTO.getHp() != GameService.GAME_POKEMON_HP);
         assertTrue(hpChanged, "At least one pokemon's HP should have changed after the move");
     }

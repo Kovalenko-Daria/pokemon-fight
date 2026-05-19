@@ -35,4 +35,8 @@ public class PlayerPokemon {
     @OneToOne
     @JoinColumn(name = "pokemon_transaction_id")
     private PokemonTransaction transaction;
+
+    public boolean getAva() {
+        return false;
+    }
 }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.configs.WebSocketConfig;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
 import ru.kovalenko.pokemon_fight.model.GameDTO;
 import ru.kovalenko.pokemon_fight.model.StartGameDTO;
 import ru.kovalenko.pokemon_fight.services.GameService;
@@ -44,7 +45,7 @@ public class GameRESTController {
      * @param startGameDTO necessary data for creating new game
      */
     @PostMapping(START_GAME_PATH)
-    public ResponseEntity<GameDTO> startGame(@RequestBody @Validated StartGameDTO startGameDTO) throws NotFoundException {
+    public ResponseEntity<GameDTO> startGame(@RequestBody @Validated StartGameDTO startGameDTO) throws NotFoundException, UnavailableGameException {
         GameDTO gameDTO = gameService.startGame(startGameDTO);
         log.info("Game " + gameDTO.getId() + " is created");
         URI location = ServletUriComponentsBuilder

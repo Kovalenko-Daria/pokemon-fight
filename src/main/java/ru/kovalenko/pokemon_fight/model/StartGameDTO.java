@@ -15,7 +15,7 @@ import java.util.UUID;
 public class StartGameDTO {
 
     @NotNull
-    private UUID playerPokemonId;
+    private Integer size;
 
     @NotNull
     private GameType gameType;

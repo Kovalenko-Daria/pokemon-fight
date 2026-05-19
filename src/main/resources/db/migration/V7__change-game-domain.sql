@@ -33,7 +33,7 @@ CREATE TABLE game_player(
 );
 
 INSERT INTO game_player (game_id, player_id)
-SELECT DISTINCT (game_pokemon.game_id, player_pokemon.player_id)
+SELECT DISTINCT game_pokemon.game_id, player_pokemon.player_id
 FROM game_pokemon JOIN player_pokemon ON game_pokemon.player_pokemon_id = player_pokemon.id;
 
 ALTER TABLE game_action

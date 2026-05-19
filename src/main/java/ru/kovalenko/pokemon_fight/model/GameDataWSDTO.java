@@ -14,5 +14,4 @@ import java.util.List;
 @AllArgsConstructor
 public class GameDataWSDTO extends WSDTO {
     private GameDTO game;
-    private List<GamePokemonDTO> gamePokemons;
 }

@@ -58,9 +58,6 @@ class PlayerControllerIntegrationTest {
     GameRepository gameRepository;
 
     @Autowired
-    GamePokemonRepository gamePokemonRepository;
-
-    @Autowired
     PlayerPokemonMapper playerPokemonMapper;
 
     @Test
@@ -229,11 +226,11 @@ class PlayerControllerIntegrationTest {
                 .status(GameStatus.NEW)
                 .type(GameType.COMPUTER)
                 .build());
-        GamePokemon gamePokemon = gamePokemonRepository.save(GamePokemon.builder()
+        GamePokemon gamePokemon = GamePokemon.builder()
                         .hp(100)
                         .game(game)
                         .playerPokemon(playerPokemon)
-                .build());
+                .build();
         List<GameDTO> gameList = playerController.getPlayerCurrentGames(player.getId());
         assertFalse(gameList.isEmpty());
         assertEquals(1, gameList.size());

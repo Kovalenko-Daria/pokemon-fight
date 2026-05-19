@@ -7,18 +7,16 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.mappers.SkillMapper;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameActionWSDTO;
-import ru.kovalenko.pokemon_fight.repositories.GamePokemonRepository;
-import ru.kovalenko.pokemon_fight.repositories.GameRepository;
-import ru.kovalenko.pokemon_fight.repositories.SkillRepository;
+import ru.kovalenko.pokemon_fight.repositories.*;
 
 @Component
 @RequiredArgsConstructor
 public class GameActionUtil {
 
-    private final GameRepository gameRepository;
-    private final GamePokemonRepository gamePokemonRepository;
+    private final GameRepositoryUtil gameRepositoryUtil;
+    private final PlayerPokemonRepositoryUtil playerPokemonRepositoryUtil;
 
-    private final SkillRepository skillRepository;
+    private final SkillRepositoryUtil skillRepositoryUtil;
     private final SkillMapper skillMapper;
 
     public GameAction gameActionDTOToGameAction(GameActionDTO gameActionDTO) throws NotFoundException {
@@ -26,22 +24,18 @@ public class GameActionUtil {
             return null;
         }
         return GameAction.builder()
-                .attackSkill(skillRepository.findById(gameActionDTO.getAttackSkillId())
-                        .orElseThrow(NotFoundException::new))
-                .attackPokemon(gamePokemonRepository.findById(gameActionDTO.getAttackGamePokemonId())
-                        .orElseThrow(NotFoundException::new))
-                .defensePokemon(gamePokemonRepository.findById(gameActionDTO.getDefenseGamePokemonId())
-                        .orElseThrow(NotFoundException::new))
-                .game(gameRepository.findById(gameActionDTO.getGameId())
-                        .orElseThrow(NotFoundException::new))
+                .attackSkill(skillRepositoryUtil.getSkillBySkillId(gameActionDTO.getAttackSkillId()))
+                .attackPokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getAttackPlayerPokemonId()))
+                .defensePokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getDefensePlayerPokemonId()))
+                .game(gameRepositoryUtil.getGameByGameId(gameActionDTO.getGameId()))
                 .build();
     }
 
     public GameActionWSDTO gameActionDTOToWSDTO(GameActionDTO gameActionDTO) throws NotFoundException {
         return GameActionWSDTO.builder()
-                .attackGamePokemonId(gameActionDTO.getAttackGamePokemonId())
-                .attackSkill(skillMapper.skillToSkillDTO(skillRepository.findById(gameActionDTO.getAttackSkillId()).orElseThrow(NotFoundException::new)))
-                .defenseGamePokemonId(gameActionDTO.getDefenseGamePokemonId())
+                .attackPlayerPokemonId(gameActionDTO.getAttackPlayerPokemonId())
+                .attackSkill(skillMapper.skillToSkillDTO(skillRepositoryUtil.getSkillBySkillId(gameActionDTO.getAttackSkillId())))
+                .defensePlayerPokemonId(gameActionDTO.getDefensePlayerPokemonId())
                 .build();
     }
 }
