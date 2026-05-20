@@ -14,7 +14,6 @@ import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.*;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 
@@ -61,9 +60,9 @@ public class GameService {
     private final GameActionRepository gameActionRepository;
     private final GameActionUtil gameActionMapper;
     private final ApplicationEventPublisher publisher;
-    private final ObjectMapper mapper;
     private final GamePlayerRepository gamePlayerRepository;
     private final GamePlayerRepositoryUtil gamePlayerRepositoryUtil;
+    private final PlayerPokemonMapper playerPokemonMapper;
 
     /**
      * Handles starting of the game.
@@ -75,6 +74,7 @@ public class GameService {
                 .type(startGameDTO.getGameType())
                 .status(NEW_GAME_STATUS)
                 .size(startGameDTO.getSize())
+                .gamePokemonList(new ArrayList<>())
                 .build());
         if (newGame.getType() == GameType.COMPUTER) {
             return gameMapper.gameToGameDTO(addComputerPokemon(newGame));
@@ -83,34 +83,38 @@ public class GameService {
     }
 
     @Transactional
-    public GameDataWSDTO addPlayerPokemon(PlayerEnterGameDTO playerEnterGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
-        Game game = gameRepositoryUtil.getGameByGameId(playerEnterGameDTO.getGameId());
-        Player player = playerRepositoryUtil.getPlayerByPlayerId(playerEnterGameDTO.getPlayerId());
-        if (playerEnterGameDTO.getPlayerPokemonIds().size() != game.getSize()) {
+    public void addPlayerPokemon(UUID gameId, JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
+        Game game = gameRepositoryUtil.getGameByGameId(gameId);
+        Player player = playerRepositoryUtil.getPlayerByPlayerId(joinGameDTO.getPlayerId());
+        if (joinGameDTO.getPlayerPokemonIdList().size() != game.getSize()) {
             throw new WrongAmountPokemonException();
         }
-        List<GamePokemon> gamePokemonList = game.getGamePokemonList();
-        for (UUID playerPokemonId : playerEnterGameDTO.getPlayerPokemonIds()) {
+        List<GamePokemonDTO> gamePokemonList = game.getGamePokemonList();
+        for (UUID playerPokemonId : joinGameDTO.getPlayerPokemonIdList()) {
             PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonId);
-            if (!playerPokemon.getPlayer().getId().equals(playerEnterGameDTO.getPlayerId())) {
+            if (!playerPokemon.getPlayer().getId().equals(joinGameDTO.getPlayerId())) {
                 throw new UnavailableItemException();
             }
-            gamePokemonList.add(GamePokemon.builder()
-                    .game(game)
-                    .playerPokemon(playerPokemon)
-                    .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
+            gamePokemonList.add(GamePokemonDTO.builder()
+                            .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
+                            .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .build());
         }
         gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).ultimateAmt(0).build());
-        return getGameData(playerEnterGameDTO.getGameId());
     }
 
     /**
      * Handles returning info about the game.
      * @param gameId identifier of the game
      */
-    public GameDataWSDTO joinGame(UUID gameId, UUID playerId) throws NotFoundException {
-        gamePlayerRepositoryUtil.getGamePlayerByGameIdAndPlayerId(gameId, playerId);
+    public GameDataWSDTO joinGame(UUID gameId, JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
+        List<GamePlayer> gamePlayers = gamePlayerRepository.findAllByGameId(gameId);
+        if (gamePlayers.size() == 2) {
+            gamePlayerRepositoryUtil.getGamePlayerByGameIdAndPlayerId(gameId, joinGameDTO.getPlayerId());
+        }
+        else {
+            addPlayerPokemon(gameId, joinGameDTO);
+        }
         return getGameData(gameId);
     }
 
@@ -129,13 +133,13 @@ public class GameService {
     public GameActionDTO createMoveComputer(UUID gameId) throws NotFoundException {
         UUID computerId = playerRepository.findByNickname(COMPUTER_NICKNAME).getId();
         Game game = gameRepositoryUtil.getGameByGameId(gameId);
-        List<GamePokemon> computerGamePokemons = game.getGamePokemonList()
+        List<GamePokemonDTO> computerGamePokemons = game.getGamePokemonList()
                 .stream()
-                .filter(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayer().getId().equals(computerId) && gamePokemon.getHp() > 0)
+                .filter(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayerId().equals(computerId) && gamePokemon.getHp() > 0)
                 .toList();
-        List<GamePokemon> playerGamePokemons = game.getGamePokemonList()
+        List<GamePokemonDTO> playerGamePokemons = game.getGamePokemonList()
                 .stream()
-                .filter(gamePokemon -> !gamePokemon.getPlayerPokemon().getPlayer().getId().equals(computerId) && gamePokemon.getHp() > 0)
+                .filter(gamePokemon -> !gamePokemon.getPlayerPokemon().getPlayerId().equals(computerId) && gamePokemon.getHp() > 0)
                 .toList();
         int computerGamePokemonIndex = RandomUtil.getRandomInt(0, computerGamePokemons.size());
         int playerGamePokemonIndex = RandomUtil.getRandomInt(0, playerGamePokemons.size());
@@ -143,7 +147,6 @@ public class GameService {
                 .gameId(gameId)
                 .attackPlayerPokemonId(computerGamePokemons.get(computerGamePokemonIndex).getPlayerPokemon().getId())
                 .attackSkillId(computerGamePokemons.get(computerGamePokemonIndex).getPlayerPokemon()
-                        .getPokemon()
                         .getDefaultSkills()
                         .stream()
                         .findFirst()
@@ -183,7 +186,7 @@ public class GameService {
     void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
         Skill attackSkill = skillRepositoryUtil.getSkillBySkillId(playerGameActionDTO.getAttackSkillId());
         Game game = gameRepositoryUtil.getGameByGameId(playerGameActionDTO.getGameId());
-        List<GamePokemon> allGamePokemons = game.getGamePokemonList();
+        List<GamePokemonDTO> allGamePokemons = game.getGamePokemonList();
         int attackPlayerPokemonIndex = -1, defensePlayerPokemonIndex = -1;
         for (int i = 0; i < allGamePokemons.size(); i++) {
             if (allGamePokemons.get(i).getPlayerPokemon().getId().equals(playerGameActionDTO.getAttackPlayerPokemonId())) {
@@ -194,19 +197,18 @@ public class GameService {
             }
         }
         if (attackPlayerPokemonIndex == -1 || defensePlayerPokemonIndex == -1
-                || allGamePokemons.get(attackPlayerPokemonIndex).getPlayerPokemon().getPlayer().getId()
-                .equals(allGamePokemons.get(defensePlayerPokemonIndex).getPlayerPokemon().getPlayer().getId())) {
+                || allGamePokemons.get(attackPlayerPokemonIndex).getPlayerPokemon().getPlayerId()
+                .equals(allGamePokemons.get(defensePlayerPokemonIndex).getPlayerPokemon().getPlayerId())) {
             throw new UnavailableItemException();
         }
-        GamePokemon attackGamePokemon = allGamePokemons.get(attackPlayerPokemonIndex);
-        GamePokemon defenseGamePokemon = allGamePokemons.get(defensePlayerPokemonIndex);
-        Pokemon attackPokemon = attackGamePokemon.getPlayerPokemon().getPokemon();
-        List<Skill> defaultSkills = attackPokemon.getDefaultSkills()
+        GamePokemonDTO attackGamePokemon = allGamePokemons.get(attackPlayerPokemonIndex);
+        GamePokemonDTO defenseGamePokemon = allGamePokemons.get(defensePlayerPokemonIndex);
+        List<SkillDTO> defaultSkills = attackGamePokemon.getPlayerPokemon().getDefaultSkills()
                 .stream()
                 .filter(skill -> skill.getId().equals(playerGameActionDTO.getAttackSkillId()))
                 .toList();
         if (defaultSkills.isEmpty()) {
-            List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(attackGamePokemon.getPlayerPokemon().getPlayer().getId(), playerGameActionDTO.getAttackSkillId(), SkillStatus.NEW);
+            List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(attackGamePokemon.getPlayerPokemon().getPlayerId(), playerGameActionDTO.getAttackSkillId(), SkillStatus.NEW);
             if (availableSkills.isEmpty()) {
                 throw new UnavailableItemException("Unavailable item chosen");
             }
@@ -232,7 +234,7 @@ public class GameService {
         game.setStatus(GameStatus.IN_PROGRESS);
         List<UUID> playerIds = game.getGamePokemonList().stream()
                 .filter(gamePokemon -> gamePokemon.getHp() > 0)
-                .map(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayer().getId())
+                .map(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayerId())
                 .distinct()
                 .toList();
         if (playerIds.size() <= 1){
@@ -245,12 +247,13 @@ public class GameService {
                 PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreLessThanEqualOrderByNumberDesc(winnerPlayer.getScore());
                 winnerPlayer.setPlayerLevel(playerLevel);
                 playerRepository.save(winnerPlayer);
-                List<PlayerPokemon> winnerPlayerPokemons = game.getGamePokemonList()
+                List<PlayerPokemonDTO> winnerPlayerPokemons = game.getGamePokemonList()
                         .stream()
-                        .filter(gamePokemon -> gamePokemon.getHp() > 0 && gamePokemon.getPlayerPokemon().getPlayer().getId().equals(winnerPlayer.getId()))
-                        .map(GamePokemon::getPlayerPokemon)
+                        .filter(gamePokemon -> gamePokemon.getHp() > 0 && gamePokemon.getPlayerPokemon().getPlayerId().equals(winnerPlayer.getId()))
+                        .map(GamePokemonDTO::getPlayerPokemon)
                         .toList();
-                for (PlayerPokemon playerPokemon : winnerPlayerPokemons) {
+                for (PlayerPokemonDTO playerPokemonDTO : winnerPlayerPokemons) {
+                    PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonDTO.getId());
                     playerPokemon.setWinAmt(playerPokemon.getWinAmt() + 1);
                     PokemonLevel pokemonLevel = pokemonLevelRepository.findFirstByStartWinAmtLessThanEqualOrderByNumberDesc(playerPokemon.getWinAmt());
                     playerPokemon.setPokemonLevel(pokemonLevel);
@@ -267,20 +270,20 @@ public class GameService {
      */
     private Game addComputerPokemon(Game game) throws UnavailableGameException {
         Player computer = playerRepository.findByNickname(COMPUTER_NICKNAME);
-        List<PlayerPokemon> computerPokemons = new ArrayList<>(playerPokemonRepository.findAllByPlayerId(computer.getId())
+        List<PlayerPokemonDTO> computerPokemons = new ArrayList<>(playerPokemonRepository.findAllByPlayerId(computer.getId())
                 .stream()
                 .filter(playerPokemon -> playerPokemon.getPokemon().getAvailable() == true)
+                .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
                 .toList());
         if (computerPokemons.size() < game.getSize()) {
             throw new UnavailableGameException();
         }
         Collections.shuffle(computerPokemons);
-        List<GamePokemon> gamePokemons = game.getGamePokemonList();
+        List<GamePokemonDTO> gamePokemons = game.getGamePokemonList();
         for (int i = 0; i < game.getSize(); i++) {
-            gamePokemons.add(GamePokemon.builder()
+            gamePokemons.add(GamePokemonDTO.builder()
                             .playerPokemon(computerPokemons.get(i))
-                            .game(game)
-                            .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel().getNumber())
+                            .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel())
                     .build());
         }
         game.setGamePokemonList(gamePokemons);

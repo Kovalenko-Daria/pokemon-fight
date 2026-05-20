@@ -6,9 +6,11 @@ import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import org.hibernate.type.SqlTypes;
+import ru.kovalenko.pokemon_fight.model.GamePokemonDTO;
 import ru.kovalenko.pokemon_fight.model.GameStatus;
 import ru.kovalenko.pokemon_fight.model.GameType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -41,5 +43,5 @@ public class Game {
     private Integer size;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    private List<GamePokemon> gamePokemonList;
+    private List<GamePokemonDTO> gamePokemonList = new ArrayList<>();;
 }

@@ -1,6 +1,7 @@
 package ru.kovalenko.pokemon_fight.controllers;
 
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,11 +12,9 @@ import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
 import ru.kovalenko.pokemon_fight.entities.Pokemon;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
-import ru.kovalenko.pokemon_fight.model.GameDTO;
-import ru.kovalenko.pokemon_fight.model.GameDataWSDTO;
-import ru.kovalenko.pokemon_fight.model.GameType;
-import ru.kovalenko.pokemon_fight.model.PokemonType;
-import ru.kovalenko.pokemon_fight.model.StartGameDTO;
+import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongAmountPokemonException;
+import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.PlayerLevelRepository;
 import ru.kovalenko.pokemon_fight.repositories.PlayerPokemonRepository;
 import ru.kovalenko.pokemon_fight.repositories.PlayerRepository;
@@ -25,6 +24,7 @@ import ru.kovalenko.pokemon_fight.services.GameService;
 import ru.kovalenko.pokemon_fight.services.PlayerService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests that the controller integrates properly with GameService and database.
  * WebSocket messaging is tested indirectly through service layer verification.
  */
+
 @SpringBootTest
 @ActiveProfiles("test")
 class GameWSControllerIntegrationTest {
@@ -87,20 +88,26 @@ class GameWSControllerIntegrationTest {
         GameDTO gameDTO = gameService.startGame(startGameDTO);
         UUID gameId = gameDTO.getId();
 
+        // Create join game DTO
+        JoinGameDTO joinGameDTO = JoinGameDTO.builder()
+                .playerId(player.getId())
+                .playerPokemonIdList(List.of(playerPokemon.getId()))
+                .build();
+
         // Test: joinGame should be able to retrieve game data without exceptions
-        assertDoesNotThrow(() -> gameWSController.joinGame(gameId));
+        assertDoesNotThrow(() -> gameWSController.joinGame(gameId, joinGameDTO));
 
         // Verify game data can be retrieved
         GameDataWSDTO gameData = gameService.getGameData(gameId);
         assertNotNull(gameData);
         assertEquals(gameId, gameData.getGame().getId());
-        assertEquals(1, gameData.getGame().getGamePokemonDTOList().size());
+        assertEquals(2, gameData.getGame().getGamePokemonDTOList().size());
     }
 
     @Test
     @Rollback
     @Transactional
-    void testMoveGame_verifyActionProcessing() throws NotFoundException, UnavailableGameException {
+    void testMoveGame_verifyActionProcessing() throws NotFoundException, UnavailableGameException, WrongAmountPokemonException, UnavailableItemException {
         // Setup test data
         Player player = playerRepository.save(Player.builder()
                 .nickname("testUser")
@@ -125,10 +132,22 @@ class GameWSControllerIntegrationTest {
         GameDTO gameDTO = gameService.startGame(startGameDTO);
         UUID gameId = gameDTO.getId();
 
+        // Create join game DTO
+        JoinGameDTO joinGameDTO = JoinGameDTO.builder()
+                .playerId(player.getId())
+                .playerPokemonIdList(List.of(playerPokemon.getId()))
+                .build();
+
+        // Test: joinGame should be able to retrieve game data without exceptions
+        gameWSController.joinGame(gameId, joinGameDTO);
         // Get game data for move action
         GameDataWSDTO gameData = gameService.getGameData(gameId);
-        UUID attackPlayerPokemonId = gameData.getGame().getGamePokemonDTOList().get(0).getPlayerPokemon().getId();
-        UUID defensePlayerPokemonId = gameData.getGame().getGamePokemonDTOList().get(1).getPlayerPokemon().getId();
+        UUID attackPlayerPokemonId = playerPokemon.getId();
+        UUID defensePlayerPokemonId = gameData.getGame().getGamePokemonDTOList()
+                .stream()
+                .filter(pokemonDTO -> !pokemonDTO.getPlayerPokemon().getId().equals(attackPlayerPokemonId))
+                .findFirst()
+                .get().getPlayerPokemon().getId();
         UUID attackSkillId = pokemon.getDefaultSkills().iterator().next().getId();
 
         // Create move action DTO

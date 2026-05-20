@@ -52,18 +52,23 @@ class GameWSControllerTest {
 
     @Test
     void testJoinGame() throws Exception {
+        JoinGameDTO joinGameDTO = new JoinGameDTO();
+        joinGameDTO.setPlayerId(UUID.randomUUID());
+        
+        given(gameService.joinGame(gameId, joinGameDTO)).willReturn(gameData);
         given(gameService.getGameData(gameId)).willReturn(gameData);
         given(objectMapper.writeValueAsString(any())).willReturn("{\"type\":\"GAME_UPDATE\"}");
 
-        controller.joinGame(gameId);
+        controller.joinGame(gameId, joinGameDTO);
 
+        verify(gameService).joinGame(gameId, joinGameDTO);
         verify(gameService).getGameData(gameId);
-        
+
         ArgumentCaptor<WSMessageDTO> messageCaptor = ArgumentCaptor.forClass(WSMessageDTO.class);
         ArgumentCaptor<String> destinationCaptor = ArgumentCaptor.forClass(String.class);
-        
+
         verify(messagingTemplate).convertAndSend(destinationCaptor.capture(), messageCaptor.capture());
-        
+
         assertEquals(GameWSController.GAME_UPDATE_PATH + gameId, destinationCaptor.getValue());
         WSMessageDTO capturedMessage = messageCaptor.getValue();
         assertNotNull(capturedMessage);
@@ -79,8 +84,19 @@ class GameWSControllerTest {
         actionDTO.setAttackSkillId(UUID.randomUUID());
         actionDTO.setDefensePlayerPokemonId(UUID.randomUUID());
 
+        SkillDTO skillDTO = SkillDTO.builder()
+                .id(UUID.randomUUID())
+                .name("Test Skill")
+                .heal(0)
+                .harm(100)
+                .price(0)
+                .cooldown(1)
+                .imageName("test.png")
+                .build();
+
         GameActionWSDTO wsActionDTO = new GameActionWSDTO();
         wsActionDTO.setAttackPlayerPokemonId(actionDTO.getAttackPlayerPokemonId());
+        wsActionDTO.setAttackSkill(skillDTO);
         wsActionDTO.setDefensePlayerPokemonId(actionDTO.getDefensePlayerPokemonId());
 
         GameDataWSDTO updatedGameData = new GameDataWSDTO();
@@ -97,9 +113,9 @@ class GameWSControllerTest {
 
         ArgumentCaptor<String> destinationCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<WSMessageDTO> messageCaptor = ArgumentCaptor.forClass(WSMessageDTO.class);
-        
+
         verify(messagingTemplate, times(2)).convertAndSend(destinationCaptor.capture(), messageCaptor.capture());
-        
+
         assertEquals(2, destinationCaptor.getAllValues().size());
         assertEquals(GameWSController.GAME_UPDATE_PATH + gameId, destinationCaptor.getAllValues().get(0));
         assertEquals(GameWSController.GAME_UPDATE_PATH + gameId, destinationCaptor.getAllValues().get(1));

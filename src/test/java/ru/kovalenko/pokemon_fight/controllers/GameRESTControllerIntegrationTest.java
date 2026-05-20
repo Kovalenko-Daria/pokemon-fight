@@ -65,6 +65,7 @@ class GameRESTControllerIntegrationTest {
                 .build());
         StartGameDTO testStartGameDTO = StartGameDTO.builder()
                 .gameType(GameType.COMPUTER)
+                .size(1)
                 .build();
         ResponseEntity<GameDTO> newGame = gameRESTController.startGame(testStartGameDTO);
         assertTrue(newGame.hasBody());

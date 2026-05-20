@@ -70,12 +70,14 @@ class GameRESTControllerTest {
                 .id(UUID.randomUUID())
                 .type(GameType.COMPUTER)
                 .status(GameStatus.NEW)
+                .size(1)
                 .build();
     }
 
     StartGameDTO testStartGameDTO() {
         return StartGameDTO.builder()
                 .gameType(GameType.COMPUTER)
+                .size(1)
                 .build();
     }
 }

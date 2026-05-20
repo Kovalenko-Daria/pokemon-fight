@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongAmountPokemonException;
 import ru.kovalenko.pokemon_fight.utils.GameActionUtil;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.services.GameService;
@@ -70,7 +71,9 @@ public class GameWSController {
      * @param gameId identifier of the gama which is joined
      */
     @MessageMapping(JOIN_GAME_PATH)
-    public void joinGame(@DestinationVariable UUID gameId) throws NotFoundException {
+    public void joinGame(@DestinationVariable UUID gameId,
+                         @Payload @Validated JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
+        gameService.joinGame(gameId, joinGameDTO);
         sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.getGameData(gameId), "join game ");
     }
 

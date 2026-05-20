@@ -21,6 +21,10 @@ public class PlayerPokemonDTO {
     @NotBlank
     private String name;
 
+    private UUID playerId;
+
+    private UUID pokemonId;
+
     private Integer winAmt;
 
     private PokemonType pokemonType;
