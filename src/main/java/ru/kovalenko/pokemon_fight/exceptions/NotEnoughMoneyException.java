@@ -6,6 +6,7 @@ import ru.kovalenko.pokemon_fight.services.ShopService;
 
 /**
  * Exception to handle situation when player does not have enough money to pay for item in shop.
+ *
  * @author da.d.kovalenko
  * @see ShopService
  */

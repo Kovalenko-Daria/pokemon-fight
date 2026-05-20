@@ -48,6 +48,7 @@ public class ShopController {
 
     /**
      * Handles request to buy skill.
+     *
      * @param playerSkillBuyDTO necessary data for buying skill
      */
     @PostMapping(SHOP_BUY_SKILL_PATH)
@@ -72,6 +73,7 @@ public class ShopController {
 
     /**
      * Handles request to return skill to shop.
+     *
      * @param playerSkillId identifier of returning skill
      */
     @PostMapping(SHOP_RETURN_SKILL_ID_PATH)
@@ -83,6 +85,7 @@ public class ShopController {
 
     /**
      * Handles request to buy pokemon.
+     *
      * @param playerPokemonBuyDTO necessary data for buying pokemon
      */
     @PostMapping(SHOP_BUY_POKEMON_PATH)

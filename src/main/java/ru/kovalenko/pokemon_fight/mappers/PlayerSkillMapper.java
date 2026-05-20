@@ -20,7 +20,7 @@ public class PlayerSkillMapper {
                 .skill(skillMapper.skillToSkillDTO(playerSkill.getSkill()))
                 .status(playerSkill.getStatus())
                 .buyTransactionId(playerSkill.getBuyTransaction().getId())
-                .returnTransactionId((playerSkill.getReturnTransaction() != null)?
+                .returnTransactionId((playerSkill.getReturnTransaction() != null) ?
                         playerSkill.getReturnTransaction().getId() : null)
                 .build();
     }

@@ -73,6 +73,7 @@ public class PlayerService {
 
     /**
      * Handles entering account by nickname.
+     *
      * @param playerDTO data including nickname of player
      */
     public Optional<PlayerDTO> getPlayerByNickname(PlayerDTO playerDTO) {
@@ -81,6 +82,7 @@ public class PlayerService {
 
     /**
      * Handles returning info about player.
+     *
      * @param playerId identifier of the player
      */
     public Optional<PlayerDTO> getPlayerById(UUID playerId) {
@@ -89,6 +91,7 @@ public class PlayerService {
 
     /**
      * Handles registering account by nickname.
+     *
      * @param playerDTO data including nickname of player
      */
     public PlayerDTO postPlayer(PlayerDTO playerDTO) throws InvalidDataException, NotFoundException, UnavailableItemException {
@@ -96,11 +99,11 @@ public class PlayerService {
             throw new InvalidDataException();
         }
         Player player = Player.builder()
-                        .nickname(playerDTO.getNickname())
-                        .coinAmt(START_COIN_AMT)
-                        .score(START_SCORE)
-                        .playerLevel(playerLevelRepository.findByNumber(START_PLAYER_LEVEL))
-                       .build();
+                .nickname(playerDTO.getNickname())
+                .coinAmt(START_COIN_AMT)
+                .score(START_SCORE)
+                .playerLevel(playerLevelRepository.findByNumber(START_PLAYER_LEVEL))
+                .build();
         Player savedPlayer = playerRepository.save(player);
         shopService.initPokemon(savedPlayer.getId());
         return playerMapper.playerToPlayerDTO(savedPlayer);
@@ -108,13 +111,14 @@ public class PlayerService {
 
     /**
      * Handles returning list of player pokemons.
+     *
      * @param playerId identifier of the player
      */
     public List<PlayerPokemonDTO> getPlayerPokemons(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
         }
-        return  playerPokemonRepository.findAllByPlayerId(playerId)
+        return playerPokemonRepository.findAllByPlayerId(playerId)
                 .stream()
                 .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
                 .toList();
@@ -122,13 +126,14 @@ public class PlayerService {
 
     /**
      * Handles returning list of player skills.
+     *
      * @param playerId identifier of the player
      */
     public List<PlayerSkillDTO> getPlayerSkills(UUID playerId) throws NotFoundException {
         if (playerRepository.findById(playerId).isEmpty()) {
             throw new NotFoundException();
         }
-        return  playerSkillRepository.findAllByPlayerIdAndStatus(playerId, SkillStatus.NEW)
+        return playerSkillRepository.findAllByPlayerIdAndStatus(playerId, SkillStatus.NEW)
                 .stream()
                 .map(playerSkillMapper::playerSkillToPlayerSkillDTO)
                 .toList();
@@ -136,10 +141,12 @@ public class PlayerService {
 
     /**
      * Handles returning list of top players.
-     * @param limit amount of players in the list
+     *
+     * @param limit  amount of players in the list
      * @param offset amount of the players which are skipped
      */
-    public List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset) {;
+    public List<PlayerTopDTO> getPlayerTop(Integer limit, Integer offset) {
+        ;
         return playerRepository.findAll(buildPageRequest(limit, offset)).getContent()
                 .stream()
                 .map(playerMapper::playerToPlayerTopDTO)
@@ -148,6 +155,7 @@ public class PlayerService {
 
     /**
      * Handles changing name of player pokemon.
+     *
      * @param playerPokemonDTO data including new name of player pokemon
      */
     public List<PlayerPokemonDTO> changePlayerPokemon(PlayerPokemonDTO playerPokemonDTO) throws NotFoundException {
@@ -162,6 +170,7 @@ public class PlayerService {
 
     /**
      * Handles returning list of player active games.
+     *
      * @param playerId identifier of the player
      */
     public List<GameDTO> getPlayerCurrentGames(UUID playerId) throws NotFoundException {
@@ -175,7 +184,8 @@ public class PlayerService {
 
     /**
      * Helps to build request for pageable object.
-     * @param limit amount of players in the list
+     *
+     * @param limit  amount of players in the list
      * @param offset amount of the players which are skipped
      */
     public PageRequest buildPageRequest(Integer limit, Integer offset) {

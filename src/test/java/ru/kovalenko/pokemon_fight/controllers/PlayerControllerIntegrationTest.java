@@ -100,18 +100,18 @@ class PlayerControllerIntegrationTest {
     @Test
     void testGetPlayerPokemons() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
-                        .nickname("testUser")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
-                        .score(0)
-                        .coinAmt(1000)
+                .nickname("testUser")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
                 .build());
         Pokemon pokemon = pokemonRepository.findByPokemonType(PokemonType.FIRE);
         playerPokemonRepository.save(PlayerPokemon.builder()
                 .player(player)
                 .pokemon(pokemon)
-                        .name(ShopService.NEW_POKEMON_NAME)
-                        .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
-                        .winAmt(0)
+                .name(ShopService.NEW_POKEMON_NAME)
+                .pokemonLevel(pokemonLevelRepository.findByNumber(ShopService.START_POKEMON_LEVEL))
+                .winAmt(0)
                 .build());
         List<PlayerPokemonDTO> playerPokemonList = playerController.getPlayerPokemonList(player.getId());
         assertFalse(playerPokemonList.isEmpty());
@@ -151,10 +151,10 @@ class PlayerControllerIntegrationTest {
     @Test
     void testGetPlayerSkills() throws NotFoundException {
         Player player = playerRepository.save(Player.builder()
-                        .nickname("testUserWithSkills")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
-                        .score(0)
-                        .coinAmt(1000)
+                .nickname("testUserWithSkills")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(0)
+                .coinAmt(1000)
                 .build());
         Skill skill = skillRepository.save(Skill.builder()
                 .name("Test Skill")
@@ -165,11 +165,11 @@ class PlayerControllerIntegrationTest {
                 .cooldown(1000)
                 .build());
         SkillTransaction transaction = skillTransactionRepository.save(SkillTransaction.builder()
-                        .player(player)
-                        .skill(skill)
-                        .payAmt(100)
-                        .type(TransactionType.BUY_SKILL)
-                        .build());
+                .player(player)
+                .skill(skill)
+                .payAmt(100)
+                .type(TransactionType.BUY_SKILL)
+                .build());
         playerSkillRepository.save(PlayerSkill.builder()
                 .player(player).skill(skill)
                 .buyTransaction(transaction)
@@ -187,16 +187,16 @@ class PlayerControllerIntegrationTest {
     @Test
     void testGetPlayerTopList() {
         playerRepository.save(Player.builder()
-                        .nickname("topPlayer1")
-                        .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
-                        .score(100)
-                        .coinAmt(500)
+                .nickname("topPlayer1")
+                .playerLevel(playerLevelRepository.findByNumber(PlayerService.START_PLAYER_LEVEL))
+                .score(100)
+                .coinAmt(500)
                 .build());
         playerRepository.save(Player.builder()
-                        .nickname("topPlayer2")
-                        .playerLevel(playerLevelRepository.findByNumber(2))
-                        .score(200)
-                        .coinAmt(600)
+                .nickname("topPlayer2")
+                .playerLevel(playerLevelRepository.findByNumber(2))
+                .score(200)
+                .coinAmt(600)
                 .build());
         List<PlayerTopDTO> playerTopList = playerController.getPlayerTopList(5, 0);
         assertFalse(playerTopList.isEmpty());
@@ -233,7 +233,6 @@ class PlayerControllerIntegrationTest {
         assertEquals(1, gameList.size());
         assertEquals(game.getId(), gameList.get(0).getId());
     }
-
 
 
 }

@@ -43,5 +43,6 @@ public class Game {
     private Integer size;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    private List<GamePokemonDTO> gamePokemonList = new ArrayList<>();;
+    private List<GamePokemonDTO> gamePokemonList = new ArrayList<>();
+    ;
 }

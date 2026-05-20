@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 /**
  * Exception to handle invalid identifiers
+ *
  * @author da.d.kovalenko
  */
 

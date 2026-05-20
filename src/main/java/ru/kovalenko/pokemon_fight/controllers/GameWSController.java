@@ -21,6 +21,7 @@ import java.util.UUID;
 
 /**
  * WebSocket controller for processing player actions.
+ *
  * @author da.d.kovalenko
  * @see Controller
  * @see GameService
@@ -68,6 +69,7 @@ public class GameWSController {
 
     /**
      * Handles message of joining game.
+     *
      * @param gameId identifier of the gama which is joined
      */
     @MessageMapping(JOIN_GAME_PATH)
@@ -79,7 +81,8 @@ public class GameWSController {
 
     /**
      * Handles message with player move in the game.
-     * @param gameId identifier of the gama where action is done
+     *
+     * @param gameId              identifier of the gama where action is done
      * @param playerGameActionDTO object with description of the player move
      */
     @MessageMapping(MOVE_GAME_PATH)
@@ -91,11 +94,12 @@ public class GameWSController {
 
     /**
      * Handles sending message to user.
-     * @param gameId identifier of the gama where action is done
-     * @param gameData object with description of the game status
+     *
+     * @param gameId    identifier of the gama where action is done
+     * @param gameData  object with description of the game status
      * @param logPrefix start of log message
      */
-    public void sendMessage(UUID gameId, WSMessageType type,  WSDTO gameData, String logPrefix) {
+    public void sendMessage(UUID gameId, WSMessageType type, WSDTO gameData, String logPrefix) {
         WSMessageDTO message = WSMessageDTO.builder()
                 .type(type)
                 .data(gameData)

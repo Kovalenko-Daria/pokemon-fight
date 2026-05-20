@@ -42,6 +42,7 @@ public class GameRESTController {
 
     /**
      * Handles request to start game.
+     *
      * @param startGameDTO necessary data for creating new game
      */
     @PostMapping(START_GAME_PATH)

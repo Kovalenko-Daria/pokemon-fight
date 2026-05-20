@@ -6,6 +6,7 @@ import ru.kovalenko.pokemon_fight.services.ShopService;
 
 /**
  * Exception to handle returning back used item
+ *
  * @author da.d.kovalenko
  * @see ShopService
  */

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PlayerSkillRepository extends JpaRepository<PlayerSkill, UUID> {
-    List<PlayerSkill> findAllByPlayerId(UUID playerId);
     List<PlayerSkill> findAllByPlayerIdAndSkillIdAndStatus(UUID playerId, UUID skillId, SkillStatus skillStatus);
+
     List<PlayerSkill> findAllByPlayerIdAndStatus(UUID playerId, SkillStatus skillStatus);
 }

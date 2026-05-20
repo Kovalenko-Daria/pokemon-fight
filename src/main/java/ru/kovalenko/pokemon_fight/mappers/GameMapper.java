@@ -20,7 +20,7 @@ public class GameMapper {
                 .type(game.getType())
                 .status(game.getStatus())
                 .size(game.getSize())
-                .winnerPlayerDTO((game.getWinnerPlayer() != null)? playerMapper.playerToPlayerDTO(game.getWinnerPlayer()): null)
+                .winnerPlayerDTO((game.getWinnerPlayer() != null) ? playerMapper.playerToPlayerDTO(game.getWinnerPlayer()) : null)
                 .gamePokemonDTOList(game.getGamePokemonList())
                 .build();
     }

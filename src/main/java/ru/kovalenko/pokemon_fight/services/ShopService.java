@@ -58,6 +58,7 @@ public class ShopService {
 
     /**
      * Handles initing first pokemon after registration.
+     *
      * @param playerId identifier of the player
      */
     @Transactional
@@ -89,6 +90,7 @@ public class ShopService {
 
     /**
      * Handles buying skill.
+     *
      * @param playerSkillBuyDTO necessary data for buying skill
      */
     @Transactional
@@ -105,11 +107,11 @@ public class ShopService {
             throw new NotEnoughMoneyException();
         }
         SkillTransaction transaction = skillTransactionRepository.save(SkillTransaction.builder()
-                        .skill(skill.get())
-                        .player(player.get())
-                        .type(TransactionType.BUY_SKILL)
-                        .payAmt(skill.get().getPrice())
-                        .build());
+                .skill(skill.get())
+                .player(player.get())
+                .type(TransactionType.BUY_SKILL)
+                .payAmt(skill.get().getPrice())
+                .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - skill.get().getPrice());
         playerRepository.save(player.get());
 
@@ -125,6 +127,7 @@ public class ShopService {
 
     /**
      * Handles returning skill.
+     *
      * @param playerSkillId identifier of returning skill
      */
     @Transactional
@@ -152,6 +155,7 @@ public class ShopService {
 
     /**
      * Handles buying pokemon.
+     *
      * @param playerPokemonBuyDTO necessary data for buying skill
      */
     @Transactional
@@ -168,11 +172,11 @@ public class ShopService {
             throw new NotEnoughMoneyException();
         }
         PokemonTransaction transaction = pokemonTransactionRepository.save(PokemonTransaction.builder()
-                        .pokemon(pokemon.get())
-                        .player(player.get())
-                        .type(TransactionType.BUY_POKEMON)
-                        .payAmt(pokemon.get().getPrice())
-                        .build());
+                .pokemon(pokemon.get())
+                .player(player.get())
+                .type(TransactionType.BUY_POKEMON)
+                .payAmt(pokemon.get().getPrice())
+                .build());
         player.get().setCoinAmt(player.get().getCoinAmt() - pokemon.get().getPrice());
         playerRepository.save(player.get());
         return addPokemon(playerPokemonBuyDTO.getPlayerId(), playerPokemonBuyDTO.getPokemonId(), transaction.getId());
@@ -180,8 +184,9 @@ public class ShopService {
 
     /**
      * Adds new pokemon to player.
-     * @param playerId identifier of the player
-     * @param pokemonId identifier of the pokemon
+     *
+     * @param playerId      identifier of the player
+     * @param pokemonId     identifier of the pokemon
      * @param transactionId identifier of the transaction
      */
     PlayerPokemonDTO addPokemon(UUID playerId, UUID pokemonId, UUID transactionId) throws NotFoundException, UnavailableItemException {

@@ -16,6 +16,7 @@ import ru.kovalenko.pokemon_fight.services.GameService;
 
 /**
  * Listener to handle event for triggering computer move in game
+ *
  * @author da.d.kovalenko
  * @see GameService
  * @see GameEventListener
@@ -43,6 +44,7 @@ public class GameEventListener {
 
     /**
      * Handles event for triggering computer move in game
+     *
      * @param event event for triggering computer move in game
      */
     @Async

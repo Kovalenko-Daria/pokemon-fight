@@ -8,6 +8,7 @@ import ru.kovalenko.pokemon_fight.services.GameService;
 
 /**
  * Event to trigger computer move in game
+ *
  * @author da.d.kovalenko
  * @see GameService
  * @see GameEventListener

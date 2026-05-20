@@ -23,7 +23,7 @@ public class PokemonMapper {
                 .price(pokemon.getPrice())
                 .imageName(pokemon.getImageName())
                 .available(pokemon.getAvailable())
-                .defaultSkillDTOs((pokemon.getDefaultSkills() != null)?
+                .defaultSkillDTOs((pokemon.getDefaultSkills() != null) ?
                         pokemon.getDefaultSkills()
                         .stream()
                         .map(skillMapper::skillToSkillDTO)

@@ -6,6 +6,7 @@ import ru.kovalenko.pokemon_fight.services.PlayerService;
 
 /**
  * Exception to handle invalid data by business logic
+ *
  * @author da.d.kovalenko
  * @see PlayerService
  */

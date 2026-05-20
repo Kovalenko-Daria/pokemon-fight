@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public interface GamePlayerRepository extends JpaRepository<GamePlayer, UUID> {
     Optional<GamePlayer> findGamePlayerByGameIdAndPlayerId(UUID gameId, UUID playerId);
+
     List<GamePlayer> findAllByPlayerId(UUID playerId);
+
     List<GamePlayer> findAllByGameId(UUID gameId);
 }

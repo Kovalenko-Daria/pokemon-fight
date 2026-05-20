@@ -69,6 +69,7 @@ public class PlayerController {
 
     /**
      * Handles request to enter account.
+     *
      * @param playerDTO necessary data for entering account
      */
     @PostMapping(PLAYER_ENTRY_PATH)
@@ -79,6 +80,7 @@ public class PlayerController {
 
     /**
      * Handles request to return info about player.
+     *
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_PATH)
@@ -89,6 +91,7 @@ public class PlayerController {
 
     /**
      * Handles request to register new player.
+     *
      * @param playerDTO necessary data for creating account
      */
     @PostMapping(PLAYER_REGISTER_PATH)
@@ -107,6 +110,7 @@ public class PlayerController {
 
     /**
      * Handles request to return list of player pokemons.
+     *
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_POKEMON_PATH)
@@ -117,6 +121,7 @@ public class PlayerController {
 
     /**
      * Handles request to change player pokemon name.
+     *
      * @param playerPokemonDTO data about player pokemon
      */
     @PatchMapping(PLAYER_POKEMON_PATH)
@@ -127,6 +132,7 @@ public class PlayerController {
 
     /**
      * Handles request to return list of player skills.
+     *
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_ID_SKILL_PATH)
@@ -137,7 +143,8 @@ public class PlayerController {
 
     /**
      * Handles request to return list of top players.
-     * @param limit amount of players in the list
+     *
+     * @param limit  amount of players in the list
      * @param offset amount of the players which are skipped
      */
     @GetMapping(PLAYER_TOP_PATH)
@@ -149,6 +156,7 @@ public class PlayerController {
 
     /**
      * Handles request to return list of player games.
+     *
      * @param playerId indentifier of the player
      */
     @GetMapping(PLAYER_CURRENT_GAME_PATH)

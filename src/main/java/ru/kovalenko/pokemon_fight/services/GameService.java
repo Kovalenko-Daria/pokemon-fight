@@ -40,7 +40,7 @@ public class GameService {
     /**
      * Const for game start status.
      */
-    public static final GameStatus NEW_GAME_STATUS=GameStatus.NEW;
+    public static final GameStatus NEW_GAME_STATUS = GameStatus.NEW;
     /**
      * Const for computer (bot) player nickname.
      */
@@ -66,6 +66,7 @@ public class GameService {
 
     /**
      * Handles starting of the game.
+     *
      * @param startGameDTO data necessary to start new game
      */
     @Transactional
@@ -96,9 +97,9 @@ public class GameService {
                 throw new UnavailableItemException();
             }
             gamePokemonList.add(GamePokemonDTO.builder()
-                            .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
-                            .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
-                            .ultimateAmt(0)
+                    .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
+                    .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
+                    .ultimateAmt(0)
                     .build());
         }
         gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).build());
@@ -106,14 +107,14 @@ public class GameService {
 
     /**
      * Handles returning info about the game.
+     *
      * @param gameId identifier of the game
      */
     public GameDataWSDTO joinGame(UUID gameId, JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
         List<GamePlayer> gamePlayers = gamePlayerRepository.findAllByGameId(gameId);
         if (gamePlayers.size() == 2) {
             gamePlayerRepositoryUtil.getGamePlayerByGameIdAndPlayerId(gameId, joinGameDTO.getPlayerId());
-        }
-        else {
+        } else {
             addPlayerPokemon(gameId, joinGameDTO);
         }
         return getGameData(gameId);
@@ -128,6 +129,7 @@ public class GameService {
 
     /**
      * Handles creating move of computer in the game.
+     *
      * @param gameId identifier of the game
      */
     @Transactional
@@ -159,6 +161,7 @@ public class GameService {
 
     /**
      * Handles registring move of player in the game.
+     *
      * @param playerGameActionDTO data describing move
      */
     @Transactional
@@ -171,6 +174,7 @@ public class GameService {
 
     /**
      * Handles registring move of computer in the game.
+     *
      * @param playerGameActionDTO data describing move
      */
     @Transactional
@@ -182,6 +186,7 @@ public class GameService {
 
     /**
      * Handles using of the skill in the game move.
+     *
      * @param playerGameActionDTO data describing move
      */
     void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
@@ -229,6 +234,7 @@ public class GameService {
 
     /**
      * Handles updating status of the game.
+     *
      * @param game game entity
      */
     void updateGame(Game game) throws NotFoundException {
@@ -238,13 +244,13 @@ public class GameService {
                 .map(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayerId())
                 .distinct()
                 .toList();
-        if (playerIds.size() <= 1){
+        if (playerIds.size() <= 1) {
             game.setStatus(GameStatus.FINISHED);
             Player winnerPlayer = playerRepositoryUtil.getPlayerByPlayerId(playerIds.getFirst());
             game.setWinnerPlayer(winnerPlayer);
             if (!winnerPlayer.getNickname().equals(COMPUTER_NICKNAME)) {
                 winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + COIN_WIN);
-                winnerPlayer.setScore(winnerPlayer.getScore() +  SCORE_WIN);
+                winnerPlayer.setScore(winnerPlayer.getScore() + SCORE_WIN);
                 PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreLessThanEqualOrderByNumberDesc(winnerPlayer.getScore());
                 winnerPlayer.setPlayerLevel(playerLevel);
                 playerRepository.save(winnerPlayer);
@@ -261,12 +267,13 @@ public class GameService {
                     playerPokemonRepository.save(playerPokemon);
                 }
             }
-       }
+        }
         gameRepository.save(game);
     }
 
     /**
      * Handles addition of the computer pokemon.
+     *
      * @param game game entity
      */
     private Game addComputerPokemon(Game game) throws UnavailableGameException {
@@ -283,9 +290,9 @@ public class GameService {
         List<GamePokemonDTO> gamePokemons = game.getGamePokemonList();
         for (int i = 0; i < game.getSize(); i++) {
             gamePokemons.add(GamePokemonDTO.builder()
-                            .playerPokemon(computerPokemons.get(i))
-                            .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel())
-                            .ultimateAmt(0)
+                    .playerPokemon(computerPokemons.get(i))
+                    .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel())
+                    .ultimateAmt(0)
                     .build());
         }
         game.setGamePokemonList(gamePokemons);
