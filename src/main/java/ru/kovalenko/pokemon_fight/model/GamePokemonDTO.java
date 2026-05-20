@@ -14,4 +14,6 @@ public class GamePokemonDTO {
     private PlayerPokemonDTO playerPokemon;
 
     private Integer hp;
+
+    private Integer ultimateAmt;
 }

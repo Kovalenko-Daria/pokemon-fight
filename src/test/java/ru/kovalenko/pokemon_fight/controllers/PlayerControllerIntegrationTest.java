@@ -226,7 +226,6 @@ class PlayerControllerIntegrationTest {
         GamePlayer gamePlayer = GamePlayer.builder()
                 .player(player)
                 .game(game)
-                .ultimateAmt(0)
                 .build();
         gamePlayerRepository.save(gamePlayer);
         List<GameDTO> gameList = playerController.getPlayerCurrentGames(player.getId());

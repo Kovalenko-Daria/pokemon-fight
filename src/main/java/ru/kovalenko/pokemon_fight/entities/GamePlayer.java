@@ -25,5 +25,4 @@ public class GamePlayer {
     @ManyToOne
     @JoinColumn(name = "player_id")
     private Player player;
-    private Integer ultimateAmt;
 }

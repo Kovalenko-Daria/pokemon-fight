@@ -98,9 +98,10 @@ public class GameService {
             gamePokemonList.add(GamePokemonDTO.builder()
                             .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
                             .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
+                            .ultimateAmt(0)
                     .build());
         }
-        gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).ultimateAmt(0).build());
+        gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).build());
     }
 
     /**
@@ -284,13 +285,13 @@ public class GameService {
             gamePokemons.add(GamePokemonDTO.builder()
                             .playerPokemon(computerPokemons.get(i))
                             .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel())
+                            .ultimateAmt(0)
                     .build());
         }
         game.setGamePokemonList(gamePokemons);
         gamePlayerRepository.save(GamePlayer.builder()
                 .game(game)
                 .player(computer)
-                .ultimateAmt(0)
                 .build());
         return gameRepository.save(game);
     }

@@ -4,6 +4,7 @@ ADD COLUMN game_pokemon_list JSONB NOT NULL DEFAULT '[]';
 
 WITH game_pokemon_aggregate AS (
     SELECT jsonb_agg(jsonb_build_object('hp', hp,
+                                        'ultimateAmt;', 0,
                                         'playerPokemon', jsonb_build_object('id', id,
                                                                             'name', name,
                                                                             'playerId', player_id,
@@ -48,8 +49,7 @@ SELECT 'update game_pokemon_list' AS result;
 CREATE TABLE game_player(
     id UUID PRIMARY KEY,
     game_id UUID NOT NULL REFERENCES game(id),
-    player_id UUID NOT NULL REFERENCES player(id),
-    ultimate_amt INT NOT NULL DEFAULT 0
+    player_id UUID NOT NULL REFERENCES player(id)
 );
 
 INSERT INTO game_player (game_id, player_id)
