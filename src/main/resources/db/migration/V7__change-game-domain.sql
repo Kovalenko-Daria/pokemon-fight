@@ -5,6 +5,7 @@ ADD COLUMN game_pokemon_list JSONB NOT NULL DEFAULT '[]';
 WITH game_pokemon_aggregate AS (
     SELECT jsonb_agg(jsonb_build_object('hp', hp,
                                         'ultimateAmt;', 0,
+                                        'normalAmt', normal_amt,
                                         'playerPokemon', jsonb_build_object('id', id,
                                                                             'name', name,
                                                                             'playerId', player_id,
@@ -21,7 +22,8 @@ WITH game_pokemon_aggregate AS (
                 pokemon.image_name as image_name,
                 game_pokemon.hp,
                 s.default_skills as default_skills,
-                game.id as game_id
+                game.id as game_id,
+                ga.normal_amt as normal_amt
          FROM game
                   JOIN game_pokemon ON game.id=game_pokemon.game_id
                   JOIN player_pokemon ON game_pokemon.player_pokemon_id = player_pokemon.id
@@ -34,8 +36,11 @@ WITH game_pokemon_aggregate AS (
                                                             'price', skill.price,
                                                             'cooldown', skill.cooldown,
                                                             'imageName', skill.image_name)) as default_skills, pokemon_id FROM default_pokemon_skill
-                                                                                                                                   JOIN skill ON skill.id = default_pokemon_skill.skill_id
-                        GROUP BY pokemon_id) s ON s.pokemon_id = pokemon.id) t
+                                                            JOIN skill ON skill.id = default_pokemon_skill.skill_id
+                        GROUP BY pokemon_id) s ON s.pokemon_id = pokemon.id
+                  JOIN (SELECT COUNT(*) as normal_amt, attack_game_pokemon_id
+                        FROM game_action
+                        GROUP BY attack_game_pokemon_id) ga ON ga.attack_game_pokemon_id = game_pokemon.id) t
     GROUP BY t.game_id
 ),
     game_pokemon_update AS (

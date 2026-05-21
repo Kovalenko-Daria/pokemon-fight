@@ -151,11 +151,12 @@ class GameWSControllerIntegrationTest {
         UUID attackSkillId = pokemon.getDefaultSkills().iterator().next().getId();
 
         // Create move action DTO
-        ru.kovalenko.pokemon_fight.model.GameActionDTO actionDTO = ru.kovalenko.pokemon_fight.model.GameActionDTO.builder()
+        GameActionDTO actionDTO = GameActionDTO.builder()
                 .gameId(gameId)
                 .attackPlayerPokemonId(attackPlayerPokemonId)
                 .defensePlayerPokemonId(defensePlayerPokemonId)
                 .attackSkillId(attackSkillId)
+                .actionMode(GameActionMode.NORMAL)
                 .build();
 
         // Test: moveGame should process action without exceptions

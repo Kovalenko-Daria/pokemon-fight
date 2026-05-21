@@ -14,7 +14,7 @@ public class PlayerPokemonRepositoryUtil {
     private final PlayerPokemonRepository playerPokemonRepository;
 
     public PlayerPokemon getPlayerPokemonByPlayerPokemonId(UUID playerPokemonId) throws NotFoundException {
-        return playerPokemonRepository.findById(playerPokemonId)
+        return playerPokemonRepository.findByIdWithDefaultSkills(playerPokemonId)
                 .orElseThrow(NotFoundException::new);
     }
 }

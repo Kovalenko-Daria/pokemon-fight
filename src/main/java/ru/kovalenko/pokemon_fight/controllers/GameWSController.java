@@ -75,7 +75,9 @@ public class GameWSController {
     @MessageMapping(JOIN_GAME_PATH)
     public void joinGame(@DestinationVariable UUID gameId,
                          @Payload @Validated JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
+        log.info("Player " + joinGameDTO.getPlayerId() + " attempts to join game " + gameId);
         gameService.joinGame(gameId, joinGameDTO);
+        log.info("Player " + joinGameDTO.getPlayerId() + " joined game " + gameId);
         sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.getGameData(gameId), "join game ");
     }
 

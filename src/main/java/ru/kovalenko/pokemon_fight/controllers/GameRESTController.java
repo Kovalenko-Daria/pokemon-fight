@@ -2,12 +2,14 @@ package ru.kovalenko.pokemon_fight.controllers;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 import ru.kovalenko.pokemon_fight.configs.WebSocketConfig;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
@@ -46,16 +48,16 @@ public class GameRESTController {
      * @param startGameDTO necessary data for creating new game
      */
     @PostMapping(START_GAME_PATH)
-    public ResponseEntity<GameDTO> startGame(@RequestBody @Validated StartGameDTO startGameDTO) throws NotFoundException, UnavailableGameException {
+    public ResponseEntity<Void> startGame(@RequestBody @Validated StartGameDTO startGameDTO) throws NotFoundException, UnavailableGameException {
         GameDTO gameDTO = gameService.startGame(startGameDTO);
         log.info("Game " + gameDTO.getId() + " is created");
         URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest()
+                .fromCurrentServletMapping()
                 .port(8080)
-                .path(WebSocketConfig.WEB_SOCKET_PATH + GameWSController.GAME_UPDATE_PATH + gameDTO.getId())
+                .path(WebSocketConfig.PLAYER_PREFIX + GameWSController.JOIN_GAME_PATH.replace("{gameId}", gameDTO.getId().toString()))
                 .build()
                 .toUri();
         return ResponseEntity.created(location)
-                .body(gameDTO);
+                .build();
     }
 }

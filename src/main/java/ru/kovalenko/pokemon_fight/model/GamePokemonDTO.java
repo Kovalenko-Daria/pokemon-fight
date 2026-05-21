@@ -16,4 +16,6 @@ public class GamePokemonDTO {
     private Integer hp;
 
     private Integer ultimateAmt;
+
+    private Integer normalAmt;
 }

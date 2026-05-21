@@ -7,7 +7,6 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.mappers.SkillMapper;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
 import ru.kovalenko.pokemon_fight.model.GameActionWSDTO;
-import ru.kovalenko.pokemon_fight.repositories.*;
 
 @Component
 @RequiredArgsConstructor
@@ -25,8 +24,8 @@ public class GameActionUtil {
         }
         return GameAction.builder()
                 .attackSkill(skillRepositoryUtil.getSkillBySkillId(gameActionDTO.getAttackSkillId()))
-                .attackPokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getAttackPlayerPokemonId()))
-                .defensePokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getDefensePlayerPokemonId()))
+                .attackPlayerPokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getAttackPlayerPokemonId()))
+                .defensePlayerPokemon(playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(gameActionDTO.getDefensePlayerPokemonId()))
                 .game(gameRepositoryUtil.getGameByGameId(gameActionDTO.getGameId()))
                 .build();
     }

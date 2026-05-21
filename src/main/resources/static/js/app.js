@@ -33,7 +33,14 @@ const AppState = {
     playerSkills: [],       // Скиллы для битвы (default + owned)
     currentBattlePokemon: null,  // Текущий покемон в бою
     isPlayerTurn: true,     // Флаг хода игрока
-    activeAnimations: 0     // Счётчик активных анимаций
+    activeAnimations: 0,     // Счётчик активных анимаций
+    
+    // Новое состояние для выбора размерности и покемонов
+    gameSize: null,         // Выбранный размер игры (1, 2, 3, 4)
+    selectedPokemonIds: [],  // Выбранные playerPokemon.id для битвы
+    wsLocationHeader: null,  // Location header из ответа /game/start
+    playerGamePokemons: [],  // Список покемонов игрока в игре
+    enemyGamePokemons: []    // Список покемонов противника в игре
 };
 
 // DOM элементы
@@ -114,7 +121,14 @@ const elements = {
     pokemonSelectModal: document.getElementById('pokemon-select-modal'),
     pokemonSelectCloseBtn: document.getElementById('pokemon-select-close-btn'),
     pokemonSelectList: document.getElementById('pokemon-select-list'),
-    
+    pokemonSelectInfo: document.getElementById('pokemon-select-info'),
+    pokemonSelectConfirmBtn: document.getElementById('pokemon-select-confirm-btn'),
+
+    // Модальное окно выбора размерности игры
+    gameSizeModal: document.getElementById('game-size-modal'),
+    gameSizeCloseBtn: document.getElementById('game-size-close-btn'),
+    gameSizeList: document.getElementById('game-size-list'),
+
     // Модальные окна победы/поражения
     victoryModal: document.getElementById('victory-modal'),
     victoryOkBtn: document.getElementById('victory-ok-btn'),
@@ -188,7 +202,12 @@ function initEventListeners() {
     // Игра - выбор покемона
     elements.pokemonSelectCloseBtn.addEventListener('click', () => closePokemonSelectModal());
     elements.pokemonSelectModal.querySelector('.modal-overlay').addEventListener('click', () => closePokemonSelectModal());
-    
+    elements.pokemonSelectConfirmBtn.addEventListener('click', confirmPokemonSelectionAndStartGame);
+
+    // Модальное окно выбора размерности
+    elements.gameSizeCloseBtn.addEventListener('click', () => closeGameSizeModal());
+    elements.gameSizeModal.querySelector('.modal-overlay').addEventListener('click', () => closeGameSizeModal());
+
     // Игра - выход
     elements.gameExitBtn.addEventListener('click', () => exitGame());
     
@@ -938,50 +957,70 @@ async function savePokemonName() {
 
 // ==================== ИГРОВАЯ ЛОГИКА ====================
 
-// Открытие модального окна выбора покемона
-window.openPokemonSelectModal = function() {
+// Открытие модального окна выбора размерности игры
+window.openGameSizeModal = function() {
     if (!AppState.pokemons || AppState.pokemons.length === 0) {
         alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
         return;
     }
     
-    renderPokemonSelectList();
-    elements.pokemonSelectModal.classList.remove('hidden');
+    renderGameSizeList();
+    elements.gameSizeModal.classList.remove('hidden');
 };
 
-// Закрытие модального окна выбора покемона
-function closePokemonSelectModal() {
-    elements.pokemonSelectModal.classList.add('hidden');
+// Закрытие модального окна выбора размерности
+function closeGameSizeModal() {
+    elements.gameSizeModal.classList.add('hidden');
 }
 
-// Отображение списка покемонов для выбора
-function renderPokemonSelectList() {
-    elements.pokemonSelectList.innerHTML = '';
+// Отображение списка размерности игр
+function renderGameSizeList() {
+    elements.gameSizeList.innerHTML = '';
     
-    AppState.pokemons.forEach(pokemon => {
+    const sizes = [
+        { size: 1, label: '1 × 1', description: 'Один покемон против одного' },
+        { size: 2, label: '2 × 2', description: 'Два покемона против двух' },
+        { size: 3, label: '3 × 3', description: 'Три покемона против трёх' },
+        { size: 4, label: '4 × 4', description: 'Четыре покемона против четырёх' }
+    ];
+    
+    sizes.forEach(option => {
         const card = document.createElement('div');
-        card.className = 'pokemon-select-card';
-        
-        const imageUrl = getPokemonImage(pokemon);
-        const placeholderImage = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="45" fill="%23ff3e3e" stroke="%232c3e50" stroke-width="3"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%232c3e50"/%3E%3Cline x1="5" y1="50" x2="95" y2="50" stroke="%232c3e50" stroke-width="3"/%3E%3C/svg%3E';
-        
+        card.className = 'game-size-card';
         card.innerHTML = `
-            <img src="${imageUrl || placeholderImage}" alt="${pokemon.name}" onerror="this.src='${placeholderImage}'">
-            <div class="pokemon-select-name">${pokemon.name || 'Unknown'}</div>
-            <div class="pokemon-select-level">Ур. ${pokemon.pokemonLevel || pokemon.pokemonlevel || 1}</div>
+            <div class="game-size-label">${option.label}</div>
+            <div class="game-size-description">${option.description}</div>
         `;
-        
+        card.style.cssText = `
+            padding: 20px;
+            margin: 10px 0;
+            border: 2px solid #3b4cca;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        `;
+        card.addEventListener('mouseover', () => {
+            card.style.background = '#3b4cca';
+            card.style.color = 'white';
+        });
+        card.addEventListener('mouseout', () => {
+            card.style.background = '';
+            card.style.color = '';
+        });
         card.addEventListener('click', () => {
-            closePokemonSelectModal();
-            startGame(pokemon.id);
+            // СРАЗУ отправляем запрос на старт игры с выбранной размерностью
+            startGameBySize(option.size);
         });
         
-        elements.pokemonSelectList.appendChild(card);
+        elements.gameSizeList.appendChild(card);
     });
 }
 
-// Старт игры
-async function startGame(playerPokemonId) {
+// Старт игры по выбранной размерности - СРАЗУ отправляем /game/start
+async function startGameBySize(gameSize) {
+    closeGameSizeModal();
+
     try {
         const response = await fetch(`${API_BASE_URL}/game/start`, {
             method: 'POST',
@@ -989,20 +1028,31 @@ async function startGame(playerPokemonId) {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                playerPokemonId: playerPokemonId,
-                gameType: 'COMPUTER'
+                gameType: 'COMPUTER',
+                size: gameSize
             })
         });
-        
+
         if (response.ok) {
-            const gameDTO = await response.json();
-            console.log('Game created:', gameDTO);
-            AppState.gameId = gameDTO.id;
-            AppState.playerPokemonId = playerPokemonId;  // Сохраняем ID покемона
+            // Сервер возвращает только Location header, без тела
+            const locationHeader = response.headers.get('Location');
+            console.log('Location header:', locationHeader);
             
-            // Подключаемся к WebSocket
-            console.log('Connecting to game:', gameDTO.id);
-            connectToGame(gameDTO.id);
+            // Извлекаем gameId из Location (например: http://localhost:8080/ws/game/join/{gameId})
+            const gameIdMatch = locationHeader ? locationHeader.match(/\/game\/join\/([^\/\?]+)$/) : null;
+            const gameId = gameIdMatch ? gameIdMatch[1] : null;
+            
+            if (!gameId) {
+                console.error('Failed to extract gameId from Location:', locationHeader);
+                alert('Ошибка: не удалось получить ID игры');
+                return;
+            }
+            
+            console.log('Game created, gameId:', gameId);
+            AppState.gameId = gameId;
+
+            // Открываем окно выбора покемонов ПОСЛЕ успешного старта игры
+            openPokemonSelectModal(gameSize, locationHeader);
         } else {
             const errorData = await response.json().catch(() => ({}));
             console.error('Start game error:', errorData);
@@ -1014,22 +1064,154 @@ async function startGame(playerPokemonId) {
     }
 }
 
-// Присоединение к существующей игре
+// Открытие модального окна выбора покемонов для игры
+window.openPokemonSelectModal = function(requiredSize, locationHeader) {
+    console.log('openPokemonSelectModal: pokemons=', AppState.pokemons, 'count=', AppState.pokemons?.length);
+    
+    if (!AppState.pokemons || AppState.pokemons.length === 0) {
+        alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
+        return;
+    }
+    
+    AppState.gameSize = requiredSize;
+    AppState.selectedPokemonIds = [];
+    AppState.wsLocationHeader = locationHeader;  // Сохраняем Location для WebSocket
+    
+    renderPokemonSelectList(requiredSize);
+    updatePokemonSelectInfo(requiredSize);
+    elements.pokemonSelectModal.classList.remove('hidden');
+};
+
+// Закрытие модального окна выбора покемона
+function closePokemonSelectModal() {
+    elements.pokemonSelectModal.classList.add('hidden');
+}
+
+// Обновление информации о выборе покемонов
+function updatePokemonSelectInfo(requiredSize) {
+    const selectedCount = AppState.selectedPokemonIds.length;
+    elements.pokemonSelectInfo.innerHTML = `
+        <p style="margin-bottom: 15px; font-size: 14px; color: #666;">
+            Выберите ${requiredSize} покемонов для битвы. Выбрано: <strong>${selectedCount} из ${requiredSize}</strong>
+        </p>
+    `;
+    
+    // Активируем кнопку только если выбрано нужное количество
+    elements.pokemonSelectConfirmBtn.disabled = selectedCount !== requiredSize;
+}
+
+// Отображение списка покемонов для выбора (множественный выбор)
+function renderPokemonSelectList(requiredSize) {
+    elements.pokemonSelectList.innerHTML = '';
+    
+    // Устанавливаем стили контейнера для flex-раскладки
+    elements.pokemonSelectList.style.display = 'flex';
+    elements.pokemonSelectList.style.flexWrap = 'wrap';
+    elements.pokemonSelectList.style.justifyContent = 'center';
+    elements.pokemonSelectList.style.gap = '15px';
+
+    console.log('renderPokemonSelectList: pokemons=', AppState.pokemons);
+
+    AppState.pokemons.forEach(pokemon => {
+        const card = document.createElement('div');
+        card.className = 'pokemon-select-card';
+        
+        const isSelected = AppState.selectedPokemonIds.includes(pokemon.id);
+        
+        const imageUrl = getPokemonImage(pokemon);
+        console.log('renderPokemonSelectList: pokemon=', pokemon.name, 'imageUrl=', imageUrl);
+        const placeholderImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2ZmM2UzZSIgc3Ryb2tlPSIjMmMzZTUwIiBzdHJva2Utd2lkdGg9IjMiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIxNSIgZmlsbD0iIzJjM2U1MCIvPjxsaW5lIHgxPSI1IiB5MT0iNTAiIHgyPSI5NSIgeTI9IjUwIiBzdHJva2U9IiMyYzNlNTAiIHN0cm9rZS13aWR0aD0iMyIvPjwvc3ZnPg==';
+
+        const pokemonName = pokemon.name || 'Unknown';
+        const pokemonLevel = pokemon.pokemonLevel || pokemon.pokemonlevel || 1;
+        const borderColor = isSelected ? '#3b4cca' : '#ddd';
+        const bgColor = isSelected ? '#e8f0fe' : 'white';
+        const checkmark = isSelected ? '✓' : '';
+
+        card.style.cssText = `
+            position: relative;
+            padding: 15px;
+            margin: 0;
+            border: 2px solid ${borderColor};
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 180px;
+            min-height: 220px;
+            text-align: center;
+            background: ${bgColor};
+            box-sizing: border-box;
+        `;
+
+        card.innerHTML = `
+            <div style="position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 50%; background: ${isSelected ? '#3b4cca' : '#ddd'}; border: 2px solid #3b4cca; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; z-index: 1;">${checkmark}</div>
+            <div style="height: 100px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+                <img src="${imageUrl || placeholderImage}" alt="${pokemonName}" onerror="this.onerror=null; this.src='${placeholderImage}';" style="max-width: 100px; max-height: 100px; object-fit: contain;">
+            </div>
+            <div class="pokemon-select-name" style="font-weight: bold; margin-bottom: 5px; font-size: 14px; word-wrap: break-word; white-space: normal; min-height: 40px;">${pokemonName}</div>
+            <div class="pokemon-select-level" style="font-size: 12px; color: #666;">Ур. ${pokemonLevel}</div>
+        `;
+
+        card.addEventListener('click', () => {
+            togglePokemonSelection(pokemon.id, requiredSize);
+        });
+
+        elements.pokemonSelectList.appendChild(card);
+    });
+}
+
+// Переключение выбора покемона
+function togglePokemonSelection(pokemonId, requiredSize) {
+    const index = AppState.selectedPokemonIds.indexOf(pokemonId);
+    
+    if (index > -1) {
+        // Уже выбран - снимаем выбор
+        AppState.selectedPokemonIds.splice(index, 1);
+    } else {
+        // Не выбран - добавляем если можно
+        if (AppState.selectedPokemonIds.length < requiredSize) {
+            AppState.selectedPokemonIds.push(pokemonId);
+        } else {
+            // Уже выбрано максимум
+            return;
+        }
+    }
+    
+    // Перерисовываем список и обновляем информацию
+    renderPokemonSelectList(requiredSize);
+    updatePokemonSelectInfo(requiredSize);
+}
+
+// Подтверждение выбора покемонов и подключение к WebSocket
+async function confirmPokemonSelectionAndStartGame() {
+    if (AppState.selectedPokemonIds.length === 0 || !AppState.gameId) {
+        alert('Выберите покемонов для битвы');
+        return;
+    }
+    
+    // Закрываем окно выбора покемонов
+    closePokemonSelectModal();
+    
+    // Подключаемся к WebSocket и отправляем сообщение с выбранными покемонами
+    connectToGameAndJoin(AppState.gameId, AppState.wsLocationHeader, AppState.selectedPokemonIds);
+}
+
+// Присоединение к существующей игре (для текущих игр из списка)
 async function joinGame(gameId) {
     try {
         console.log('Joining existing game:', gameId);
         AppState.gameId = gameId;
-        
+
         // Сначала подключаемся к WebSocket, чтобы получить данные игры
-        connectToGame(gameId);
+        connectToGameAndJoin(gameId, null, []);
     } catch (error) {
         console.error('Join game error:', error);
         alert('Ошибка подключения к игре');
     }
 }
 
-// Подключение к WebSocket игры через STOMP + SockJS
-function connectToGame(gameId) {
+// Подключение к WebSocket и отправка сообщения о присоединении к игре
+function connectToGameAndJoin(gameId, locationHeader, playerPokemonIdList) {
     // Закрываем предыдущее соединение если есть
     disconnectFromGame();
 
@@ -1043,9 +1225,10 @@ function connectToGame(gameId) {
     AppState.stompClient.connect({}, () => {
         console.log('STOMP connected');
 
-        // Подписываемся ТОЛЬКО на обновления игры (брокер использует префикс /game)
-        // Через этот топик приходят сообщения двух типов: MOVE и GAME_UPDATE
-        AppState.stompClient.subscribe(`${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`, (message) => {
+        // СНАЧАЛА подписываемся на обновления игры
+        const updatePath = `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`;
+        console.log('[SUBSCRIBE] Полный путь подписки:', updatePath);
+        AppState.stompClient.subscribe(updatePath, (message) => {
             try {
                 const gameData = JSON.parse(message.body);
                 console.log('[GAME UPDATE] Получены данные:', gameData);
@@ -1054,12 +1237,24 @@ function connectToGame(gameId) {
                 console.error('[GAME UPDATE] Error parsing game data:', error);
             }
         });
-        console.log('Subscribed to:', `${GAME_WS_CONTROLLER.GAME_UPDATE_PATH}${gameId}`);
+        console.log('Subscribed to:', updatePath);
 
-        // Присоединяемся к игре (отправляем gameId в пути)
-        const joinDestination = `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
-        console.log('Joining game at:', joinDestination);
-        AppState.stompClient.send(joinDestination, {}, JSON.stringify({}));
+        // ЗАТЕМ отправляем сообщение о присоединении к игре
+        // Location header: http://localhost:8080/ws/game/join/{gameId}
+        // Берём путь после порта и заменяем /ws на /play для STOMP отправки
+        const joinPath = locationHeader 
+            ? locationHeader.replace(/^http[s]?:\/\/[^\/]+/, '').replace('/ws', '/play')
+            : `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
+        
+        console.log('[JOIN] Полный путь отправки:', joinPath);
+        
+        const joinMessage = {
+            playerId: AppState.player.id,
+            playerPokemonIdList: playerPokemonIdList
+        };
+        
+        console.log('Sending join message:', joinMessage);
+        AppState.stompClient.send(joinPath, {}, JSON.stringify(joinMessage));
 
         // Показываем страницу игры
         showGamePage();

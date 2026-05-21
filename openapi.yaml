@@ -617,11 +617,16 @@ components:
         playerPokemonId:
           type: string
           format: uuid
-          description: ID покемона игрока для боя
+          description: ID покемона игрока для боя (для обратной совместимости, опционально)
         gameType:
           $ref: '#/components/schemas/GameType'
+        size:
+          type: integer
+          description: Размер игры (количество покемонов на команду): 1, 2, 3 или 4
+          minimum: 1
+          maximum: 4
+          default: 1
       required:
-        - playerPokemonId
         - gameType
 
     GameActionDTO:

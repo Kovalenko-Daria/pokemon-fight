@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.*;
-import ru.kovalenko.pokemon_fight.events.GameMoveEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableGameException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
@@ -15,6 +14,7 @@ import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -45,6 +45,14 @@ public class GameService {
      * Const for computer (bot) player nickname.
      */
     public static final String COMPUTER_NICKNAME = "computer";
+    /**
+     * Const for amount of actions needed to be done to use ultimate.
+     */
+    public static final Integer MIN_NORMAL_ACTIONS_BEFORE_ULTIMATE = 3;
+    /**
+     * Const for amount of actions in ultimate.
+     */
+    public static final Integer MAX_ULTIMATE_ACTIONS = 3;
 
     private final GameRepository gameRepository;
     private final GameRepositoryUtil gameRepositoryUtil;
@@ -59,7 +67,6 @@ public class GameService {
     private final GameMapper gameMapper;
     private final GameActionRepository gameActionRepository;
     private final GameActionUtil gameActionMapper;
-    private final ApplicationEventPublisher publisher;
     private final GamePlayerRepository gamePlayerRepository;
     private final GamePlayerRepositoryUtil gamePlayerRepositoryUtil;
     private final PlayerPokemonMapper playerPokemonMapper;
@@ -101,6 +108,8 @@ public class GameService {
                     .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .ultimateAmt(0)
                     .build());
+            game.setGamePokemonList(gamePokemonList);
+            gameRepository.save(game);
         }
         gamePlayerRepository.save(GamePlayer.builder().game(game).player(player).build());
     }
@@ -162,59 +171,64 @@ public class GameService {
     /**
      * Handles registring move of player in the game.
      *
-     * @param playerGameActionDTO data describing move
+     * @param gameActionDTO data describing move
      */
     @Transactional
-    public GameDataWSDTO movePlayer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
-        useSkill(playerGameActionDTO);
-        GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
-        publisher.publishEvent(new GameMoveEvent(gameDataWSDTO));
+    public GameDataWSDTO movePlayer(GameActionDTO gameActionDTO) throws NotFoundException, UnavailableItemException {
+        doGameAction(gameActionDTO);
+        GameDataWSDTO gameDataWSDTO = getGameData(gameActionDTO.getGameId());
         return gameDataWSDTO;
     }
 
     /**
      * Handles registring move of computer in the game.
      *
-     * @param playerGameActionDTO data describing move
+     * @param gameActionDTO data describing move
      */
     @Transactional
-    public GameDataWSDTO moveComputer(GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
-        useSkill(playerGameActionDTO);
-        GameDataWSDTO gameDataWSDTO = getGameData(playerGameActionDTO.getGameId());
+    public GameDataWSDTO moveComputer(GameActionDTO gameActionDTO) throws NotFoundException, UnavailableItemException {
+        doGameAction(gameActionDTO);
+        GameDataWSDTO gameDataWSDTO = getGameData(gameActionDTO.getGameId());
         return gameDataWSDTO;
+    }
+
+    void doGameAction(GameActionDTO gameActionDTO) throws NotFoundException, UnavailableItemException {
+        Skill attackSkill = skillRepositoryUtil.getSkillBySkillId(gameActionDTO.getAttackSkillId());
+        Game game = gameRepositoryUtil.getGameByGameId(gameActionDTO.getGameId());
+        List<GamePokemonDTO> allGamePokemons = game.getGamePokemonList();
+        List<Integer> pokemonIndexes = getGamePokemonIndexes(allGamePokemons, gameActionDTO.getAttackPlayerPokemonId(), gameActionDTO.getDefensePlayerPokemonId());
+        Integer attackPlayerPokemonIndex = pokemonIndexes.get(0), defensePlayerPokemonIndex = pokemonIndexes.get(1);
+        GamePokemonDTO attackGamePokemon = allGamePokemons.get(attackPlayerPokemonIndex);
+        GamePokemonDTO defenseGamePokemon = allGamePokemons.get(defensePlayerPokemonIndex);
+        switch (gameActionDTO.getActionMode()) {
+            case NORMAL -> checkNormalActionAvailability(gameActionDTO);
+            case ULTIMATE -> checkUltimateActionAvailability(attackGamePokemon);
+            default -> throw new UnavailableItemException();
+        }
+        useSkill(attackGamePokemon, attackSkill);
+        attackGamePokemon.setHp(attackGamePokemon.getHp() + attackSkill.getHeal());
+        defenseGamePokemon.setHp(Math.max(defenseGamePokemon.getHp() - attackSkill.getHarm(), 0));
+        allGamePokemons.set(attackPlayerPokemonIndex, attackGamePokemon);
+        allGamePokemons.set(defensePlayerPokemonIndex, defenseGamePokemon);
+        game.setGamePokemonList(allGamePokemons);
+        gameRepository.save(game);
+        gameActionRepository.save(gameActionMapper.gameActionDTOToGameAction(gameActionDTO));
+        updateGame(game);
     }
 
     /**
      * Handles using of the skill in the game move.
      *
-     * @param playerGameActionDTO data describing move
+     * @param attackGamePokemon data describing move
      */
-    void useSkill(GameActionDTO playerGameActionDTO) throws UnavailableItemException, NotFoundException {
-        Skill attackSkill = skillRepositoryUtil.getSkillBySkillId(playerGameActionDTO.getAttackSkillId());
-        Game game = gameRepositoryUtil.getGameByGameId(playerGameActionDTO.getGameId());
-        List<GamePokemonDTO> allGamePokemons = game.getGamePokemonList();
-        int attackPlayerPokemonIndex = -1, defensePlayerPokemonIndex = -1;
-        for (int i = 0; i < allGamePokemons.size(); i++) {
-            if (allGamePokemons.get(i).getPlayerPokemon().getId().equals(playerGameActionDTO.getAttackPlayerPokemonId())) {
-                attackPlayerPokemonIndex = i;
-            }
-            if (allGamePokemons.get(i).getPlayerPokemon().getId().equals(playerGameActionDTO.getDefensePlayerPokemonId())) {
-                defensePlayerPokemonIndex = i;
-            }
-        }
-        if (attackPlayerPokemonIndex == -1 || defensePlayerPokemonIndex == -1
-                || allGamePokemons.get(attackPlayerPokemonIndex).getPlayerPokemon().getPlayerId()
-                .equals(allGamePokemons.get(defensePlayerPokemonIndex).getPlayerPokemon().getPlayerId())) {
-            throw new UnavailableItemException();
-        }
-        GamePokemonDTO attackGamePokemon = allGamePokemons.get(attackPlayerPokemonIndex);
-        GamePokemonDTO defenseGamePokemon = allGamePokemons.get(defensePlayerPokemonIndex);
+    
+    void useSkill(GamePokemonDTO attackGamePokemon, Skill attackSkill) throws UnavailableItemException {
         List<SkillDTO> defaultSkills = attackGamePokemon.getPlayerPokemon().getDefaultSkills()
                 .stream()
-                .filter(skill -> skill.getId().equals(playerGameActionDTO.getAttackSkillId()))
+                .filter(skill -> skill.getId().equals(attackSkill.getId()))
                 .toList();
         if (defaultSkills.isEmpty()) {
-            List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(attackGamePokemon.getPlayerPokemon().getPlayerId(), playerGameActionDTO.getAttackSkillId(), SkillStatus.NEW);
+            List<PlayerSkill> availableSkills = playerSkillRepository.findAllByPlayerIdAndSkillIdAndStatus(attackGamePokemon.getPlayerPokemon().getPlayerId(), attackSkill.getId(), SkillStatus.NEW);
             if (availableSkills.isEmpty()) {
                 throw new UnavailableItemException("Unavailable item chosen");
             }
@@ -222,14 +236,6 @@ public class GameService {
             playerSkill.setStatus(SkillStatus.USED);
             playerSkillRepository.save(playerSkill);
         }
-        attackGamePokemon.setHp(attackGamePokemon.getHp() + attackSkill.getHeal());
-        defenseGamePokemon.setHp(Math.max(defenseGamePokemon.getHp() - attackSkill.getHarm(), 0));
-        allGamePokemons.set(attackPlayerPokemonIndex, attackGamePokemon);
-        allGamePokemons.set(defensePlayerPokemonIndex, defenseGamePokemon);
-        game.setGamePokemonList(allGamePokemons);
-        gameRepository.save(game);
-        gameActionRepository.save(gameActionMapper.gameActionDTOToGameAction(playerGameActionDTO));
-        updateGame(game);
     }
 
     /**
@@ -244,7 +250,7 @@ public class GameService {
                 .map(gamePokemon -> gamePokemon.getPlayerPokemon().getPlayerId())
                 .distinct()
                 .toList();
-        if (playerIds.size() <= 1) {
+        if (playerIds.size() == 1) {
             game.setStatus(GameStatus.FINISHED);
             Player winnerPlayer = playerRepositoryUtil.getPlayerByPlayerId(playerIds.getFirst());
             game.setWinnerPlayer(winnerPlayer);
@@ -302,4 +308,44 @@ public class GameService {
                 .build());
         return gameRepository.save(game);
     }
+
+    private void checkNormalActionAvailability(GameActionDTO gameActionDTO) throws UnavailableItemException {
+        GameAction lastGameAction = gameActionRepository
+                .findFirstByGameIdAndAttackPlayerPokemonIdOrderByTimeDesc
+                        (gameActionDTO.getGameId(),
+                        gameActionDTO.getAttackPlayerPokemonId());
+        if (lastGameAction != null &&
+                lastGameAction.getTime().plusSeconds(lastGameAction.getAttackSkill().getCooldown()).isAfter(LocalDateTime.now())) {
+            throw new UnavailableItemException("Unavailable item chosen");
+        }
+    }
+
+    private void checkUltimateActionAvailability(GamePokemonDTO gamePokemon) throws UnavailableItemException {
+        if (gamePokemon.getNormalAmt() < MIN_NORMAL_ACTIONS_BEFORE_ULTIMATE || gamePokemon.getUltimateAmt() >= MAX_ULTIMATE_ACTIONS) {
+            throw new UnavailableItemException("Unavailable item chosen");
+        }
+    }
+    
+    private List<Integer> getGamePokemonIndexes(List<GamePokemonDTO> allGamePokemons, UUID attackPlayerPokemonId, UUID defensePlayerPokemonId) throws NotFoundException, UnavailableItemException {
+        Integer attackPlayerPokemonIndex = -1, defensePlayerPokemonIndex = -1;
+        for (int i = 0; i < allGamePokemons.size(); i++) {
+            if (allGamePokemons.get(i).getPlayerPokemon().getId().equals(attackPlayerPokemonId)) {
+                attackPlayerPokemonIndex = i;
+            }
+            if (allGamePokemons.get(i).getPlayerPokemon().getId().equals(defensePlayerPokemonId)) {
+                defensePlayerPokemonIndex = i;
+            }
+        }
+        if (attackPlayerPokemonIndex == -1 || defensePlayerPokemonIndex == -1) {
+            throw new NotFoundException();
+        }
+        if (allGamePokemons.get(attackPlayerPokemonIndex).getPlayerPokemon().getPlayerId()
+                .equals(allGamePokemons.get(defensePlayerPokemonIndex).getPlayerPokemon().getPlayerId())
+                || allGamePokemons.get(attackPlayerPokemonIndex).getHp() == 0
+                || allGamePokemons.get(defensePlayerPokemonIndex).getHp() == 0) {
+            throw new UnavailableItemException();
+        }
+        return List.of(attackPlayerPokemonIndex, defensePlayerPokemonIndex);
+    }
+    
 }

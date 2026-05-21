@@ -104,7 +104,7 @@
 
                 <div class="game-info">
                     <p class="info-text">Перейдите в раздел «Магазин», чтобы просмотреть своих покемонов и скиллы.</p>
-                    <button id="start-game-btn" class="btn-start-game" onclick="openPokemonSelectModal()">⚔️ Начать битву</button>
+                    <button id="start-game-btn" class="btn-start-game" onclick="openGameSizeModal()">⚔️ Начать битву</button>
                 </div>
 
                 <!-- Секция текущих игр -->
@@ -225,15 +225,35 @@
             </div>
         </div>
 
-        <!-- Модальное окно выбора покемона для игры -->
+        <!-- Модальное окно выбора размерности игры -->
+        <div id="game-size-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <button class="modal-close" id="game-size-close-btn">&times;</button>
+                <h2 class="modal-title">Выберите размер битвы</h2>
+                <div class="modal-body">
+                    <div id="game-size-list" class="game-size-list">
+                        <!-- Опции размерности: 1x1, 2x2, 3x3, 4x4 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно выбора покемонов для игры -->
         <div id="pokemon-select-modal" class="modal hidden">
             <div class="modal-overlay"></div>
             <div class="modal-content modal-content-wide">
                 <button class="modal-close" id="pokemon-select-close-btn">&times;</button>
-                <h2 class="modal-title">Выберите покемона для битвы</h2>
+                <h2 class="modal-title">Выберите покемонов для битвы</h2>
                 <div class="modal-body">
+                    <div id="pokemon-select-info" class="pokemon-select-info">
+                        <!-- Информация о количестве выбранных покемонов -->
+                    </div>
                     <div id="pokemon-select-list" class="pokemon-select-list">
                         <!-- Список покемонов для выбора -->
+                    </div>
+                    <div class="pokemon-select-actions">
+                        <button id="pokemon-select-confirm-btn" class="btn-primary" disabled>Перейти в битву</button>
                     </div>
                 </div>
             </div>
@@ -334,6 +354,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/app.js?t=13"></script>
 </body>
 </html>
