@@ -1,3 +1,4 @@
+<!-- v=1779380448 -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -271,33 +272,21 @@
                 </div>
             </div>
 
-            <!-- Поле битвы -->
+            <!-- Поле битвы с поддержкой N×N -->
             <div class="battle-field">
-                <!-- Покемон соперника -->
-                <div class="battle-pokemon battle-enemy">
-                    <div class="pokemon-avatar">
-                        <img id="enemy-pokemon-img" src="" alt="Enemy Pokemon">
-                    </div>
-                    <div class="pokemon-hud">
-                        <div class="pokemon-name" id="enemy-pokemon-name">Соперник</div>
-                        <div class="hp-bar-container">
-                            <div class="hp-bar-fill" id="enemy-hp-bar"></div>
-                        </div>
-                        <div class="hp-text" id="enemy-hp-text">100/100</div>
+                <div class="battle-side battle-enemy-side">
+                    <h4 class="battle-side-title">Соперник</h4>
+                    <div id="enemy-pokemons-container" class="pokemons-grid">
+                        <!-- Покемоны соперника (генерируются динамически) -->
                     </div>
                 </div>
-
-                <!-- Покемон игрока -->
-                <div class="battle-pokemon battle-player">
-                    <div class="pokemon-hud">
-                        <div class="pokemon-name" id="player-pokemon-name">Ваш покемон</div>
-                        <div class="hp-bar-container">
-                            <div class="hp-bar-fill" id="player-hp-bar"></div>
-                        </div>
-                        <div class="hp-text" id="player-hp-text">100/100</div>
-                    </div>
-                    <div class="pokemon-avatar">
-                        <img id="player-pokemon-img" src="" alt="Player Pokemon">
+                
+                <div class="battle-divider">VS</div>
+                
+                <div class="battle-side battle-player-side">
+                    <h4 class="battle-side-title">Вы</h4>
+                    <div id="player-pokemons-container" class="pokemons-grid">
+                        <!-- Ваши покемоны (генерируются динамически) -->
                     </div>
                 </div>
             </div>
@@ -309,6 +298,7 @@
                     <div id="battle-skills" class="battle-skills-list">
                         <!-- Скиллы для выбора -->
                     </div>
+                    <p class="skills-hint" id="skills-hint">Выберите своего покемона, затем покемона соперника</p>
                 </div>
 
                 <!-- Лог битвы -->
@@ -354,6 +344,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-    <script src="js/app.js?t=13"></script>
+    <script src="js/app.js?t=25"></script>
 </body>
 </html>

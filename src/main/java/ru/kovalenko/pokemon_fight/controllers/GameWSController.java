@@ -3,12 +3,15 @@ package ru.kovalenko.pokemon_fight.controllers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
+import ru.kovalenko.pokemon_fight.event.GameJoinEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongAmountPokemonException;
@@ -67,6 +70,9 @@ public class GameWSController {
     @Autowired
     private final SimpMessagingTemplate messagingTemplate;
 
+    @Autowired
+    private ApplicationEventPublisher publish;
+
     /**
      * Handles message of joining game.
      *
@@ -74,11 +80,16 @@ public class GameWSController {
      */
     @MessageMapping(JOIN_GAME_PATH)
     public void joinGame(@DestinationVariable UUID gameId,
-                         @Payload @Validated JoinGameDTO joinGameDTO) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
+                         @Payload @Validated JoinGameDTO joinGameDTO,
+                         StompHeaderAccessor headerAccessor) throws NotFoundException, WrongAmountPokemonException, UnavailableItemException {
         log.info("Player " + joinGameDTO.getPlayerId() + " attempts to join game " + gameId);
         gameService.joinGame(gameId, joinGameDTO);
         log.info("Player " + joinGameDTO.getPlayerId() + " joined game " + gameId);
         sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.getGameData(gameId), "join game ");
+        publish.publishEvent(GameJoinEvent.builder()
+                .gameId(gameId)
+                .sessionId(headerAccessor.getSessionId())
+                .build());
     }
 
     /**

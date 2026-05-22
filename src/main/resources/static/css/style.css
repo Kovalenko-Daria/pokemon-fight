@@ -1413,3 +1413,188 @@ body {
 .game-battle-container {
     position: relative;
 }
+
+/* Новые стили для N×N битвы */
+.battle-field {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    padding: 20px;
+    min-height: 250px;
+}
+
+.battle-side {
+    flex: 1;
+    max-width: 400px;
+}
+
+.battle-side-title {
+    text-align: center;
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: var(--primary-light);
+}
+
+.pokemons-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.pokemon-battle-card {
+    position: relative;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pokemon-battle-card.clickable:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.pokemon-battle-card.selected {
+    box-shadow: 0 0 20px rgba(59, 76, 202, 0.8);
+}
+
+.pokemon-battle-card.dead {
+    filter: grayscale(100%);
+}
+
+.pokemon-battle-card.inactive {
+    filter: brightness(0.7);
+}
+
+.pokemon-battle-avatar {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pokemon-battle-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.pokemon-battle-info {
+    padding: 8px;
+    text-align: center;
+}
+
+.pokemon-battle-name {
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: var(--primary-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pokemon-battle-hp-bar {
+    width: 100%;
+    height: 8px;
+    background: #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 3px;
+}
+
+.pokemon-battle-hp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    transition: width 0.3s ease;
+}
+
+.pokemon-battle-hp-text {
+    font-size: 10px;
+    color: #666;
+}
+
+.dead-overlay,
+.cooldown-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+}
+
+.cooldown-overlay {
+    background: rgba(255, 193, 7, 0.5);
+}
+
+.battle-divider {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--primary-yellow);
+    padding: 0 20px;
+}
+
+.skills-hint {
+    font-size: 13px;
+    color: #999;
+    text-align: center;
+    margin-top: 10px;
+    font-style: italic;
+}
+
+.skill-card {
+    background: white;
+    color: var(--primary-dark);
+}
+
+.skill-card:hover {
+    background: var(--primary-blue) !important;
+    color: white !important;
+}
+
+.skill-name {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.skill-stats {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.skill-damage {
+    color: #e74c3c;
+}
+
+.skill-heal {
+    color: #27ae60;
+}
+
+.skill-card:hover .skill-damage,
+.skill-card:hover .skill-heal {
+    color: white;
+}
+
+/* Адаптивность для N×N битвы */
+@media (max-width: 900px) {
+    .battle-field {
+        flex-direction: column;
+    }
+    
+    .battle-divider {
+        transform: rotate(90deg);
+        padding: 10px 0;
+    }
+}

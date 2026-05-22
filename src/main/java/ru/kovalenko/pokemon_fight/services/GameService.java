@@ -15,6 +15,7 @@ import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.*;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
@@ -107,6 +108,7 @@ public class GameService {
                     .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
                     .hp(GAME_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .ultimateAmt(0)
+                    .normalAmt(0)
                     .build());
             game.setGamePokemonList(gamePokemonList);
             gameRepository.save(game);
@@ -165,6 +167,7 @@ public class GameService {
                         .orElseThrow(NotFoundException::new)
                         .getId())
                 .defensePlayerPokemonId(playerGamePokemons.get(playerGamePokemonIndex).getPlayerPokemon().getId())
+                .actionMode(GameActionMode.NORMAL)
                 .build();
     }
 
@@ -299,6 +302,7 @@ public class GameService {
                     .playerPokemon(computerPokemons.get(i))
                     .hp(GAME_POKEMON_HP * computerPokemons.get(i).getPokemonLevel())
                     .ultimateAmt(0)
+                    .normalAmt(0)
                     .build());
         }
         game.setGamePokemonList(gamePokemons);
@@ -315,7 +319,7 @@ public class GameService {
                         (gameActionDTO.getGameId(),
                         gameActionDTO.getAttackPlayerPokemonId());
         if (lastGameAction != null &&
-                lastGameAction.getTime().plusSeconds(lastGameAction.getAttackSkill().getCooldown()).isAfter(LocalDateTime.now())) {
+                lastGameAction.getTime().plus(lastGameAction.getAttackSkill().getCooldown(), ChronoUnit.MILLIS).isAfter(LocalDateTime.now())) {
             throw new UnavailableItemException("Unavailable item chosen");
         }
     }
