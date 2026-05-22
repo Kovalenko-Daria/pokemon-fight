@@ -46,7 +46,11 @@ const AppState = {
     selectedPlayerGamePokemonId: null,  // Выбранный gamePokemon.id игрока
     selectedEnemyGamePokemonId: null,   // Выбранный gamePokemon.id соперника
     availableSkills: [],     // Доступные скиллы для текущего покемона
-    isSelectingTarget: false // Флаг выбора цели (после выбора своего покемона)
+    isSelectingTarget: false, // Флаг выбора цели (после выбора своего покемона)
+    
+    // Отслеживание атак для ULTIMATE режима
+    lastAttackTime: {},      // lastAttackTime[pokemonId] = timestamp последней атаки
+    lastAttackCooldown: {}   // lastAttackCooldown[pokemonId] = cooldown последней атаки
 };
 
 // DOM элементы
@@ -1323,12 +1327,24 @@ function connectToGameAndJoin(gameId, locationHeader, playerPokemonIdList) {
 
 // Отключение от WebSocket игры
 function disconnectFromGame() {
+    // Очищаем все анимации скиллов
+    clearAllSkillAnimations();
+    
     if (AppState.stompClient) {
         AppState.stompClient.disconnect(() => {
             console.log('STOMP disconnected');
         });
         AppState.stompClient = null;
     }
+}
+
+// Очистка всех анимаций скиллов
+function clearAllSkillAnimations() {
+    // Удаляем все элементы анимации
+    document.querySelectorAll('.skill-projectile').forEach(el => el.remove());
+    // Удаляем все индикаторы кулдауна
+    document.querySelectorAll('.cooldown-indicator').forEach(el => el.remove());
+    console.log('Cleared all skill animations');
 }
 
 // Обработка сообщений от сервера (MOVE и GAME_UPDATE)
@@ -1742,16 +1758,114 @@ function renderBattleSkillsForSelection() {
         return;
     }
     
+    // Проверяем состояние атакующего покемона
+    const attackingPokemon = AppState.playerGamePokemons.find(
+        p => p.playerPokemon.id === AppState.selectedPlayerGamePokemonId
+    );
+    
+    if (!attackingPokemon) {
+        elements.skillsHint.textContent = 'Покемон не найден';
+        return;
+    }
+    
+    const normalAmt = attackingPokemon.normalAmt || 0;
+    const ultimateAmt = attackingPokemon.ultimateAmt || 0;
+    const pokemonId = attackingPokemon.playerPokemon.id;
+    const lastAttack = AppState.lastAttackTime[pokemonId];
+    const lastCooldown = AppState.lastAttackCooldown[pokemonId];
+    const currentTime = Date.now();
+    
+    // Вычисляем время до конца кулдауна
+    let timeUntilCooldownEnds = 0;
+    let isOnCooldown = false;
+    let isUltimateAvailable = false;
+    
+    if (lastAttack && lastCooldown) {
+        timeUntilCooldownEnds = (lastAttack + lastCooldown) - currentTime;
+        isOnCooldown = timeUntilCooldownEnds > 0;
+    }
+    
+    // Проверяем условия для ULTIMATE
+    // ULTIMATE доступен только если: normalAmt > 3 И ultimateAmt < 3 И кулдаун ещё не прошёл
+    if (normalAmt > 3 && ultimateAmt < 3 && isOnCooldown) {
+        isUltimateAvailable = true;
+    }
+    
+    console.log('Pokemon attack status:', {
+        name: attackingPokemon.playerPokemon.name,
+        normalAmt,
+        ultimateAmt,
+        isOnCooldown,
+        timeUntilCooldownEnds: Math.round(timeUntilCooldownEnds),
+        isUltimateAvailable
+    });
+    
+    // Блокируем выбор если на кулдауне И это не ULTIMATE
+    if (isOnCooldown && !isUltimateAvailable) {
+        elements.skillsHint.textContent = `⏳ Кулдаун... ${(timeUntilCooldownEnds / 1000).toFixed(1)}с`;
+        AppState.availableSkills.forEach(skill => {
+            const card = document.createElement('div');
+            card.className = 'skill-card';
+            card.style.cssText = `
+                padding: 10px;
+                margin: 5px;
+                border: 2px solid #666;
+                border-radius: 6px;
+                cursor: not-allowed;
+                opacity: 0.5;
+                display: inline-block;
+                position: relative;
+            `;
+            card.innerHTML = `
+                <div class="skill-name">${skill.name}</div>
+                <div class="skill-stats">
+                    ${skill.harm ? `<span class="skill-damage">⚔️ ${skill.harm}</span>` : ''}
+                    ${skill.heal ? `<span class="skill-heal">💚 ${skill.heal}</span>` : ''}
+                </div>
+                <div class="cooldown-overlay" style="position:absolute;inset:0;background:rgba(0,0,0,0.5);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;">
+                    ⏳ ${(timeUntilCooldownEnds / 1000).toFixed(1)}с
+                </div>
+            `;
+            elements.battleSkills.appendChild(card);
+        });
+        return;
+    }
+    
+    // Разблокируем выбор
+    if (isUltimateAvailable) {
+        elements.skillsHint.textContent = '⚡ ULTIMATE АТАКА ДОСТУПНА!';
+    } else {
+        elements.skillsHint.textContent = 'Выберите скилл';
+    }
+    
     AppState.availableSkills.forEach(skill => {
         const card = document.createElement('div');
         card.className = 'skill-card';
+        
+        // Если доступна ULTIMATE атака, добавляем яркую подсветку
+        if (isUltimateAvailable) {
+            card.classList.add('skill-card-ultimate');
+        }
+        
         card.innerHTML = `
             <div class="skill-name">${skill.name}</div>
             <div class="skill-stats">
                 ${skill.harm ? `<span class="skill-damage">⚔️ ${skill.harm}</span>` : ''}
                 ${skill.heal ? `<span class="skill-heal">💚 ${skill.heal}</span>` : ''}
             </div>
+            ${isUltimateAvailable ? '<div class="ultimate-badge">⚡ ULTIMATE</div>' : ''}
         `;
+        
+        // Базовые стили
+        let ultimateStyles = '';
+        if (isUltimateAvailable) {
+            ultimateStyles = `
+                border: 3px solid #ffd700;
+                box-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.4);
+                animation: ultimatePulse 1s infinite;
+            `;
+        }
+        
         card.style.cssText = `
             padding: 10px;
             margin: 5px;
@@ -1760,11 +1874,18 @@ function renderBattleSkillsForSelection() {
             cursor: pointer;
             transition: all 0.2s;
             display: inline-block;
+            position: relative;
+            ${ultimateStyles}
         `;
         
         card.addEventListener('mouseover', () => {
-            card.style.background = '#3b4cca';
-            card.style.color = 'white';
+            if (isUltimateAvailable) {
+                card.style.background = '#ffd700';
+                card.style.color = '#000';
+            } else {
+                card.style.background = '#3b4cca';
+                card.style.color = 'white';
+            }
         });
         card.addEventListener('mouseout', () => {
             card.style.background = '';
@@ -1772,7 +1893,7 @@ function renderBattleSkillsForSelection() {
         });
         
         card.addEventListener('click', () => {
-            useSkillAgainstTarget(skill);
+            useSkillAgainstTarget(skill, isUltimateAvailable);
         });
         
         elements.battleSkills.appendChild(card);
@@ -1780,12 +1901,37 @@ function renderBattleSkillsForSelection() {
 }
 
 // Использование скилла против цели
-function useSkillAgainstTarget(skill) {
-    console.log('useSkillAgainstTarget:', skill);
+function useSkillAgainstTarget(skill, isUltimateAvailable = false) {
+    console.log('useSkillAgainstTarget:', skill, 'isUltimateAvailable:', isUltimateAvailable);
 
     if (!AppState.selectedPlayerGamePokemonId || !AppState.selectedEnemyGamePokemonId) {
         console.warn('Missing selection');
         return;
+    }
+
+    // Определяем режим атаки: NORMAL или ULTIMATE
+    let actionMode = isUltimateAvailable ? 'ULTIMATE' : 'NORMAL';
+    
+    // Проверяем условия для ULTIMATE атаки ещё раз для надёжности
+    if (isUltimateAvailable) {
+        const attackingPokemon = AppState.playerGamePokemons.find(
+            p => p.playerPokemon.id === AppState.selectedPlayerGamePokemonId
+        );
+        
+        if (attackingPokemon) {
+            const normalAmt = attackingPokemon.normalAmt || 0;
+            const ultimateAmt = attackingPokemon.ultimateAmt || 0;
+            const pokemonId = attackingPokemon.playerPokemon.id;
+            const lastAttack = AppState.lastAttackTime[pokemonId];
+            const lastCooldown = AppState.lastAttackCooldown[pokemonId];
+            const currentTime = Date.now();
+            
+            if (!(normalAmt > 3 && ultimateAmt < 3 && lastAttack && lastCooldown && (lastAttack + lastCooldown > currentTime))) {
+                // Условия не выполняются, откатываемся к NORMAL
+                actionMode = 'NORMAL';
+                console.log('ULTIMATE conditions no longer met, using NORMAL');
+            }
+        }
     }
 
     const moveData = {
@@ -1793,7 +1939,7 @@ function useSkillAgainstTarget(skill) {
         attackPlayerPokemonId: AppState.selectedPlayerGamePokemonId,
         defensePlayerPokemonId: AppState.selectedEnemyGamePokemonId,
         attackSkillId: skill.id,
-        actionMode: 'NORMAL'
+        actionMode: actionMode
     };
 
     console.log('Sending move:', moveData);
@@ -1803,8 +1949,10 @@ function useSkillAgainstTarget(skill) {
     console.log('Move path:', movePath);
     AppState.stompClient.send(movePath, {}, JSON.stringify(moveData));
 
-    // Анимация атаки
-    animateSkillAttack(AppState.selectedPlayerGamePokemonId, AppState.selectedEnemyGamePokemonId, skill);
+    // Сохраняем время атаки и cooldown для проверки ULTIMATE
+    const pokemonId = AppState.selectedPlayerGamePokemonId;
+    AppState.lastAttackTime[pokemonId] = Date.now();
+    AppState.lastAttackCooldown[pokemonId] = skill.cooldown;
 
     // Сбрасываем выбор обоих покемонов
     AppState.selectedPlayerGamePokemonId = null;
@@ -1812,6 +1960,8 @@ function useSkillAgainstTarget(skill) {
     AppState.isSelectingTarget = false;
     elements.skillsHint.textContent = 'Ожидание хода...';
     elements.battleSkills.innerHTML = '';
+    
+    // Анимация будет отрисована ПОСЛЕ получения сообщения MOVE из /game/update
 }
 
 // Анимация атаки скиллом
@@ -2300,7 +2450,7 @@ function closeResultModal() {
 function exitGame() {
     // Отключаем WebSocket
     disconnectFromGame();
-    
+
     // Удаляем обработчик кнопки "Назад"
     window.removeEventListener('popstate', handleBrowserBack);
 
@@ -2314,6 +2464,8 @@ function exitGame() {
     AppState.selectedEnemyGamePokemonId = null;
     AppState.playerGamePokemons = [];
     AppState.enemyGamePokemons = [];
+    AppState.lastAttackTime = {};
+    AppState.lastAttackCooldown = {};
 
     // Показываем личный кабинет
     elements.gamePage.classList.add('hidden');

@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.messaging.simp.stomp.StompCommand;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ActiveProfiles;
 import ru.kovalenko.pokemon_fight.entities.Player;
@@ -95,7 +97,7 @@ class GameWSControllerIntegrationTest {
                 .build();
 
         // Test: joinGame should be able to retrieve game data without exceptions
-        assertDoesNotThrow(() -> gameWSController.joinGame(gameId, joinGameDTO));
+        assertDoesNotThrow(() -> gameWSController.joinGame(gameId, joinGameDTO, StompHeaderAccessor.create(StompCommand.SEND)));
 
         // Verify game data can be retrieved
         GameDataWSDTO gameData = gameService.getGameData(gameId);
@@ -139,7 +141,7 @@ class GameWSControllerIntegrationTest {
                 .build();
 
         // Test: joinGame should be able to retrieve game data without exceptions
-        gameWSController.joinGame(gameId, joinGameDTO);
+        gameWSController.joinGame(gameId, joinGameDTO, StompHeaderAccessor.create(StompCommand.SEND));
         // Get game data for move action
         GameDataWSDTO gameData = gameService.getGameData(gameId);
         UUID attackPlayerPokemonId = playerPokemon.getId();

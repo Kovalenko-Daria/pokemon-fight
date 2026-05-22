@@ -210,6 +210,11 @@ public class GameService {
         }
         useSkill(attackGamePokemon, attackSkill);
         attackGamePokemon.setHp(attackGamePokemon.getHp() + attackSkill.getHeal());
+        switch (gameActionDTO.getActionMode()) {
+            case NORMAL -> attackGamePokemon.setNormalAmt(attackGamePokemon.getNormalAmt() + 1);
+            case ULTIMATE -> attackGamePokemon.setUltimateAmt(attackGamePokemon.getUltimateAmt() + 1);
+            default -> throw new UnavailableItemException();
+        }
         defenseGamePokemon.setHp(Math.max(defenseGamePokemon.getHp() - attackSkill.getHarm(), 0));
         allGamePokemons.set(attackPlayerPokemonIndex, attackGamePokemon);
         allGamePokemons.set(defensePlayerPokemonIndex, defenseGamePokemon);
