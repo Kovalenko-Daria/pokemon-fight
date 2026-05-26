@@ -41,6 +41,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public static final String GAME_PREFIX = "/game";
 
     /**
+     * Prefix for receiving messages from the broker.
+     */
+    public static final String STORY_PREFIX = "/story";
+
+    /**
      * WebSocket endpoint connection path.
      */
     public static final String WEB_SOCKET_PATH = "/ws";
@@ -60,7 +65,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.setApplicationDestinationPrefixes(PLAYER_PREFIX);
-        registry.enableSimpleBroker(GAME_PREFIX);
+        registry.enableSimpleBroker(GAME_PREFIX, STORY_PREFIX);
     }
 
     /**

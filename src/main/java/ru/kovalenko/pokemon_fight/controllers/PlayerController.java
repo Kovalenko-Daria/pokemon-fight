@@ -63,6 +63,11 @@ public class PlayerController {
     public static final String PLAYER_CURRENT_GAME_PATH = "/api/v1/player/{playerId}/game";
 
     /**
+     * Path for getting list of player stories.
+     */
+    public static final String PLAYER_CURRENT_STORY_PATH = "/api/v1/player/{playerId}/story";
+
+    /**
      * Service with player business logic.
      */
     private final PlayerService playerService;
@@ -163,6 +168,17 @@ public class PlayerController {
     public List<GameDTO> getPlayerCurrentGames(@PathVariable UUID playerId) throws NotFoundException {
         log.info("GET " + PLAYER_CURRENT_GAME_PATH + " got request for " + playerId);
         return playerService.getPlayerCurrentGames(playerId);
+    }
+
+    /**
+     * Handles request to return list of player stories.
+     *
+     * @param playerId indentifier of the player
+     */
+    @GetMapping(PLAYER_CURRENT_STORY_PATH)
+    public List<StoryProgressDTO> getPlayerCurrentStories(@PathVariable UUID playerId) throws NotFoundException {
+        log.info("GET " + PLAYER_CURRENT_STORY_PATH + " got request for " + playerId);
+        return playerService.getPlayerCurrentStories(playerId);
     }
 
 }

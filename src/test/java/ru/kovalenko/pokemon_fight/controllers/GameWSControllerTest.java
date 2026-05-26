@@ -7,7 +7,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.test.util.ReflectionTestUtils;
 import ru.kovalenko.pokemon_fight.utils.GameActionUtil;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -59,7 +61,7 @@ class GameWSControllerTest {
         given(gameService.getGameData(gameId)).willReturn(gameData);
         given(objectMapper.writeValueAsString(any())).willReturn("{\"type\":\"GAME_UPDATE\"}");
 
-        controller.joinGame(gameId, joinGameDTO);
+        controller.joinGame(gameId, joinGameDTO, null);
 
         verify(gameService).joinGame(gameId, joinGameDTO);
         verify(gameService).getGameData(gameId);

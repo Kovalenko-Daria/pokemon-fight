@@ -156,6 +156,19 @@ erDiagram
         uuid defense_game_pokemon_id FK
         timestamp time
     }
+     STORY_PROGRESS {
+        uuid id PK
+        varchar(50) storyName
+        uuid player_id FK
+        storystatus status
+    }
+    STORY_LEVEL_PROGRESS {
+        uuid id PK
+        uuid story_progress_id FK
+        varchar(50) levelName
+        storylevel status
+        jsonb story_level_pokemon_list
+    }
 ```
 
 ### Типы данных

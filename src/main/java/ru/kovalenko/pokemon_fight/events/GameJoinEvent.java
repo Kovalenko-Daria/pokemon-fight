@@ -1,4 +1,4 @@
-package ru.kovalenko.pokemon_fight.event;
+package ru.kovalenko.pokemon_fight.events;
 
 import lombok.Builder;
 import lombok.Data;

@@ -5,6 +5,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
+import ru.kovalenko.pokemon_fight.entities.StoryProgress;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidDataException;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.entities.Player;
@@ -54,6 +55,11 @@ public class PlayerService {
      */
     public static final List<GameStatus> CURRENT_GAME_STATUS = List.of(GameStatus.NEW, GameStatus.IN_PROGRESS);
 
+    /**
+     * Const for statuses in which story is active.
+     */
+    public static final List<StoryProgressStatus> CURRENT_STORY_STATUS = List.of(StoryProgressStatus.NEW, StoryProgressStatus.IN_PROGRESS);
+
     private final PlayerRepository playerRepository;
     private final PlayerRepositoryUtil playerRepositoryUtil;
     private final PlayerMapper playerMapper;
@@ -68,6 +74,9 @@ public class PlayerService {
     private final PlayerSkillRepository playerSkillRepository;
     private final GameMapper gameMapper;
     private final PlayerSkillMapper playerSkillMapper;
+
+    private final StoryProgressRepository storyProgressRepository;
+    private final StoryProgressMapper storyProgressMapper;
 
     private final ShopService shopService;
 
@@ -179,6 +188,20 @@ public class PlayerService {
                 .stream()
                 .filter(gamePlayer -> CURRENT_GAME_STATUS.contains(gamePlayer.getGame().getStatus()))
                 .map(gamePlayer -> gameMapper.gameToGameDTO(gamePlayer.getGame()))
+                .toList();
+    }
+
+    /**
+     * Handles returning list of player active stories.
+     *
+     * @param playerId identifier of the player
+     */
+    public List<StoryProgressDTO> getPlayerCurrentStories(UUID playerId) throws NotFoundException {
+        playerRepositoryUtil.getPlayerByPlayerId(playerId);
+        return storyProgressRepository.findAllByPlayerId(playerId)
+                .stream()
+                .filter(storyProgress -> CURRENT_STORY_STATUS.contains(storyProgress.getStatus()))
+                .map(storyProgressMapper::storyProgressToStoryProgressDTO)
                 .toList();
     }
 
