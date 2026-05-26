@@ -5,9 +5,12 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.hibernate.type.SqlTypes;
 import ru.kovalenko.pokemon_fight.model.StoryProgressStatus;
 
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -31,4 +34,12 @@ public class StoryProgress {
     @ManyToOne
     @JoinColumn(name = "story_id")
     private Story story;
+
+    @ManyToOne
+    @JoinColumn(name = "next_story_level_id")
+    private StoryLevel nextStoryLevel;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "UUID[]")
+    private List<UUID> playerPokemonList;
 }

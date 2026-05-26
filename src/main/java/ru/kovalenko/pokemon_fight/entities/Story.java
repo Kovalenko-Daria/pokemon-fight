@@ -3,9 +3,12 @@ package ru.kovalenko.pokemon_fight.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.hibernate.type.SqlTypes;
 import ru.kovalenko.pokemon_fight.model.StoryProgressStatus;
 
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -17,5 +20,10 @@ public class Story {
     private String storyName;
     private Integer version;
     private Boolean availability;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "UUID[]")
+    private List<UUID> storyLevelList;
+    
     private String hashSum;
 }
