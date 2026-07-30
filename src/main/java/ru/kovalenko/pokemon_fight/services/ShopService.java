@@ -200,6 +200,7 @@ public class ShopService {
                 .pokemon(pokemonRepositoryUtil.getPokemonByPokemonId(pokemonId))
                 .pokemonLevel(pokemonLevelRepository.findByNumber(START_POKEMON_LEVEL))
                 .winAmt(0)
+                .storyFlg(false)
                 .build();
         if (transactionId != null) {
             playerPokemon.setTransaction(pokemonTransactionRepositoryUtil.getPokemonTransactionByPokemonTransactionId(transactionId));

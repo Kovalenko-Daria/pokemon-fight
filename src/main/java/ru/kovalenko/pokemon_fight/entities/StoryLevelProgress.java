@@ -3,6 +3,7 @@ package ru.kovalenko.pokemon_fight.entities;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
@@ -16,6 +17,7 @@ import java.util.UUID;
 
 @Entity
 @Getter
+@Setter
 @Builder
 public class StoryLevelProgress {
     @Id

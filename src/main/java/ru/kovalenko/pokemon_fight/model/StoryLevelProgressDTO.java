@@ -12,7 +12,6 @@ public class StoryLevelProgressDTO {
     private UUID storyProgressId;
     private UUID storyLevelProgressId;
     private String levelName;
-    private Integer levelVersion;
     private StoryLevelProgressStatus status;
     private List<StoryLevelPokemonDTO> storyLevelPokemonList;
 }

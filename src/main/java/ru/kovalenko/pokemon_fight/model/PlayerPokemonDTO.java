@@ -27,6 +27,8 @@ public class PlayerPokemonDTO {
 
     private Integer winAmt;
 
+    private Boolean storyFlg;
+
     private PokemonType pokemonType;
 
     private Integer pokemonLevel;

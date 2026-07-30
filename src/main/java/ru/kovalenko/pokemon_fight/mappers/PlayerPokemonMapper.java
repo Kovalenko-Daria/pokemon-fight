@@ -24,6 +24,7 @@ public class PlayerPokemonMapper {
                 .pokemonLevel(playerPokemon.getPokemonLevel().getNumber())
                 .defaultSkills(pokemonDTO.getDefaultSkillDTOs())
                 .winAmt(playerPokemon.getWinAmt())
+                .storyFlg(playerPokemon.getStoryFlg())
                 .imageName(pokemonDTO.getImageName())
                 .playerId(playerPokemon.getPlayer().getId())
                 .pokemonId(playerPokemon.getPokemon().getId())

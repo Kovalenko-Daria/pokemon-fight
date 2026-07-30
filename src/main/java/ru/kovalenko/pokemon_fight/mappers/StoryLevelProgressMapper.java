@@ -3,9 +3,7 @@ package ru.kovalenko.pokemon_fight.mappers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.entities.StoryLevelProgress;
-import ru.kovalenko.pokemon_fight.entities.StoryProgress;
 import ru.kovalenko.pokemon_fight.model.StoryLevelProgressDTO;
-import ru.kovalenko.pokemon_fight.model.StoryProgressDTO;
 
 @Component
 @RequiredArgsConstructor
@@ -16,9 +14,9 @@ public class StoryLevelProgressMapper {
             return null;
         }
         return StoryLevelProgressDTO.builder()
+                .storyProgressId(storyLevelProgress.getStoryProgress().getId())
                 .storyLevelProgressId(storyLevelProgress.getId())
                 .levelName(storyLevelProgress.getStoryLevel().getStoryLevelName())
-                .levelVersion(storyLevelProgress.getStoryLevel().getVersion())
                 .status(storyLevelProgress.getStatus())
                 .storyLevelPokemonList(storyLevelProgress.getStoryLevelPokemonList())
                 .build();

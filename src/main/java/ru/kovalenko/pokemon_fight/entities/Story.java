@@ -1,7 +1,7 @@
 package ru.kovalenko.pokemon_fight.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
+import lombok.*;
 import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
@@ -13,6 +13,10 @@ import java.util.UUID;
 
 @Entity
 @Getter
+@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Story {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

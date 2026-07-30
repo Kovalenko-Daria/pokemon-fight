@@ -12,4 +12,6 @@ public interface StoryRepository extends JpaRepository<Story, UUID> {
     List<Story> findAllByAvailability(Boolean availability);
 
     Optional<Story> findByIdAndAvailability(UUID storyId, Boolean availability);
+
+    Optional<Story> findFirstByStoryNameAndVersion(String storyName, Integer version);
 }

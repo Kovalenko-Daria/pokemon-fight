@@ -65,7 +65,7 @@ public class StoryRESTController {
         URI location = ServletUriComponentsBuilder
                 .fromCurrentServletMapping()
                 .port(8080)
-                .path(WebSocketConfig.PLAYER_PREFIX + StoryWSController.JOIN_STORY_LEVEL_PATH.replace("{storyLevelProgressId}", storyLevelProgressDTO.getStoryLevelProgressId().toString()))
+                .path(WebSocketConfig.PLAYER_PREFIX + StoryWSController.STORY_LEVEL_UPDATE_PATH + storyLevelProgressDTO.getStoryLevelProgressId().toString())
                 .build()
                 .toUri();
         return ResponseEntity.created(location)

@@ -20,6 +20,8 @@ public class PlayerPokemon {
 
     private Integer winAmt;
 
+    private Boolean storyFlg;
+
     @ManyToOne
     @JoinColumn(name = "player_id")
     private Player player;
