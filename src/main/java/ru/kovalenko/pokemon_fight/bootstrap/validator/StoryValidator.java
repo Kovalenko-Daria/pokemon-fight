@@ -3,6 +3,7 @@ package ru.kovalenko.pokemon_fight.bootstrap.validator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import ru.kovalenko.pokemon_fight.bootstrap.StoryDataProcess;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidStoryPropertyFile;
 
 import java.io.IOException;
@@ -25,29 +26,25 @@ public class StoryValidator {
 
     Set<String> available = new HashSet<>();
 
-    public boolean validateStory(Resource story, Set<String> levelNames) throws IOException {
-        Properties storyProps = new Properties();
-        storyProps.load(story.getInputStream());
-        String storyName = story.getFilename().replace(".property", "");
-        log.info("Validation of story " + story.getFilename() + " has started");
+    public boolean validateStory(Properties storyProps, Set<String> levelNames) throws IOException {
         for (String key : levelKeys) {
             if (!storyProps.containsKey(key)) {
                 throw new InvalidStoryPropertyFile("File doesn't contain key " + key);
             }
         }
-        validateAvailability(storyProps, storyName);
+        validateAvailability(storyProps);
         validateLevels(storyProps, levelNames);
-        log.info("Story " + story.getFilename() + " is valid");
+        log.info("Story " + storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY) + " is valid");
         return true;
     }
 
-    private boolean validateAvailability(Properties storyProps, String storyName) {
+    private boolean validateAvailability(Properties storyProps) {
         Boolean availability = Boolean.parseBoolean(storyProps.getProperty(STORY_AVAILABILITY_PROPERTY, "false"));
         if (availability) {
-            if (available.contains(storyName)) {
-                throw new InvalidStoryPropertyFile("There are more than 1 available versions of stiry " + storyName);
+            if (available.contains(storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY))) {
+                throw new InvalidStoryPropertyFile("There are more than 1 available versions of story " + storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY));
             }
-            available.add(storyName);
+            available.add(storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY));
         }
         return true;
     }

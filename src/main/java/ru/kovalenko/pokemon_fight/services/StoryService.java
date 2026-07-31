@@ -7,6 +7,7 @@ import ru.kovalenko.pokemon_fight.entities.*;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableStoryException;
+import ru.kovalenko.pokemon_fight.exceptions.WrongAmountPokemonException;
 import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
 import ru.kovalenko.pokemon_fight.mappers.StoryLevelProgressMapper;
 import ru.kovalenko.pokemon_fight.mappers.StoryMapper;
@@ -63,6 +64,8 @@ public class StoryService {
     private final SkillRepositoryUtil skillRepositoryUtil;
     private final PlayerSkillRepository playerSkillRepository;
 
+    private final LevelUtil levelUtil;
+
     public List<StoryDTO> getAvailableStories() {
         return storyRepository.findAllByAvailability(true)
                 .stream()
@@ -83,16 +86,23 @@ public class StoryService {
                 .build()));
     }
 
+    @Transactional
     public void giveUpStory(UUID storyProgressId) throws NotFoundException {
         StoryProgress storyProgress = storyProgressRepositoryUtil.getStoryProgressByStoryProgressId(storyProgressId);
         storyProgress.setStatus(GIVE_UP_STORY_PROGRESS_STATUS);
         storyProgressRepository.save(storyProgress);
     }
 
-    public StoryLevelProgressDTO startNextStoryLevel(UUID storyProgressId) throws NotFoundException, UnavailableStoryException {
+    @Transactional
+    public StoryLevelProgressDTO startNextStoryLevel(UUID storyProgressId, StoryLevelStartDTO storyLevelStartDTO) throws NotFoundException, UnavailableStoryException, WrongAmountPokemonException {
         StoryProgress storyProgress = validateStoryProgress(storyProgressId);
+        Integer pokemonAmount = levelUtil.getStoryLevelPokemonAmount(storyProgress.getNextStoryLevel().getStoryLevelName());
+        if (pokemonAmount != storyLevelStartDTO.getPlayerPokemonIds().size()) {
+            throw new WrongAmountPokemonException();
+        }
+
         List<StoryLevelPokemonDTO> storyLevelPokemonDTOList = new ArrayList<>();
-        for (UUID playerPokemonId : storyProgress.getPlayerPokemonList()) {
+        for (UUID playerPokemonId : storyLevelStartDTO.getPlayerPokemonIds()) {
             PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonId);
             storyLevelPokemonDTOList.add(StoryLevelPokemonDTO.builder()
                     .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
@@ -100,8 +110,8 @@ public class StoryService {
                     .normalAmt(0)
                     .build());
         }
-        for (UUID playerPokemonId : storyProgress.getNextStoryLevel().getStoryPokemonList()) {
-            PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonId);
+        for (UUID computerPokemonId : storyProgress.getNextStoryLevel().getStoryPokemonList()) {
+            PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(computerPokemonId);
             storyLevelPokemonDTOList.add(StoryLevelPokemonDTO.builder()
                     .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
                     .ultimateAmt(0)
@@ -116,19 +126,6 @@ public class StoryService {
                                 .storyLevelPokemonList(storyLevelPokemonDTOList)
                         .build())
         );
-    }
-
-    public StoryProgressDTO addPlayerPokemonsToStory(StartStoryPlayerPokemonDTO startStoryPlayerPokemonDTO) throws NotFoundException, UnavailableStoryException, UnavailableItemException {
-        StoryProgress storyProgress = validateStoryProgress(startStoryPlayerPokemonDTO.getStoryProgressId());
-        UUID playerId = storyProgress.getPlayer().getId();
-        for (UUID playerPokemonId : startStoryPlayerPokemonDTO.getPlayerPokemonIdList()) {
-            PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonId);
-            if (!playerPokemon.getPlayer().getId().equals(playerId)) {
-                throw new UnavailableItemException();
-            }
-        }
-        storyProgress.setPlayerPokemonList(startStoryPlayerPokemonDTO.getPlayerPokemonIdList());
-        return storyProgressMapper.storyProgressToStoryProgressDTO(storyProgressRepository.save(storyProgress));
     }
 
     private StoryProgress validateStoryProgress(UUID storyProgressId) throws UnavailableStoryException, NotFoundException {

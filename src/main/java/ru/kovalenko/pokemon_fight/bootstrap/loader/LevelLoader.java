@@ -2,8 +2,8 @@ package ru.kovalenko.pokemon_fight.bootstrap.loader;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import ru.kovalenko.pokemon_fight.bootstrap.StoryDataProcess;
 import ru.kovalenko.pokemon_fight.bootstrap.validator.LevelValidator;
 import ru.kovalenko.pokemon_fight.entities.Player;
 import ru.kovalenko.pokemon_fight.entities.PlayerPokemon;
@@ -16,7 +16,6 @@ import ru.kovalenko.pokemon_fight.services.GameService;
 import ru.kovalenko.pokemon_fight.services.ShopService;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Slf4j
@@ -30,14 +29,14 @@ public class LevelLoader {
     private final PlayerRepository playerRepository;
     private final PlayerPokemonRepository playerPokemonRepository;
 
-    public void manageLevelExistence(Resource level) throws IOException {
-        String levelName = level.getFilename().replace(".properties", "");
-        String levelHashSum = String.valueOf(level.getContentAsString(StandardCharsets.UTF_8).hashCode());
+    public void manageLevelExistence(Properties levelProps) throws IOException {
+        String levelName = levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY);
+        String levelHashSum = String.valueOf(levelProps.hashCode());
 
         Optional<StoryLevel> existLevel = storyLevelRepository.findFirstByStoryLevelName(levelName);
         if (existLevel.isPresent()) {
             if (!existLevel.get().getHashSum().equals(levelHashSum)) {
-                throw new InvalidStoryPropertyFile("File " + level.getFilename() + " was modified");
+                throw new InvalidStoryPropertyFile("File " + levelName + " was modified");
             }
             log.info("Level " + levelName  + " already loaded to db");
         }
@@ -46,7 +45,7 @@ public class LevelLoader {
             StoryLevel newStoryLevel = StoryLevel.builder()
                     .storyLevelName(levelName)
                     .hashSum(levelHashSum)
-                    .storyPokemonList(createLevelCharacters(level))
+                    .storyPokemonList(createLevelCharacters(levelProps))
                     .build();
             storyLevelRepository.save(newStoryLevel);
             log.info("Level " + levelName  + " was loaded to db");
@@ -54,9 +53,7 @@ public class LevelLoader {
 
     }
 
-    private List<UUID> createLevelCharacters(Resource level) throws IOException {
-        Properties levelProps = new Properties();
-        levelProps.load(level.getInputStream());
+    private List<UUID> createLevelCharacters(Properties levelProps) {
         String[] characters = levelProps.getProperty(LevelValidator.LEVEL_CHARACTER_PROPERTY).split(",");
         List<UUID> createdCharacters = new ArrayList<>();
         for (String character : characters) {

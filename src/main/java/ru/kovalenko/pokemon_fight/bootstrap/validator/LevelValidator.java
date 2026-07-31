@@ -1,12 +1,11 @@
 package ru.kovalenko.pokemon_fight.bootstrap.validator;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import ru.kovalenko.pokemon_fight.bootstrap.StoryDataProcess;
 import ru.kovalenko.pokemon_fight.exceptions.InvalidStoryPropertyFile;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
@@ -25,10 +24,8 @@ public class LevelValidator {
     private final static Set<String> levelKeys = Set.of(LEVEL_LOCATION_PROPERTY, LEVEL_CHARACTER_PROPERTY, LEVEL_COIN_PROPERTY, LEVEL_SCORE_PROPERTY);
     private final static Set<String> levelCharacterKeys = Set.of(LEVEL_CHARACTER_NAME_PROPERTY, LEVEL_CHARACTER_TYPE_PROPERTY, "start.phrase", "finish.win.phrase", "finish.fail.phrase");
 
-    public boolean validateLevel(Resource level, Set<String> locationNames) throws IOException {
-        Properties levelProps = new Properties();
-        levelProps.load(level.getInputStream());
-        log.info("Validation of level " + level.getFilename() + " has started");
+    public boolean validateLevel(Properties levelProps, Set<String> locationNames) throws IOException {
+        log.info("Validation of level " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " has started");
         for (String key : levelKeys) {
             if (!levelProps.containsKey(key)) {
                 throw new InvalidStoryPropertyFile("File doesn't contain key " + key);
@@ -36,14 +33,14 @@ public class LevelValidator {
         }
         validateLocation(levelProps, locationNames);
         validateCharacters(levelProps);
-        log.info("Level " + level.getFilename() + " is valid");
+        log.info("Level " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " is valid");
         return true;
     }
 
     private boolean validateLocation(Properties levelProps, Set<String> locationNames) throws IOException {
         String location = levelProps.getProperty(LEVEL_LOCATION_PROPERTY);
         if (!locationNames.contains(location)) {
-            throw new InvalidStoryPropertyFile("File contains invalid location");
+            throw new InvalidStoryPropertyFile("File " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " contains invalid location");
         }
         log.info("Location " + location + " is valid");
         return true;
@@ -54,7 +51,7 @@ public class LevelValidator {
         for (String character : characters) {
             validateCharacter(levelProps, character);
         }
-        log.info("Level characters in level are valid");
+        log.info("Level characters in level " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " are valid");
         return true;
     }
 
@@ -63,7 +60,7 @@ public class LevelValidator {
         for (String key : levelCharacterKeys) {
             finalKey = "level." + character + "." + key;
             if (!levelProps.containsKey(finalKey)) {
-                throw new InvalidStoryPropertyFile("File doesn't contain key " + finalKey);
+                throw new InvalidStoryPropertyFile("File " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " doesn't contain key " + finalKey);
             }
         }
         log.info("Character " + character + " is valid");

@@ -24,8 +24,7 @@ CREATE TABLE story_progress (
     status storystatus NOT NULL,
     next_story_level_id UUID REFERENCES story_level(id),
     player_id UUID REFERENCES player(id),
-    story_id UUID REFERENCES story(id),
-    player_pokemon_list UUID[]
+    story_id UUID REFERENCES story(id)
 );
 
 CREATE TABLE story_level_progress (

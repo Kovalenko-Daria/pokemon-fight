@@ -12,5 +12,6 @@ import java.util.UUID;
 public class StoryDTO {
     private UUID id;
     private String storyName;
+    private String viewStoryName;
     private Integer version;
 }

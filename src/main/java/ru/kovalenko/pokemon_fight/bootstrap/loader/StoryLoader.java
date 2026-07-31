@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import ru.kovalenko.pokemon_fight.bootstrap.StoryDataProcess;
 import ru.kovalenko.pokemon_fight.bootstrap.validator.LevelValidator;
 import ru.kovalenko.pokemon_fight.bootstrap.validator.StoryValidator;
 import ru.kovalenko.pokemon_fight.entities.*;
@@ -25,13 +26,11 @@ public class StoryLoader {
     private final StoryLevelRepository levelRepository;
     private final StoryRepository storyRepository;
 
-    public void manageStoryExistence(Resource story) throws IOException {
-        String storyName = story.getFilename().replace(".properties", "");
-        Properties storyProps = new Properties();
-        storyProps.load(story.getInputStream());
+    public void manageStoryExistence(Properties storyProps) throws IOException {
+        String storyName = storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY);
         Integer storyVersion = Integer.parseInt(storyProps.getProperty(StoryValidator.STORY_VERSION_PROPERTY, "1"));
         Boolean storyAvailability = Boolean.parseBoolean(storyProps.getProperty(StoryValidator.STORY_VERSION_PROPERTY, "true"));
-        String storyHashSum = String.valueOf(story.getContentAsString(StandardCharsets.UTF_8).hashCode());
+        String storyHashSum = String.valueOf(storyProps.hashCode());
         List<String> levelNames = Arrays.stream(storyProps.getProperty(StoryValidator.STORY_LEVELS_PROPERTY).split(",")).toList();
 
         Optional<Story> existStory = storyRepository.findFirstByStoryNameAndVersion(storyName, storyVersion);
@@ -43,7 +42,7 @@ public class StoryLoader {
                 log.info("Story " + storyName  + " was updated in db");
             }
             else if (!existStory.get().getHashSum().equals(storyHashSum)) {
-                throw new InvalidStoryPropertyFile("File " + story.getFilename() + " version " + storyVersion + " was modified");
+                throw new InvalidStoryPropertyFile("File " + storyName + " version " + storyVersion + " was modified");
             }
             else {
                 log.info("Story " + storyName  + " already loaded to db");

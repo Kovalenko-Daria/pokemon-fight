@@ -38,8 +38,4 @@ public class StoryProgress {
     @ManyToOne
     @JoinColumn(name = "next_story_level_id")
     private StoryLevel nextStoryLevel;
-
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(columnDefinition = "UUID[]")
-    private List<UUID> playerPokemonList;
 }
