@@ -68,6 +68,10 @@ public class LevelLoader {
         PokemonType pokemonType = PokemonType.valueOf(propType);
         Pokemon pokemon = pokemonRepository.findByPokemonType(pokemonType);
         Player computer = playerRepository.findByNickname(GameService.COMPUTER_NICKNAME);
+        Optional<PlayerPokemon> existPokemon = playerPokemonRepository.findByNameAndPlayerAndPokemonAndStoryFlg(propName, computer, pokemon, true);
+        if (existPokemon.isPresent()) {
+            return existPokemon.get().getId();
+        }
         PlayerPokemon playerPokemon = PlayerPokemon.builder()
                 .name(propName)
                 .player(computer)

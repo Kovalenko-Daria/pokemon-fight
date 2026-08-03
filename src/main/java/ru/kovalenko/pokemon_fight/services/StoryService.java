@@ -73,6 +73,11 @@ public class StoryService {
                 .toList();
     }
 
+    public StoryLevelDTO getNextStoryLevel(UUID storyProgressId) throws NotFoundException {
+        return storyProgressMapper.storyProgressToStoryLevelDTO(
+                storyProgressRepositoryUtil.getStoryProgressByStoryProgressId(storyProgressId));
+    }
+
     @Transactional
     public StoryProgressDTO startStory(StartStoryDTO startStoryDTO) throws NotFoundException {
         Player player = playerRepositoryUtil.getPlayerByPlayerId(startStoryDTO.getPlayerId());

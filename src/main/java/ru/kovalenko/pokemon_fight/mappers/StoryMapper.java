@@ -22,6 +22,9 @@ public class StoryMapper {
                 .id(story.getId())
                 .storyName(story.getStoryName())
                 .viewStoryName(storyUtil.getViewStoryName(story.getStoryName(), story.getVersion()))
+                .storyDescription(storyUtil.getStoryDescription(story.getStoryName(), story.getVersion()))
+                .storyStart(storyUtil.getStoryStart(story.getStoryName(), story.getVersion()))
+                .storyFinish(storyUtil.getStoryFinish(story.getStoryName(), story.getVersion()))
                 .version(story.getVersion())
                 .build();
     }

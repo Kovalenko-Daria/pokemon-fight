@@ -13,6 +13,7 @@ import java.util.Set;
 @Component
 public class LevelValidator {
 
+    public final static String LEVEL_NAME_PROPERTY = "level.name";
     public final static String LEVEL_LOCATION_PROPERTY = "level.location";
     public final static String LEVEL_COIN_PROPERTY = "level.coin";
     public final static String LEVEL_SCORE_PROPERTY = "level.score";
@@ -20,9 +21,12 @@ public class LevelValidator {
 
     public final static String LEVEL_CHARACTER_NAME_PROPERTY = "name";
     public final static String LEVEL_CHARACTER_TYPE_PROPERTY = "type";
+    public final static String LEVEL_CHARACTER_START_PHRASE_PROPERTY = "start.phrase";
+    public final static String LEVEL_CHARACTER_FINISH_WIN_PHRASE_PROPERTY = "finish.win.phrase";
+    public final static String LEVEL_CHARACTER_FINISH_FAIL_PHRASE_PROPERTY = "finish.fail.phrase";
 
-    private final static Set<String> levelKeys = Set.of(LEVEL_LOCATION_PROPERTY, LEVEL_CHARACTER_PROPERTY, LEVEL_COIN_PROPERTY, LEVEL_SCORE_PROPERTY);
-    private final static Set<String> levelCharacterKeys = Set.of(LEVEL_CHARACTER_NAME_PROPERTY, LEVEL_CHARACTER_TYPE_PROPERTY, "start.phrase", "finish.win.phrase", "finish.fail.phrase");
+    private final static Set<String> levelKeys = Set.of(LEVEL_NAME_PROPERTY, LEVEL_LOCATION_PROPERTY, LEVEL_CHARACTER_PROPERTY, LEVEL_COIN_PROPERTY, LEVEL_SCORE_PROPERTY);
+    private final static Set<String> levelCharacterKeys = Set.of(LEVEL_CHARACTER_NAME_PROPERTY, LEVEL_CHARACTER_TYPE_PROPERTY,LEVEL_CHARACTER_START_PHRASE_PROPERTY, LEVEL_CHARACTER_FINISH_WIN_PHRASE_PROPERTY, LEVEL_CHARACTER_FINISH_FAIL_PHRASE_PROPERTY);
 
     public boolean validateLevel(Properties levelProps, Set<String> locationNames) throws IOException {
         log.info("Validation of level " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " has started");

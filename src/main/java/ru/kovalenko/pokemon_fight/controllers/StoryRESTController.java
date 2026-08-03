@@ -25,6 +25,7 @@ import java.util.UUID;
 public class StoryRESTController {
     public static final String START_STORY_PATH = "/api/v1/story/start";
     public static final String STORY_PATH = "/api/v1/story";
+    public static final String STORY_NEXT_LEVEL_PATH = "/api/v1/story/{storyProgressId}/nextLevel";
     public static final String STORY_PROGRESS_ID_PATH = "/api/v1/story/{storyProgressId}";
     public static final String START_STORY_LEVEL_PATH = "/api/v1/story/{storyProgressId}/level/start";
 
@@ -49,6 +50,11 @@ public class StoryRESTController {
         log.info("StoryProgress " + storyProgressId + " is lost");
         return ResponseEntity.noContent()
                 .build();
+    }
+
+    @GetMapping(STORY_NEXT_LEVEL_PATH)
+    public StoryLevelDTO getNextStoryLevel(@PathVariable UUID storyProgressId) throws NotFoundException {
+        return storyService.getNextStoryLevel(storyProgressId);
     }
 
     @PostMapping(START_STORY_LEVEL_PATH)

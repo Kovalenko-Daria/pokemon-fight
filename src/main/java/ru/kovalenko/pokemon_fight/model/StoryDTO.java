@@ -13,5 +13,8 @@ public class StoryDTO {
     private UUID id;
     private String storyName;
     private String viewStoryName;
+    private String storyDescription;
+    private String storyStart;
+    private String storyFinish;
     private Integer version;
 }
