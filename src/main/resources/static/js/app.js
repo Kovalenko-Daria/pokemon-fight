@@ -12,6 +12,7 @@ const GAME_WS_CONTROLLER = {
 // Типы сообщений от сервера
 const GameMessageType = {
     MOVE: 'MOVE',           // Действие игрока/компьютера
+    GAME_MOVE: 'GAME_MOVE', // Действие игрока/компьютера (альтернативный формат)
     GAME_UPDATE: 'GAME_UPDATE'  // Обновление состояния игры
 };
 
@@ -882,7 +883,10 @@ function getPokemonTypeName(type) {
         'ROCK': '🪨 Камень',
         'GHOST': '👻 Призрак',
         'DRAGON': '🐉 Дракон',
-        'NORMAL': '⭐ Обычный'
+        'NORMAL': '⭐ Обычный',
+        'DARK': '🌙 Тьма',
+        'STEEL': '⚙️ Сталь',
+        'FAIRY': '🧚 Фея'
     };
     return typeNames[type] || type || 'Покемон';
 }
@@ -1538,9 +1542,9 @@ async function handleGameMessage(gameData) {
     console.log('=== Game Message Received ===', gameData);
 
     // Проверяем тип сообщения
-    if (gameData.type === GameMessageType.MOVE) {
+    if (gameData.type === GameMessageType.MOVE || gameData.type === GameMessageType.GAME_MOVE) {
         // Сообщение о действии (атака игрока или компьютера)
-        console.log('[MOVE] Обработка действия:', gameData);
+        console.log('[MOVE/GAME_MOVE] Обработка действия:', gameData);
         handleMoveAction(gameData);
     } else if (gameData.type === GameMessageType.GAME_UPDATE) {
         // Сообщение об обновлении состояния игры
@@ -1556,16 +1560,29 @@ async function handleGameMessage(gameData) {
 // Обработка действия (атака игрока/компьютера)
 function handleMoveAction(moveData) {
     console.log('=== Move Action ===', moveData);
+    console.log('  moveData.type:', moveData.type);
+    console.log('  moveData.data:', moveData.data);
 
-    // Данные могут быть в moveData.data (обёртка от сервера)
+    // Данные могут быть в moveData.data (обёртка от сервера) или напрямую в moveData
     const data = moveData.data || moveData;
+    
+    console.log('  Extracted data:', data);
+    console.log('  data.attackPlayerPokemonId:', data.attackPlayerPokemonId);
+    console.log('  data.attackGamePokemonId:', data.attackGamePokemonId);
+    console.log('  data.defensePlayerPokemonId:', data.defensePlayerPokemonId);
+    console.log('  data.defenseGamePokemonId:', data.defenseGamePokemonId);
+    console.log('  data.attackSkill:', data.attackSkill);
 
     // Определяем, кто атаковал
     const attackPokemonId = data.attackPlayerPokemonId || data.attackGamePokemonId;
     const defensePokemonId = data.defensePlayerPokemonId || data.defenseGamePokemonId;
     const skill = data.attackSkill;
-    
-    const isPlayerAttack = attackPokemonId === AppState.selectedPlayerGamePokemonId || 
+
+    console.log('  Final attackPokemonId:', attackPokemonId);
+    console.log('  Final defensePokemonId:', defensePokemonId);
+    console.log('  Final skill:', skill);
+
+    const isPlayerAttack = attackPokemonId === AppState.selectedPlayerGamePokemonId ||
                           (AppState.playerGamePokemons && AppState.playerGamePokemons.find(p => p.playerPokemon.id === attackPokemonId));
     const attackerName = isPlayerAttack ? 'Ваш покемон' : 'Соперник';
     const skillName = skill?.name || 'Атака';
@@ -1580,8 +1597,13 @@ function handleMoveAction(moveData) {
 
     // Показываем анимацию атаки с изображением скилла
     if (attackPokemonId && defensePokemonId && skill) {
+        console.log('Calling animateSkillAttack with:', attackPokemonId, defensePokemonId, skill);
         animateSkillAttack(attackPokemonId, defensePokemonId, skill);
     } else {
+        console.warn('Missing attack data, using fallback animation');
+        console.warn('  attackPokemonId:', attackPokemonId);
+        console.warn('  defensePokemonId:', defensePokemonId);
+        console.warn('  skill:', skill);
         // Старая анимация для обратной совместимости
         showAttackAnimation(isPlayerAttack ? 'player' : 'enemy', skillName);
     }
@@ -2154,51 +2176,103 @@ function useSkillAgainstTarget(skill, isUltimateAvailable = false) {
 
 // Анимация атаки скиллом
 function animateSkillAttack(attackPokemonId, defensePokemonId, skill) {
-    console.log('animateSkillAttack:', attackPokemonId, defensePokemonId, skill);
+    console.log('=== animateSkillAttack START ===');
+    console.log('  attackPokemonId:', attackPokemonId);
+    console.log('  defensePokemonId:', defensePokemonId);
+    console.log('  skill:', skill);
 
-    // Находим карточку атакующего и защитника по data-атрибуту pokemonId
+    // Находим карточку атакующего и защитника по имени покемона
     let attackerCard = null;
     let defenderCard = null;
 
+    // Получаем имена атакующего и защитника из AppState
+    let attackerName = null;
+    let defenderName = null;
+
+    // Ищем в playerGamePokemons
+    if (AppState.playerGamePokemons) {
+        const attackerPlayer = AppState.playerGamePokemons.find(p => 
+            p.id === attackPokemonId || p.playerPokemon?.id === attackPokemonId
+        );
+        const defenderPlayer = AppState.playerGamePokemons.find(p => 
+            p.id === defensePokemonId || p.playerPokemon?.id === defensePokemonId
+        );
+        if (attackerPlayer) attackerName = attackerPlayer.playerPokemon?.name;
+        if (defenderPlayer) defenderName = defenderPlayer.playerPokemon?.name;
+    }
+    
+    if (AppState.enemyGamePokemons) {
+        const attackerEnemy = AppState.enemyGamePokemons.find(p => 
+            p.id === attackPokemonId || p.playerPokemon?.id === attackPokemonId
+        );
+        const defenderEnemy = AppState.enemyGamePokemons.find(p => 
+            p.id === defensePokemonId || p.playerPokemon?.id === defensePokemonId
+        );
+        if (attackerEnemy && !attackerName) attackerName = attackerEnemy.playerPokemon?.name;
+        if (defenderEnemy && !defenderName) defenderName = defenderEnemy.playerPokemon?.name;
+    }
+
+    console.log('  attackerName:', attackerName);
+    console.log('  defenderName:', defenderName);
+
+    // Ищем карточки по именам
     const allCards = Array.from(document.querySelectorAll('.pokemon-battle-card'));
-
+    console.log('  Found cards:', allCards.length);
+    
     allCards.forEach(card => {
-        const cardPokemonId = card.dataset?.pokemonId;
-        if (!cardPokemonId) return;
-
-        if (cardPokemonId === String(attackPokemonId)) {
+        const nameEl = card.querySelector('.pokemon-battle-name');
+        if (!nameEl) return;
+        const cardName = nameEl.textContent.trim();
+        
+        console.log(`  Card: name="${cardName}", dataset.pokemonId=${card.dataset?.pokemonId}`);
+        
+        if (cardName === attackerName && !attackerCard) {
             attackerCard = card;
+            console.log('  -> Found attacker card');
         }
-        if (cardPokemonId === String(defensePokemonId)) {
+        if (cardName === defenderName && !defenderCard) {
             defenderCard = card;
+            console.log('  -> Found defender card');
         }
     });
 
     if (!attackerCard || !defenderCard) {
-        console.warn('Attacker or defender card not found, using fallback');
-        console.warn('  attackPokemonId:', attackPokemonId, 'defensePokemonId:', defensePokemonId);
-        console.warn('  Found cards with IDs:', allCards.map(c => c.dataset?.pokemonId));
-        // Fallback: ищем по позиции (атакующий снизу, защитник сверху)
-        attackerCard = document.querySelector('.battle-player-side .pokemon-battle-card');
-        defenderCard = document.querySelector('.battle-enemy-side .pokemon-battle-card');
-    }
-
-    if (!attackerCard || !defenderCard) {
-        console.warn('Could not find attacker or defender cards after fallback');
+        console.error('=== animateSkillAttack FAILED ===');
+        console.error('  attackerCard:', attackerCard);
+        console.error('  defenderCard:', defenderCard);
+        console.error('  attackerName:', attackerName);
+        console.error('  defenderName:', defenderName);
         return;
     }
-    
+
+    console.log('=== animateSkillAttack FOUND ===');
+
     // Создаём элемент анимации с изображением скилла
     const animationEl = document.createElement('div');
-    const skillImageUrl = skill.imageName 
+    const skillImageUrl = skill.imageName
         ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${skill.imageName}.png`
         : 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2ZmZDcwMCIvPjwvc3ZnPg==';
+
+    // Получаем координаты ДО добавления элемента
+    const attackerRect = attackerCard.getBoundingClientRect();
+    const defenderRect = defenderCard.getBoundingClientRect();
+
+    // Старт: центр карточки атакующего
+    const startX = attackerRect.left + attackerRect.width / 2 - 25;
+    const startY = attackerRect.top + attackerRect.height / 2 - 25;
     
-    console.log('Skill image URL:', skillImageUrl, 'imageName:', skill.imageName);
-    
-    animationEl.className = 'skill-projectile';
+    // Финиш: центр карточки защитника
+    const endX = defenderRect.left + defenderRect.width / 2 - 25;
+    const endY = defenderRect.top + defenderRect.height / 2 - 25;
+
+    console.log('  attackerRect:', attackerRect);
+    console.log('  defenderRect:', defenderRect);
+    console.log('  startPos:', startX, startY);
+    console.log('  endPos:', endX, endY);
+
+    // Устанавливаем начальные стили
     animationEl.style.cssText = `
-        position: absolute;
+        position: fixed;
         width: 50px;
         height: 50px;
         background-image: url('${skillImageUrl}');
@@ -2206,34 +2280,48 @@ function animateSkillAttack(attackPokemonId, defensePokemonId, skill) {
         background-repeat: no-repeat;
         background-position: center;
         pointer-events: none;
-        z-index: 1000;
-        transition: all ${skill.cooldown / 1000}s ease-out;
+        z-index: 10000;
         filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.8));
+        left: ${startX}px;
+        top: ${startY}px;
+        opacity: 1;
+        transform: scale(1);
     `;
-    
-    // Позиция старта (атакующий)
-    const attackerRect = attackerCard.getBoundingClientRect();
-    const defenderRect = defenderCard.getBoundingClientRect();
-    
-    animationEl.style.left = `${attackerRect.left + attackerRect.width / 2 - 25}px`;
-    animationEl.style.top = `${attackerRect.top + attackerRect.height / 2 - 25}px`;
-    
+
     document.body.appendChild(animationEl);
-    
+
+    // Force reflow перед запуском анимации
+    void animationEl.offsetWidth;
+
     // Анимация полёта
-    setTimeout(() => {
-        animationEl.style.left = `${defenderRect.left + defenderRect.width / 2 - 25}px`;
-        animationEl.style.top = `${defenderRect.top + defenderRect.height / 2 - 25}px`;
-        animationEl.style.opacity = '0';
-        animationEl.style.transform = 'scale(1.5)';
-    }, 50);
-    
-    // Удаляем после завершения
-    setTimeout(() => {
-        animationEl.remove();
-        // Показываем кулдаун на защитнике
-        showCooldownOnPokemon(defenderCard, skill.cooldown);
-    }, skill.cooldown);
+    const duration = 600; // 600мс
+    const startTime = Date.now();
+
+    function animate() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // Линейная интерполяция
+        const currentX = startX + (endX - startX) * progress;
+        const currentY = startY + (endY - startY) * progress;
+
+        animationEl.style.left = `${currentX}px`;
+        animationEl.style.top = `${currentY}px`;
+        animationEl.style.transform = `scale(${1 + progress * 0.3})`;
+
+        if (progress < 1) {
+            requestAnimationFrame(animate);
+        } else {
+            // Анимация завершена
+            animationEl.remove();
+            console.log('=== Animation complete ===');
+            // Показываем кулдаун на защитнике
+            showCooldownOnPokemon(defenderCard, skill.cooldown);
+        }
+    }
+
+    // Запускаем анимацию
+    requestAnimationFrame(animate);
 }
 
 // Показ кулдауна на покемоне

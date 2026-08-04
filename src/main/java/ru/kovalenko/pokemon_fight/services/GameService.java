@@ -282,7 +282,7 @@ public class GameService {
         Player computer = playerRepository.findByNickname(COMPUTER_NICKNAME);
         List<PlayerPokemonDTO> computerPokemons = new ArrayList<>(playerPokemonRepository.findAllByPlayerId(computer.getId())
                 .stream()
-                .filter(playerPokemon -> playerPokemon.getPokemon().getAvailable() == true)
+                .filter(playerPokemon -> playerPokemon.getPokemon().getAvailable() == true && !playerPokemon.getStoryFlg())
                 .map(playerPokemonMapper::playerPokemonToPlayerPokemonDTO)
                 .toList());
         if (computerPokemons.size() < game.getSize()) {
