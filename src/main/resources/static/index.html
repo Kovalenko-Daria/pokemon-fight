@@ -66,6 +66,8 @@
             </div>
             <nav class="header-nav">
                 <button class="nav-btn active" data-page="dashboard">Главная</button>
+                <button class="nav-btn" data-page="games">Игры</button>
+                <button class="nav-btn" data-page="stories">Истории</button>
                 <button class="nav-btn" data-page="shop">Магазин</button>
                 <button class="nav-btn" data-page="top">Топ игроков</button>
             </nav>
@@ -104,16 +106,8 @@
                 </div>
 
                 <div class="game-info">
-                    <p class="info-text">Перейдите в раздел «Магазин», чтобы просмотреть своих покемонов и скиллы.</p>
-                    <button id="start-game-btn" class="btn-start-game" onclick="openGameSizeModal()">⚔️ Начать битву</button>
-                </div>
-
-                <!-- Секция текущих игр -->
-                <div class="current-games-section">
-                    <h3 class="section-title">⚔️ Текущие игры</h3>
-                    <div id="current-games" class="games-container">
-                        <!-- Карточки текущих игр -->
-                    </div>
+                    <p class="info-text">Перейдите в раздел «Игры», чтобы начать битву или просмотреть текущие игры.</p>
+                    <p class="info-text" style="margin-top: 12px;">В разделе «Истории» вас ждут увлекательные приключения.</p>
                 </div>
             </div>
 
@@ -154,6 +148,42 @@
                             <div id="shop-skill-buy" class="cards-container">
                                 <!-- Карточки скиллов для покупки -->
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Страница игр -->
+            <div id="games-page" class="page-content">
+                <div class="games-page-container">
+                    <div class="games-header">
+                        <h2 class="section-title">⚔️ Битвы</h2>
+                        <button id="start-game-btn" class="btn-start-game" onclick="openGameSizeModal()">⚔️ Начать битву</button>
+                    </div>
+                    
+                    <!-- Секция текущих игр -->
+                    <div class="current-games-section">
+                        <h3 class="section-title">📋 Текущие игры</h3>
+                        <div id="current-games" class="games-container">
+                            <!-- Карточки текущих игр -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Страница историй -->
+            <div id="stories-page" class="page-content">
+                <div class="stories-page-container">
+                    <div class="stories-header">
+                        <h2 class="section-title">📖 Истории</h2>
+                        <button id="start-story-btn" class="btn-start-story" onclick="openStorySelectModal()">📖 Перейти к захватывающей истории</button>
+                    </div>
+                    
+                    <!-- Секция текущих прохождений историй -->
+                    <div class="current-stories-section">
+                        <h3 class="section-title">📚 Текущие прохождения</h3>
+                        <div id="current-stories" class="stories-container">
+                            <!-- Карточки текущих историй -->
                         </div>
                     </div>
                 </div>
@@ -235,6 +265,20 @@
                 <div class="modal-body">
                     <div id="game-size-list" class="game-size-list">
                         <!-- Опции размерности: 1x1, 2x2, 3x3, 4x4 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно выбора истории -->
+        <div id="story-select-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content modal-content-wide">
+                <button class="modal-close" id="story-select-close-btn">&times;</button>
+                <h2 class="modal-title">📖 Выберите историю</h2>
+                <div class="modal-body">
+                    <div id="story-select-list" class="story-select-list">
+                        <!-- Карточки историй -->
                     </div>
                 </div>
             </div>
