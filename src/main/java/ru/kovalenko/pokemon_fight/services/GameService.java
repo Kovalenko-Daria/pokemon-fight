@@ -183,18 +183,6 @@ public class GameService {
         return gameDataWSDTO;
     }
 
-    /**
-     * Handles registring move of computer in the game.
-     *
-     * @param gameActionDTO data describing move
-     */
-    @Transactional
-    public GameDataWSDTO moveComputer(GameActionDTO gameActionDTO) throws NotFoundException, UnavailableItemException {
-        doGameAction(gameActionDTO);
-        GameDataWSDTO gameDataWSDTO = getGameData(gameActionDTO.getGameId());
-        return gameDataWSDTO;
-    }
-
     void doGameAction(GameActionDTO gameActionDTO) throws NotFoundException, UnavailableItemException {
         Skill attackSkill = skillRepositoryUtil.getSkillBySkillId(gameActionDTO.getAttackSkillId());
         Game game = gameRepositoryUtil.getGameByGameId(gameActionDTO.getGameId());

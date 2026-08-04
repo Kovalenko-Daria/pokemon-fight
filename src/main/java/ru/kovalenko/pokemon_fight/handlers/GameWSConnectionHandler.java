@@ -120,8 +120,8 @@ public class GameWSConnectionHandler {
                 break;
             }
             GameActionDTO computerAction = gameService.createMoveComputer(gameId);
-            gameWSController.sendMessage(gameId, WSMessageType.MOVE, gameActionMapper.gameActionDTOToWSDTO(computerAction), "move computer ");
-            gameWSController.sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.moveComputer(computerAction), "game computer ");
+            gameWSController.sendMessage(gameId, WSMessageType.GAME_MOVE, gameActionMapper.gameActionDTOToWSDTO(computerAction), "move computer ");
+            gameWSController.sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.movePlayer(computerAction), "game computer ");
             Skill skill = skillRepositoryUtil.getSkillBySkillId(computerAction.getAttackSkillId());
             Thread.sleep(skill.getCooldown());
         }

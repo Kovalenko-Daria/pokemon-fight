@@ -101,7 +101,7 @@ public class GameWSController {
     @MessageMapping(MOVE_GAME_PATH)
     public void moveGame(@DestinationVariable UUID gameId,
                          @Payload @Validated GameActionDTO playerGameActionDTO) throws NotFoundException, UnavailableItemException {
-        sendMessage(gameId, WSMessageType.MOVE, gameActionMapper.gameActionDTOToWSDTO(playerGameActionDTO), "move player ");
+        sendMessage(gameId, WSMessageType.GAME_MOVE, gameActionMapper.gameActionDTOToWSDTO(playerGameActionDTO), "move player ");
         sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.movePlayer(playerGameActionDTO), "game player ");
     }
 

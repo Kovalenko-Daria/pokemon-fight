@@ -71,8 +71,8 @@ public class StoryWSController {
     @MessageMapping(STORY_LEVEL_MOVE_PATH)
     public void moveStoryLevel(@DestinationVariable UUID storyLevelProgressId,
                                @Payload @Validated StoryLevelActionDTO storyLevelActionDTO) throws NotFoundException, UnavailableItemException {
-        sendMessage(storyLevelProgressId, WSMessageType.MOVE, storyActionMapper.storyLevelActionDTOToWSDTO(storyLevelActionDTO), "move player ");
-        sendMessage(storyLevelProgressId, WSMessageType.GAME_UPDATE, storyService.movePlayer(storyLevelActionDTO), "game player ");
+        sendMessage(storyLevelProgressId, WSMessageType.STORY_LEVEL_MOVE, storyActionMapper.storyLevelActionDTOToWSDTO(storyLevelActionDTO), "story move player ");
+        sendMessage(storyLevelProgressId, WSMessageType.STORY_LEVEL_UPDATE, storyService.movePlayer(storyLevelActionDTO), "story player ");
     }
 
     /**

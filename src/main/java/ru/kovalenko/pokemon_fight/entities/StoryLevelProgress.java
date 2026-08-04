@@ -38,5 +38,5 @@ public class StoryLevelProgress {
     private StoryLevel storyLevel;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    private List<StoryLevelPokemonDTO> storyLevelPokemonList = new ArrayList<>();
+    private List<StoryLevelPokemonDTO> storyLevelPokemonList;
 }

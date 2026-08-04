@@ -123,7 +123,7 @@ class GameWSControllerTest {
         assertEquals(GameWSController.GAME_UPDATE_PATH + gameId, destinationCaptor.getAllValues().get(1));
 
         WSMessageDTO firstMessage = messageCaptor.getAllValues().get(0);
-        assertEquals(WSMessageType.MOVE, firstMessage.getType());
+        assertEquals(WSMessageType.GAME_MOVE, firstMessage.getType());
         assertEquals(wsActionDTO, firstMessage.getData());
 
         WSMessageDTO secondMessage = messageCaptor.getAllValues().get(1);

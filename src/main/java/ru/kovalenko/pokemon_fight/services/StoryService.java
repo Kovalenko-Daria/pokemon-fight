@@ -13,10 +13,7 @@ import ru.kovalenko.pokemon_fight.mappers.StoryLevelProgressMapper;
 import ru.kovalenko.pokemon_fight.mappers.StoryMapper;
 import ru.kovalenko.pokemon_fight.mappers.StoryProgressMapper;
 import ru.kovalenko.pokemon_fight.model.*;
-import ru.kovalenko.pokemon_fight.repositories.PlayerSkillRepository;
-import ru.kovalenko.pokemon_fight.repositories.StoryLevelProgressRepository;
-import ru.kovalenko.pokemon_fight.repositories.StoryProgressRepository;
-import ru.kovalenko.pokemon_fight.repositories.StoryRepository;
+import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.*;
 
 import java.time.LocalDateTime;
@@ -24,6 +21,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import static ru.kovalenko.pokemon_fight.services.GameService.COMPUTER_NICKNAME;
 
 /**
  * Service with business logic of the story mode.
@@ -39,6 +38,10 @@ public class StoryService {
     public static final List<StoryProgressStatus> FINAL_STORY_PROGRESS_STATUS = List.of(StoryProgressStatus.LOOSE, StoryProgressStatus.WIN);
 
     public static final StoryLevelProgressStatus NEW_STORY_LEVEL_PROGRESS_STATUS = StoryLevelProgressStatus.NEW;
+    public static final StoryLevelProgressStatus GIVE_UP_STORY_LEVEL_STATUS = StoryLevelProgressStatus.LOOSE;
+
+    public static final List<StoryLevelProgressStatus> ACTIVE_STORY_LEVEL_PROGRESS_STATUS = List.of(StoryLevelProgressStatus.NEW, StoryLevelProgressStatus.IN_PROGRESS);
+    public static final List<StoryLevelProgressStatus> FINAL_STORY_LEVEL_PROGRESS_STATUS = List.of(StoryLevelProgressStatus.LOOSE, StoryLevelProgressStatus.WIN);
 
     /**
      * Const for amount of actions needed to be done to use ultimate.
@@ -63,6 +66,12 @@ public class StoryService {
     private final PlayerPokemonMapper playerPokemonMapper;
     private final SkillRepositoryUtil skillRepositoryUtil;
     private final PlayerSkillRepository playerSkillRepository;
+    private final StoryLevelProgressRepositoryUtil storyLevelProgressRepositoryUtil;
+    private final StoryLevelUtil storyLevelUtil;
+    private final PlayerLevelRepository playerLevelRepository;
+    private final PlayerRepository playerRepository;
+    private final PlayerPokemonRepository playerPokemonRepository;
+    private final PokemonLevelRepository pokemonLevelRepository;
 
     private final LevelUtil levelUtil;
 
@@ -94,6 +103,9 @@ public class StoryService {
     @Transactional
     public void giveUpStory(UUID storyProgressId) throws NotFoundException {
         StoryProgress storyProgress = storyProgressRepositoryUtil.getStoryProgressByStoryProgressId(storyProgressId);
+        StoryLevelProgress storyLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryProgress(storyProgress);
+        storyLevelProgress.setStatus(GIVE_UP_STORY_LEVEL_STATUS);
+        storyLevelProgressRepository.save(storyLevelProgress);
         storyProgress.setStatus(GIVE_UP_STORY_PROGRESS_STATUS);
         storyProgressRepository.save(storyProgress);
     }
@@ -183,7 +195,7 @@ public class StoryService {
         allStoryLevelPokemons.set(defensePlayerPokemonIndex, defenseStoryLevelPokemon);
         storyLevelProgress.setStoryLevelPokemonList(allStoryLevelPokemons);
         storyLevelProgressRepository.save(storyLevelProgress);
-        updateStoryLevel(storyLevelProgress);
+        updateStory(storyLevelProgress);
     }
 
     /**
@@ -212,33 +224,48 @@ public class StoryService {
      *
      * @param storyLevelProgress story level progress entity
      */
-    void updateStoryLevel(StoryLevelProgress storyLevelProgress) throws NotFoundException {
+    void updateStory(StoryLevelProgress storyLevelProgress) throws NotFoundException {
         storyLevelProgress.setStatus(StoryLevelProgressStatus.IN_PROGRESS);
+        StoryProgress storyProgress = storyLevelProgress.getStoryProgress();
+        storyProgress.setStatus(StoryProgressStatus.IN_PROGRESS);
         List<UUID> playerIds = storyLevelProgress.getStoryLevelPokemonList().stream()
                 .filter(storyLevelPokemon -> storyLevelPokemon.getHp() > 0)
                 .map(storyLevelPokemon -> storyLevelPokemon.getPlayerPokemon().getId())
                 .distinct()
                 .toList();
-        if (playerIds.isEmpty()) {
-            storyLevelProgress.setStatus(StoryLevelProgressStatus.LOOSE);
-            StoryProgress storyProgress = storyLevelProgress.getStoryProgress();
-            storyProgress.setNextStoryLevel(null);
-            storyProgress.setStatus(StoryProgressStatus.LOOSE);
-            storyProgressRepository.save(storyProgress);
-        } else {
-            List<UUID> enemyPokemonIds = storyLevelProgress.getStoryLevel().getStoryPokemonList();
-            long remainingEnemyPokemons = storyLevelProgress.getStoryLevelPokemonList().stream()
-                    .filter(pokemon -> enemyPokemonIds.contains(pokemon.getPlayerPokemon().getId()) && pokemon.getHp() > 0)
-                    .count();
-            if (remainingEnemyPokemons == 0) {
+        if (playerIds.size() == 1) {
+            Player winnerPlayer = playerRepositoryUtil.getPlayerByPlayerId(playerIds.getFirst());
+            if (!winnerPlayer.getNickname().equals(COMPUTER_NICKNAME)) {
+                winnerPlayer.setCoinAmt(winnerPlayer.getCoinAmt() + storyLevelUtil.getStoryLevelCoin(storyLevelProgress.getStoryLevel().getStoryLevelName()));
+                winnerPlayer.setScore(winnerPlayer.getScore() + storyLevelUtil.getStoryLevelScore(storyLevelProgress.getStoryLevel().getStoryLevelName()));
+                PlayerLevel playerLevel = playerLevelRepository.findFirstByStartScoreLessThanEqualOrderByNumberDesc(winnerPlayer.getScore());
+                winnerPlayer.setPlayerLevel(playerLevel);
+                playerRepository.save(winnerPlayer);
+                List<PlayerPokemonDTO> winnerPlayerPokemons = storyLevelProgress.getStoryLevelPokemonList()
+                        .stream()
+                        .filter(storyPokemon -> storyPokemon.getHp() > 0 && storyPokemon.getPlayerPokemon().getPlayerId().equals(winnerPlayer.getId()))
+                        .map(StoryLevelPokemonDTO::getPlayerPokemon)
+                        .toList();
+                for (PlayerPokemonDTO playerPokemonDTO : winnerPlayerPokemons) {
+                    PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonDTO.getId());
+                    playerPokemon.setWinAmt(playerPokemon.getWinAmt() + 1);
+                    PokemonLevel pokemonLevel = pokemonLevelRepository.findFirstByStartWinAmtLessThanEqualOrderByNumberDesc(playerPokemon.getWinAmt());
+                    playerPokemon.setPokemonLevel(pokemonLevel);
+                    playerPokemonRepository.save(playerPokemon);
+                }
                 storyLevelProgress.setStatus(StoryLevelProgressStatus.WIN);
-                StoryProgress storyProgress = storyLevelProgress.getStoryProgress();
-                storyProgress.setNextStoryLevel(null);
-                storyProgress.setStatus(StoryProgressStatus.WIN);
-                storyProgressRepository.save(storyProgress);
+                StoryLevel nextStoryLevel = storyProgressRepositoryUtil.getNextStoryLevel(storyProgress.getId());
+                storyProgress.setNextStoryLevel(nextStoryLevel);
+                if (nextStoryLevel == null) {
+                    storyProgress.setStatus(StoryProgressStatus.WIN);
+                }
+            }
+            else {
+                storyLevelProgress.setStatus(StoryLevelProgressStatus.LOOSE);
             }
         }
         storyLevelProgressRepository.save(storyLevelProgress);
+        storyProgressRepository.save(storyProgress);
     }
 
     /**
@@ -297,5 +324,33 @@ public class StoryService {
             throw new UnavailableItemException();
         }
         return List.of(attackPlayerPokemonIndex, defensePlayerPokemonIndex);
+    }
+
+    @Transactional
+    public StoryLevelActionDTO createMoveComputer(UUID storyLevelProgressId) throws NotFoundException {
+        UUID computerId = playerRepository.findByNickname(COMPUTER_NICKNAME).getId();
+        StoryLevelProgress storyLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryLevelProgressId(storyLevelProgressId);
+        List<StoryLevelPokemonDTO> computerStoryLevelPokemons = storyLevelProgress.getStoryLevelPokemonList()
+                .stream()
+                .filter(storyPokemon -> storyPokemon.getPlayerPokemon().getPlayerId().equals(computerId) && storyPokemon.getHp() > 0)
+                .toList();
+        List<StoryLevelPokemonDTO> playerStoryLevelPokemons = storyLevelProgress.getStoryLevelPokemonList()
+                .stream()
+                .filter(storyPokemon -> !storyPokemon.getPlayerPokemon().getPlayerId().equals(computerId) && storyPokemon.getHp() > 0)
+                .toList();
+        int computerStoryLevelPokemonIndex = RandomUtil.getRandomInt(0, computerStoryLevelPokemons.size());
+        int playerStoryLevelPokemonIndex = RandomUtil.getRandomInt(0, playerStoryLevelPokemons.size());
+        return StoryLevelActionDTO.builder()
+                .storyLevelProgressId(storyLevelProgressId)
+                .attackPlayerPokemonId(computerStoryLevelPokemons.get(computerStoryLevelPokemonIndex).getPlayerPokemon().getId())
+                .attackSkillId(computerStoryLevelPokemons.get(computerStoryLevelPokemonIndex).getPlayerPokemon()
+                        .getDefaultSkills()
+                        .stream()
+                        .findFirst()
+                        .orElseThrow(NotFoundException::new)
+                        .getId())
+                .defensePlayerPokemonId(playerStoryLevelPokemons.get(playerStoryLevelPokemonIndex).getPlayerPokemon().getId())
+                .actionMode(GameActionMode.NORMAL)
+                .build();
     }
 }
