@@ -8,5 +8,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface StoryLevelProgressRepository extends JpaRepository<StoryLevelProgress, UUID> {
-    List<StoryLevelProgress> findAllByStoryProgress(StoryProgress storyProgress);
+    List<StoryLevelProgress> findAllByStoryProgressId(UUID storyProgressId);
 }

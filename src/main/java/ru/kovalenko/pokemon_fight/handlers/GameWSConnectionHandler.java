@@ -71,26 +71,6 @@ public class GameWSConnectionHandler {
     }
 
     @EventListener
-    public void handleUnsubscribe(SessionUnsubscribeEvent event) {
-            StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-            String destination = headerAccessor.getDestination();
-            String sessionId = headerAccessor.getSessionId();
-
-            if (destination != null) {
-                extractGameId(destination).ifPresent(gameId -> {
-                    gameSubscriptions.computeIfPresent(gameId, (id, sessions) -> {
-                        sessions.remove(sessionId);
-                        if (sessions.isEmpty()) {
-                            gameSubscriptions.remove(id);
-                        }
-                        return sessions;
-                    });
-                    log.info("Session " + sessionId + " unsubscribed from game " + gameId);
-                });
-            }
-    }
-
-    @EventListener
     public void handleDisconnect(SessionDisconnectEvent event) {
         String sessionId = event.getSessionId();
 
@@ -113,8 +93,8 @@ public class GameWSConnectionHandler {
 
     private void triggerComputerMove(UUID gameId) throws NotFoundException, UnavailableItemException, InterruptedException {
         log.info("Computer move triggered for game " + gameId);
+        Thread.sleep(REACTION_MS);
         while (gameSubscriptions.containsKey(gameId)) {
-            Thread.sleep(REACTION_MS);
             Game game = gameRepositoryUtil.getGameByGameId(gameId);
             if (game.getStatus() == GameStatus.FINISHED) {
                 break;
@@ -124,6 +104,7 @@ public class GameWSConnectionHandler {
             gameWSController.sendMessage(gameId, WSMessageType.GAME_UPDATE, gameService.movePlayer(computerAction), "game computer ");
             Skill skill = skillRepositoryUtil.getSkillBySkillId(computerAction.getAttackSkillId());
             Thread.sleep(skill.getCooldown());
+            Thread.sleep(REACTION_MS);
         }
         log.info("Computer stopped triggering actions for game " + gameId);
     }

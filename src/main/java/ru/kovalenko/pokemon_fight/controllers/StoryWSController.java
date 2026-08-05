@@ -3,12 +3,17 @@ package ru.kovalenko.pokemon_fight.controllers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.annotation.SubscribeMapping;
+import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.annotation.Validated;
+import ru.kovalenko.pokemon_fight.events.GameJoinEvent;
+import ru.kovalenko.pokemon_fight.events.StoryLevelProgressEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.model.*;
@@ -29,6 +34,8 @@ import java.util.UUID;
 @Controller
 @RequiredArgsConstructor
 public class StoryWSController {
+
+    public static final String STORY_LEVEL_JOIN_PATH = "/story/level/join/{storyLevelProgressId}";
 
     /**
      * Topic for sending story level state.
@@ -62,12 +69,26 @@ public class StoryWSController {
     @Autowired
     private final SimpMessagingTemplate messagingTemplate;
 
+    @Autowired
+    private ApplicationEventPublisher publish;
+
+    @MessageMapping(STORY_LEVEL_JOIN_PATH)
+    public void joinStoryLevel(@DestinationVariable UUID storyLevelProgressId, StompHeaderAccessor headerAccessor) throws NotFoundException {
+        log.info("Attempt to join story level " + storyLevelProgressId);
+        sendMessage(storyLevelProgressId, WSMessageType.STORY_LEVEL_UPDATE, storyService.getStoryLevelData(storyLevelProgressId), "join story ");
+        publish.publishEvent(StoryLevelProgressEvent.builder()
+                .storyLevelProgressId(storyLevelProgressId)
+                .sessionId(headerAccessor.getSessionId())
+                .build());
+    }
+
     /**
      * Handles message with player move in the story level.
      *
      * @param storyLevelProgressId identifier of the story level progress where action is done
      * @param storyLevelActionDTO  object with description of the player move
      */
+
     @MessageMapping(STORY_LEVEL_MOVE_PATH)
     public void moveStoryLevel(@DestinationVariable UUID storyLevelProgressId,
                                @Payload @Validated StoryLevelActionDTO storyLevelActionDTO) throws NotFoundException, UnavailableItemException {

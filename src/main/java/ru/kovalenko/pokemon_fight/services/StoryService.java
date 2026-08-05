@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ru.kovalenko.pokemon_fight.services.GameService.COMPUTER_NICKNAME;
@@ -32,6 +33,8 @@ import static ru.kovalenko.pokemon_fight.services.GameService.COMPUTER_NICKNAME;
 @Service
 @RequiredArgsConstructor
 public class StoryService {
+
+    public static final Integer STORY_POKEMON_HP = 1000;
 
     public static final StoryProgressStatus NEW_STORY_PROGRESS_STATUS = StoryProgressStatus.NEW;
     public static final StoryProgressStatus GIVE_UP_STORY_PROGRESS_STATUS = StoryProgressStatus.LOOSE;
@@ -103,9 +106,11 @@ public class StoryService {
     @Transactional
     public void giveUpStory(UUID storyProgressId) throws NotFoundException {
         StoryProgress storyProgress = storyProgressRepositoryUtil.getStoryProgressByStoryProgressId(storyProgressId);
-        StoryLevelProgress storyLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryProgress(storyProgress);
-        storyLevelProgress.setStatus(GIVE_UP_STORY_LEVEL_STATUS);
-        storyLevelProgressRepository.save(storyLevelProgress);
+        Optional<StoryLevelProgress> storyLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryProgressId(storyProgressId);
+        if (storyLevelProgress.isPresent()) {
+            storyLevelProgress.get().setStatus(GIVE_UP_STORY_LEVEL_STATUS);
+            storyLevelProgressRepository.save(storyLevelProgress.get());
+        }
         storyProgress.setStatus(GIVE_UP_STORY_PROGRESS_STATUS);
         storyProgressRepository.save(storyProgress);
     }
@@ -113,6 +118,10 @@ public class StoryService {
     @Transactional
     public StoryLevelProgressDTO startNextStoryLevel(UUID storyProgressId, StoryLevelStartDTO storyLevelStartDTO) throws NotFoundException, UnavailableStoryException, WrongAmountPokemonException {
         StoryProgress storyProgress = validateStoryProgress(storyProgressId);
+        Optional<StoryLevelProgress> currentStoryLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryProgressId(storyProgressId);
+        if (currentStoryLevelProgress.isPresent()) {
+            return storyLevelProgressMapper.storyLevelProgressToStoryLevelProgressDTO(currentStoryLevelProgress.get());
+        }
         Integer pokemonAmount = levelUtil.getStoryLevelPokemonAmount(storyProgress.getNextStoryLevel().getStoryLevelName());
         if (pokemonAmount != storyLevelStartDTO.getPlayerPokemonIds().size()) {
             throw new WrongAmountPokemonException();
@@ -123,6 +132,7 @@ public class StoryService {
             PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(playerPokemonId);
             storyLevelPokemonDTOList.add(StoryLevelPokemonDTO.builder()
                     .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
+                    .hp(STORY_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .ultimateAmt(0)
                     .normalAmt(0)
                     .build());
@@ -131,6 +141,7 @@ public class StoryService {
             PlayerPokemon playerPokemon = playerPokemonRepositoryUtil.getPlayerPokemonByPlayerPokemonId(computerPokemonId);
             storyLevelPokemonDTOList.add(StoryLevelPokemonDTO.builder()
                     .playerPokemon(playerPokemonMapper.playerPokemonToPlayerPokemonDTO(playerPokemon))
+                    .hp(STORY_POKEMON_HP * playerPokemon.getPokemonLevel().getNumber())
                     .ultimateAmt(0)
                     .normalAmt(0)
                     .build());

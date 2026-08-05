@@ -70,7 +70,7 @@ public class StoryLevelUtil {
     }
 
     private String getStoryLevelProperty(String storyLevelName, String property) {
-        return storyDataProcess.getStoryPropertiesList().stream()
+        return storyDataProcess.getLevelPropertiesList().stream()
                 .filter(story -> story.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY).equals(storyLevelName))
                 .map(story -> story.getProperty(property))
                 .findFirst()

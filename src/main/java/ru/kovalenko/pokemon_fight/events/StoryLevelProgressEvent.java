@@ -8,6 +8,6 @@ import java.util.UUID;
 @Data
 @Builder
 public class StoryLevelProgressEvent {
-    private UUID gameStoryLevelProgressId;
+    private UUID storyLevelProgressId;
     private String sessionId;
 }

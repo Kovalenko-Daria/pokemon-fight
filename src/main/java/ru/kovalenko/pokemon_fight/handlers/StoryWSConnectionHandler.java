@@ -14,6 +14,7 @@ import ru.kovalenko.pokemon_fight.entities.Game;
 import ru.kovalenko.pokemon_fight.entities.Skill;
 import ru.kovalenko.pokemon_fight.entities.StoryLevel;
 import ru.kovalenko.pokemon_fight.entities.StoryLevelProgress;
+import ru.kovalenko.pokemon_fight.events.StoryLevelProgressEvent;
 import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.model.GameActionDTO;
@@ -49,7 +50,7 @@ public class StoryWSConnectionHandler {
 
     public static final Integer REACTION_MS = 3000;
 
-    private final Map<UUID, String> storyLevelSubscriptions = new ConcurrentHashMap<>();
+    private final Map<String, UUID> storyLevelSubscriptions = new ConcurrentHashMap<>();
 
     private final StoryLevelProgressRepositoryUtil storyLevelProgressRepositoryUtil;
 
@@ -62,62 +63,25 @@ public class StoryWSConnectionHandler {
     private final StoryActionUtil storyActionMapper;
 
     @EventListener
-    public void handleConnect(SessionSubscribeEvent event) throws NotFoundException {
-        StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String sessionId = headerAccessor.getSessionId();
-        String destination = headerAccessor.getDestination();
-
-        if (destination != null) {
-            extractStoryLevelProgressId(destination).ifPresent(storyLevelProgressId -> {
-                storyLevelSubscriptions.put(storyLevelProgressId, sessionId);
-                log.info("Session " + sessionId + " subscribed to story level progress " + storyLevelProgressId);
-                try {
-                    triggerStoryComputerMove(storyLevelProgressId);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-        }
-        else {
-            throw new NotFoundException();
-        }
+    public void handleConnect(StoryLevelProgressEvent event) throws NotFoundException, InterruptedException, UnavailableItemException {
+        storyLevelSubscriptions.put(event.getSessionId(), event.getStoryLevelProgressId());
+        log.info("Session " + event.getSessionId() + " subscribed to story level progress " + event.getStoryLevelProgressId());
+        triggerStoryComputerMove(event.getSessionId(), event.getStoryLevelProgressId());
     }
 
     @EventListener
-    public void handleUnsubscribe(SessionUnsubscribeEvent event) throws NotFoundException {
-        StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String destination = headerAccessor.getDestination();
-        String sessionId = headerAccessor.getSessionId();
+    public void handleDisconnect(SessionDisconnectEvent event) {
+        String sessionId = event.getSessionId();
 
-        if (destination != null) {
-            extractStoryLevelProgressId(destination).ifPresent(storyLevelProgressId -> {
-                storyLevelSubscriptions.remove(storyLevelProgressId);
-                log.info("Session " + sessionId + " unsubscribed from story level " + storyLevelProgressId);
-            });
-        }
+        storyLevelSubscriptions.remove(sessionId);
 
-        else {
-            throw new NotFoundException();
-        }
+        log.info("Session " + sessionId + " disconnected. All it's subscriptions were deleted");
     }
 
-    /**
-     * Extract storyLevelProgressId from destination.
-     */
-    private Optional<UUID> extractStoryLevelProgressId(String destination) {
-        Matcher matcher = STORY_LEVEL_PATTERN.matcher(destination);
-
-        if (matcher.matches()) {
-            return Optional.of(UUID.fromString(matcher.group(1)));
-        }
-
-        return Optional.empty();
-    }
-
-    private void triggerStoryComputerMove(UUID storyLevelProgressId) throws NotFoundException, UnavailableItemException, InterruptedException {
+    private void triggerStoryComputerMove(String sessionId, UUID storyLevelProgressId) throws NotFoundException, UnavailableItemException, InterruptedException {
         log.info("Computer move triggered for story level " + storyLevelProgressId);
-        while (storyLevelSubscriptions.containsKey(storyLevelProgressId)) {
-            Thread.sleep(REACTION_MS);
+        Thread.sleep(REACTION_MS);
+        while (storyLevelSubscriptions.containsKey(sessionId)) {
             StoryLevelProgress storyLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryLevelProgressId(storyLevelProgressId);
             if (StoryService.FINAL_STORY_LEVEL_PROGRESS_STATUS.contains(storyLevelProgress.getStatus())) {
                 break;
@@ -127,6 +91,7 @@ public class StoryWSConnectionHandler {
             storyWSController.sendMessage(storyLevelProgressId, WSMessageType.STORY_LEVEL_UPDATE, storyService.movePlayer(computerAction), "story computer ");
             Skill skill = skillRepositoryUtil.getSkillBySkillId(computerAction.getAttackSkillId());
             Thread.sleep(skill.getCooldown());
+            Thread.sleep(REACTION_MS);
         }
         log.info("Computer stopped triggering actions for story level " + storyLevelProgressId);
     }

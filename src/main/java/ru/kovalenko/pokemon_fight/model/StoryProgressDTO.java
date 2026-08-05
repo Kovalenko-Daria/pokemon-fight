@@ -14,6 +14,7 @@ import java.util.UUID;
 @Builder
 public class StoryProgressDTO {
     private UUID id;
-    private String storyName;
+    private String viewStoryName;
     private StoryProgressStatus status;
+    private StoryLevelProgressDTO storyLevelProgress;
 }

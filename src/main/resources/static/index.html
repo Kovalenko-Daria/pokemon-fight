@@ -305,7 +305,7 @@
         </div>
     </div>
 
-    <!-- Страница игры -->
+    <!-- Страница игры (обычная битва) -->
     <div id="game-page" class="page-content hidden">
         <div class="game-battle-container">
             <!-- Верхняя панель с кнопкой выхода -->
@@ -324,9 +324,9 @@
                         <!-- Покемоны соперника (генерируются динамически) -->
                     </div>
                 </div>
-                
+
                 <div class="battle-divider">VS</div>
-                
+
                 <div class="battle-side battle-player-side">
                     <h4 class="battle-side-title">Вы</h4>
                     <div id="player-pokemons-container" class="pokemons-grid">
@@ -349,6 +349,60 @@
                 <div class="battle-log-container">
                     <h3 class="battle-log-title">📜 Журнал боя</h3>
                     <div id="battle-log" class="battle-log">
+                        <!-- Сообщения о ходе боя -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница истории (story-битва с фоном локации) -->
+    <div id="story-game-page" class="page-content hidden">
+        <div class="story-battle-container">
+            <!-- Фон локации -->
+            <div class="story-battle-background" id="story-battle-bg"></div>
+            
+            <!-- Верхняя панель с кнопкой выхода -->
+            <div class="game-header">
+                <button id="story-game-exit-btn" class="btn-exit-game">← Выйти в кабинет</button>
+                <div class="game-status-display">
+                    <span id="story-game-status-text">История в процессе</span>
+                </div>
+            </div>
+
+            <!-- Поле битвы с поддержкой N×N -->
+            <div class="battle-field">
+                <div class="battle-side battle-enemy-side">
+                    <h4 class="battle-side-title">Соперник</h4>
+                    <div id="story-enemy-pokemons-container" class="pokemons-grid">
+                        <!-- Покемоны соперника (генерируются динамически) -->
+                    </div>
+                </div>
+
+                <div class="battle-divider">VS</div>
+
+                <div class="battle-side battle-player-side">
+                    <h4 class="battle-side-title">Вы</h4>
+                    <div id="story-player-pokemons-container" class="pokemons-grid">
+                        <!-- Ваши покемоны (генерируются динамически) -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Панель действий -->
+            <div class="battle-actions">
+                <div class="skills-panel">
+                    <h3 class="skills-title">⚔️ Скиллы</h3>
+                    <div id="story-battle-skills" class="battle-skills-list">
+                        <!-- Скиллы для выбора -->
+                    </div>
+                    <p class="skills-hint" id="story-skills-hint">Выберите своего покемона, затем покемона соперника</p>
+                </div>
+
+                <!-- Лог битвы -->
+                <div class="battle-log-container">
+                    <h3 class="battle-log-title">📜 Журнал боя</h3>
+                    <div id="story-battle-log" class="battle-log">
                         <!-- Сообщения о ходе боя -->
                     </div>
                 </div>

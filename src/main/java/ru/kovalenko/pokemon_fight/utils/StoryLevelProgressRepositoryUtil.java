@@ -8,6 +8,7 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.repositories.StoryLevelProgressRepository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ru.kovalenko.pokemon_fight.services.StoryService.ACTIVE_STORY_LEVEL_PROGRESS_STATUS;
@@ -17,15 +18,11 @@ import static ru.kovalenko.pokemon_fight.services.StoryService.ACTIVE_STORY_LEVE
 public class StoryLevelProgressRepositoryUtil {
     private final StoryLevelProgressRepository storyLevelProgressRepository;
 
-    public StoryLevelProgress getStoryLevelProgressByStoryProgress(StoryProgress storyProgress) throws NotFoundException {
-        List<StoryLevelProgress> storyLevelProgresses = storyLevelProgressRepository.findAllByStoryProgress(storyProgress);
-        if (storyLevelProgresses.size() == 0) {
-            throw new NotFoundException();
-        }
+    public Optional<StoryLevelProgress> getStoryLevelProgressByStoryProgressId(UUID storyProgressId) {
+        List<StoryLevelProgress> storyLevelProgresses = storyLevelProgressRepository.findAllByStoryProgressId(storyProgressId);
         return storyLevelProgresses.stream()
                 .filter(storyLevelProgress -> ACTIVE_STORY_LEVEL_PROGRESS_STATUS.contains(storyLevelProgress.getStatus()))
-                .findFirst()
-                .orElseThrow();
+                .findFirst();
     }
 
     public StoryLevelProgress getStoryLevelProgressByStoryLevelProgressId(UUID storyLevelProgressId) throws NotFoundException {

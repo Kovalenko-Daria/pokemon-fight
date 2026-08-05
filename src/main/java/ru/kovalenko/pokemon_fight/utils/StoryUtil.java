@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.kovalenko.pokemon_fight.bootstrap.StoryDataProcess;
 import ru.kovalenko.pokemon_fight.bootstrap.validator.StoryValidator;
+import ru.kovalenko.pokemon_fight.repositories.StoryLevelProgressRepository;
 
 @Component
 @RequiredArgsConstructor
