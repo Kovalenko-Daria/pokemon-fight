@@ -2013,6 +2013,23 @@ body {
     color: var(--primary-dark);
 }
 
+/* Модальное окно завершения истории */
+.story-completion-modal .modal-body {
+    padding: 30px 20px;
+    text-align: center;
+}
+
+.completion-emoji {
+    font-size: 80px;
+    margin-bottom: 20px;
+}
+
+.completion-text {
+    font-size: 18px;
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
 /* Полноэкранная сцена истории */
 .story-scene {
     position: fixed;

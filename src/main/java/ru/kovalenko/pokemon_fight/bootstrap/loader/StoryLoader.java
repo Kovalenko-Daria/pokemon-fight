@@ -64,9 +64,10 @@ public class StoryLoader {
     }
 
     private List<UUID> getLevels(List<String> levelNames) {
-        return levelRepository.findByStoryLevelNameIn(levelNames)
-                .stream()
-                .map(StoryLevel::getId)
-                .toList();
+        List<UUID> levelsUUID = new ArrayList<>();
+        for (String levelName : levelNames) {
+            levelsUUID.add(levelRepository.findFirstByStoryLevelName(levelName).get().getId());
+        }
+        return levelsUUID;
     }
 }

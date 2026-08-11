@@ -63,7 +63,8 @@ const AppState = {
 
     // Отслеживание атак для ULTIMATE режима
     lastAttackTime: {},      // lastAttackTime[pokemonId] = timestamp последней атаки
-    lastAttackCooldown: {}   // lastAttackCooldown[pokemonId] = cooldown последней атаки
+    lastAttackCooldown: {},   // lastAttackCooldown[pokemonId] = cooldown последней атаки
+    pendingSkillCooldown: null // Временное хранение cooldown до подтверждения атаки
 };
 
 // DOM элементы
@@ -168,6 +169,7 @@ const elements = {
     pokemonSelectCloseBtn: document.getElementById('pokemon-select-close-btn'),
     pokemonSelectList: document.getElementById('pokemon-select-list'),
     pokemonSelectInfo: document.getElementById('pokemon-select-info'),
+    pokemonSelectError: document.getElementById('pokemon-select-error'),
     pokemonSelectConfirmBtn: document.getElementById('pokemon-select-confirm-btn'),
 
     // Модальное окно выбора размерности игры
@@ -275,10 +277,38 @@ function initEventListeners() {
     // Игра - выход
     elements.gameExitBtn.addEventListener('click', () => exitGame());
     elements.storyGameExitBtn.addEventListener('click', () => exitStoryGame());
-    
-    // Модальные окна победы/поражения
-    elements.victoryOkBtn.addEventListener('click', () => closeResultModal());
-    elements.defeatOkBtn.addEventListener('click', () => closeResultModal());
+
+    // Модальные окна победы/поражения для story-уровней
+    elements.victoryOkBtn.addEventListener('click', async () => {
+        console.log('=== Victory OK clicked ===');
+        console.log('  lastStoryLevelStatus:', AppState.lastStoryLevelStatus);
+        console.log('  storyProgressId:', AppState.storyProgressId);
+
+        if (AppState.lastStoryLevelStatus === 'WIN' && AppState.storyProgressId) {
+            console.log('Victory OK - calling loadStoryNextLevel with storyProgressId:', AppState.storyProgressId);
+            // Закрываем модальное окно победы ПЕРЕД вызовом nextLevel
+            closeResultModal();
+            await loadStoryNextLevel(AppState.storyProgressId);
+        } else if (!AppState.storyProgressId) {
+            console.error('ERROR: storyProgressId is null!');
+            closeResultModal();
+        }
+    });
+
+    elements.defeatOkBtn.addEventListener('click', async () => {
+        console.log('Defeat OK clicked');
+        console.log('  lastStoryLevelStatus:', AppState.lastStoryLevelStatus);
+        console.log('  storyProgressId:', AppState.storyProgressId);
+
+        if (AppState.lastStoryLevelStatus === 'LOOSE' && AppState.storyProgressId) {
+            console.log('Defeat OK clicked - retrying same level');
+            // При поражении - просто закрываем модальное окно и показываем выбор покемонов заново
+            closeResultModal();
+            // Можно реализовать рестарт того же уровня
+        } else {
+            closeResultModal();
+        }
+    });
     
     // Обработка Enter в полях ввода
     elements.loginNickname.addEventListener('keypress', (e) => {
@@ -1236,6 +1266,9 @@ window.openPokemonSelectModal = function(requiredSize, locationHeader) {
 
 // Закрытие модального окна выбора покемона
 function closePokemonSelectModal() {
+    // Очищаем ошибку
+    elements.pokemonSelectError.style.display = 'none';
+    elements.pokemonSelectError.textContent = '';
     elements.pokemonSelectModal.classList.add('hidden');
 }
 
@@ -1267,9 +1300,10 @@ function renderPokemonSelectList(requiredSize) {
     AppState.pokemons.forEach(pokemon => {
         const card = document.createElement('div');
         card.className = 'pokemon-select-card';
-        
+
         const isSelected = AppState.selectedPokemonIds.includes(pokemon.id);
-        
+        console.log('renderPokemonSelectList: pokemon=', pokemon.name, 'isSelected=', isSelected);
+
         const imageUrl = getPokemonImage(pokemon);
         console.log('renderPokemonSelectList: pokemon=', pokemon.name, 'imageUrl=', imageUrl);
         const placeholderImage = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2ZmM2UzZSIgc3Ryb2tlPSIjMmMzZTUwIiBzdHJva2Utd2lkdGg9IjMiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIxNSIgZmlsbD0iIzJjM2U1MCIvPjxsaW5lIHgxPSI1IiB5MT0iNTAiIHgyPSI5NSIgeTI9IjUwIiBzdHJva2U9IiMyYzNlNTAiIHN0cm9rZS13aWR0aD0iMyIvPjwvc3ZnPg==';
@@ -1304,7 +1338,12 @@ function renderPokemonSelectList(requiredSize) {
             <div class="pokemon-select-level" style="font-size: 12px; color: #666;">Ур. ${pokemonLevel}</div>
         `;
 
-        card.addEventListener('click', () => {
+        card.addEventListener('click', (e) => {
+            console.log('=== POKEMON CARD CLICKED ===');
+            console.log('  event target:', e.target);
+            console.log('  pokemonId:', pokemon.id);
+            console.log('  pokemon name:', pokemon.name);
+            console.log('  requiredSize:', requiredSize);
             togglePokemonSelection(pokemon.id, requiredSize);
         });
 
@@ -1314,6 +1353,9 @@ function renderPokemonSelectList(requiredSize) {
 
 // Переключение выбора покемона
 function togglePokemonSelection(pokemonId, requiredSize) {
+    console.log('togglePokemonSelection: called with pokemonId=', pokemonId, 'requiredSize=', requiredSize);
+    console.log('  before: selectedPokemonIds=', AppState.selectedPokemonIds, 'length=', AppState.selectedPokemonIds.length);
+    
     const index = AppState.selectedPokemonIds.indexOf(pokemonId);
 
     if (index > -1) {
@@ -1328,9 +1370,16 @@ function togglePokemonSelection(pokemonId, requiredSize) {
         } else {
             // Уже выбрано максимум
             console.log('togglePokemonSelection: max reached', requiredSize);
+            showPokemonSelectError(`Максимум выбрано ${requiredSize} покемонов`);
             return;
         }
     }
+
+    console.log('  after: selectedPokemonIds=', AppState.selectedPokemonIds, 'length=', AppState.selectedPokemonIds.length);
+
+    // Очищаем ошибку при изменении выбора
+    elements.pokemonSelectError.style.display = 'none';
+    elements.pokemonSelectError.textContent = '';
 
     // Перерисовываем список и обновляем информацию
     renderPokemonSelectList(requiredSize);
@@ -1343,34 +1392,42 @@ async function confirmPokemonSelectionAndStartGame() {
     console.log('  pokemonSelectContext:', AppState.pokemonSelectContext);
     console.log('  selectedPokemonIds:', AppState.selectedPokemonIds);
     console.log('  storyLevelData:', AppState.storyLevelData);
+    console.log('  storyLevelCharacters:', AppState.storyLevelData?.storyLevelCharacters);
 
     const context = AppState.pokemonSelectContext || 'битвы';
+    console.log('  context resolved:', context);
 
     if (context === 'истории') {
         // Для истории - проверяем storyLevelData
         const requiredCount = AppState.storyLevelData?.storyLevelCharacters?.length || 1;
-        
+        console.log('  requiredCount from storyLevelCharacters.length:', requiredCount);
+        console.log('  selectedPokemonIds.length:', AppState.selectedPokemonIds.length);
+
         if (AppState.selectedPokemonIds.length === 0) {
-            alert(`Выберите ${requiredCount} покемонов для истории`);
+            showPokemonSelectError(`Выберите ${requiredCount} покемонов для истории`);
             return;
         }
-        
+
         if (AppState.selectedPokemonIds.length !== requiredCount) {
-            alert(`Выберите ровно ${requiredCount} покемонов (выбрано ${AppState.selectedPokemonIds.length})`);
+            showPokemonSelectError(`Выберите ровно ${requiredCount} покемонов (выбрано ${AppState.selectedPokemonIds.length})`);
             return;
         }
-        
-        // Закрываем окно и запускаем уровень истории
+
+        console.log('  ✓ Все проверки пройдены, запускаем уровень');
+        // Очищаем ошибку и закрываем окно
+        elements.pokemonSelectError.style.display = 'none';
         closePokemonSelectModal();
+        console.log('  Calling startStoryLevelWithSelectedPokemon...');
         startStoryLevelWithSelectedPokemon();
     } else {
         // Для обычной битвы
         if (AppState.selectedPokemonIds.length === 0 || !AppState.gameId) {
-            alert('Выберите покемонов для битвы');
+            showPokemonSelectError('Выберите покемонов для битвы');
             return;
         }
 
-        // Закрываем окно выбора покемонов
+        // Очищаем ошибку и закрываем окно
+        elements.pokemonSelectError.style.display = 'none';
         closePokemonSelectModal();
 
         // Подключаемся к WebSocket и отправляем сообщение с выбранными покемонами
@@ -1577,10 +1634,13 @@ async function continueStory(story) {
     // Берём последний активный прогресс
     const levelProgress = story.storyLevelProgress[story.storyLevelProgress.length - 1];
     const storyLevelProgressId = levelProgress.id;
+    const storyProgressId = levelProgress.storyProgressId; // Получаем storyProgressId из levelProgress
 
     // Сохраняем в AppState
+    AppState.storyProgressId = storyProgressId; // ВАЖНО: устанавливаем storyProgressId
     AppState.storyLevelProgressId = storyLevelProgressId;
 
+    console.log('  storyProgressId:', storyProgressId);
     console.log('  storyLevelProgressId:', storyLevelProgressId);
 
     try {
@@ -1596,12 +1656,62 @@ async function continueStory(story) {
 
 // Загрузка следующего уровня истории
 async function loadStoryNextLevel(storyProgressId) {
+    console.log('=== loadStoryNextLevel START ===');
+    console.log('  storyProgressId:', storyProgressId);
+
     try {
+        // Сохраняем storyProgressId ПЕРЕД очисткой
+        const savedStoryProgressId = storyProgressId;
+        console.log('  [SAVE] savedStoryProgressId:', savedStoryProgressId);
+
+        // 0. ПОЛНАЯ очистка состояния предыдущего уровня
+        console.log('  [CLEANUP] Disconnecting WebSocket...');
+        disconnectFromGame();
+
+        console.log('  [CLEANUP] Clearing story state...');
+        AppState.storyProgressId = storyProgressId;
+        AppState.storyLevelProgressId = null;
+        AppState.storyLevelData = null;
+        AppState.storyCharacters = [];
+        AppState.currentCharacterIndex = 0;
+        AppState.selectedPokemonIds = [];
+        AppState.playerGamePokemons = [];
+        AppState.enemyGamePokemons = [];
+        AppState.pokemonMaxHp = {};
+        AppState.lastAttackTime = {};
+        AppState.lastAttackCooldown = {};
+        AppState.pendingSkillCooldown = null;
+        AppState.isPlayerTurn = true;
+        AppState.activeAnimations = 0;
+
+        console.log('  [CLEANUP] Removing story scene...');
+        const existingScene = document.getElementById('story-scene');
+        if (existingScene) existingScene.remove();
+
+        console.log('  [CLEANUP] Closing modals...');
+        elements.storyGamePage.classList.add('hidden');
+        elements.dashboardContent.classList.remove('hidden');
+
+        // Закрываем модальное окно результата предыдущего уровня
+        closeResultModal();
+
+        // Восстанавливаем storyProgressId ПОСЛЕ closeResultModal (он мог его очистить)
+        AppState.storyProgressId = savedStoryProgressId;
+        console.log('  [RESTORE] storyProgressId restored:', AppState.storyProgressId);
+
+        // 1. Вызываем GET /api/v1/story/{storyProgressId}/nextLevel
+        console.log('  [API] Calling /story/{id}/nextLevel...');
         const response = await fetch(`${API_BASE_URL}/story/${storyProgressId}/nextLevel`);
-        
+
+        console.log('  /nextLevel response status:', response.status);
+        console.log('  /nextLevel response ok:', response.ok);
+
         if (!response.ok) {
+            console.error('✗ nextLevel response not ok:', response.status);
             if (response.status === 404) {
-                alert('Все уровни истории пройдены!');
+                // Все уровни пройдены - поздравляем с завершением истории
+                console.log('All levels completed (404) - showing victory and closing story');
+                showStoryCompletionAndClose(storyProgressId);
                 return;
             }
             const errorData = await response.json().catch(() => ({}));
@@ -1609,25 +1719,144 @@ async function loadStoryNextLevel(storyProgressId) {
             return;
         }
 
-        const levelData = await response.json();
-        console.log('Story level loaded:', levelData);
-        
-        // Сохраняем данные уровня
-        AppState.storyLevelData = levelData;
-        
-        // Закрываем модальное окно выбора историй
-        closeStorySelectModal();
-        
-        // Отображаем карточку уровня
+        // 2. Получаем данные уровня (обрабатываем пустой ответ)
+        let levelData;
+        try {
+            levelData = await response.json();
+        } catch (jsonError) {
+            // Пустой ответ (200 OK, но тело пустое) = все уровни пройдены
+            console.log('Empty response body (200 OK) - all levels completed');
+            console.log('Showing story completion modal');
+            showStoryCompletionAndClose(storyProgressId);
+            return;
+        }
+
+        console.log('✓ Next level data received:', levelData);
+        console.log('  levelData.viewStoryLevelName:', levelData?.viewStoryLevelName);
+        console.log('  levelData.storyLevelCharacters:', levelData?.storyLevelCharacters);
+        console.log('  levelData.storyLevelLocation:', levelData?.storyLevelLocation);
+
+        if (!levelData || Object.keys(levelData).length === 0) {
+            console.log('Empty level data - story completed!');
+            showStoryCompletionAndClose(storyProgressId);
+            return;
+        }
+
+        // 3. Отображаем карточку уровня с кнопкой "Начать уровень"
+        console.log('Showing story level card...');
         showStoryLevelCard(levelData);
+        console.log('showStoryLevelCard called');
+        alert('Уровень загружен! Должна показываться карточка уровня с кнопкой "Начать уровень"');
     } catch (error) {
         console.error('Error loading story level:', error);
-        alert('Ошибка подключения к серверу');
+        alert('Ошибка подключения к серверу: ' + error.message);
     }
+}
+
+// Модальное окно завершения истории
+function showStoryCompletionModal() {
+    const modalHtml = `
+        <div id="story-completion-modal" class="modal">
+            <div class="modal-overlay"></div>
+            <div class="modal-content story-completion-modal">
+                <h2 class="modal-title">🎉 История завершена! 🎉</h2>
+                <div class="modal-body">
+                    <div class="completion-emoji">🏆</div>
+                    <p class="completion-text">Поздравляем! Вы успешно прошли всю историю!</p>
+                </div>
+                <div class="modal-footer">
+                    <button id="story-completion-ok-btn" class="btn-primary">В кабинет</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const tempContainer = document.createElement('div');
+    tempContainer.innerHTML = modalHtml;
+    const modal = tempContainer.firstElementChild;
+    document.body.appendChild(modal);
+
+    modal.querySelector('.modal-overlay').addEventListener('click', () => {
+        modal.remove();
+        showDashboard();
+    });
+
+    modal.querySelector('#story-completion-ok-btn').addEventListener('click', () => {
+        modal.remove();
+        showDashboard();
+    });
+
+    setTimeout(() => modal.classList.add('active'), 10);
+}
+
+// Показ победы и закрытие истории (когда /nextLevel вернул пустое тело)
+function showStoryCompletionAndClose(storyProgressId) {
+    console.log('=== showStoryCompletionAndClose ===');
+    console.log('  storyProgressId:', storyProgressId);
+
+    // Разрываем WebSocket соединение если есть
+    disconnectFromGame();
+    console.log('WebSocket disconnected');
+
+    // Сбрасываем состояние истории
+    AppState.storyProgressId = null;
+    AppState.storyLevelProgressId = null;
+    AppState.storyLevelData = null;
+    AppState.storyCharacters = [];
+    AppState.currentCharacterIndex = 0;
+    AppState.playerGamePokemons = [];
+    AppState.enemyGamePokemons = [];
+    AppState.selectedPokemonIds = [];
+    console.log('Story state cleared');
+
+    // Показываем модалку победы
+    const modalHtml = `
+        <div id="story-victory-modal" class="modal">
+            <div class="modal-overlay"></div>
+            <div class="modal-content story-victory-modal">
+                <h2 class="modal-title">🏆 ПОБЕДА В ИСТОРИИ! 🏆</h2>
+                <div class="modal-body">
+                    <div class="completion-emoji">🎊</div>
+                    <p class="completion-text">Поздравляем! Вы прошли всю историю и одержали полную победу!</p>
+                </div>
+                <div class="modal-footer">
+                    <button id="story-victory-ok-btn" class="btn-primary">В кабинет</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const tempContainer = document.createElement('div');
+    tempContainer.innerHTML = modalHtml;
+    const modal = tempContainer.firstElementChild;
+    document.body.appendChild(modal);
+
+    modal.querySelector('.modal-overlay').addEventListener('click', () => {
+        modal.remove();
+        showDashboard();
+    });
+
+    modal.querySelector('#story-victory-ok-btn').addEventListener('click', () => {
+        modal.remove();
+        showDashboard();
+    });
+
+    setTimeout(() => modal.classList.add('active'), 10);
 }
 
 // Отображение карточки уровня истории
 function showStoryLevelCard(levelData) {
+    console.log('=== showStoryLevelCard ===');
+    console.log('  storyProgressId:', AppState.storyProgressId);
+    console.log('  levelData:', levelData);
+    console.log('  viewStoryLevelName:', levelData?.viewStoryLevelName);
+    console.log('  storyLevelCharacters:', levelData?.storyLevelCharacters);
+
+    // Сохраняем данные уровня в AppState
+    AppState.storyLevelData = levelData;
+    console.log('  Saved storyLevelData to AppState');
+    console.log('  storyProgressId saved:', AppState.storyProgressId);
+
     // Создаём модальное окно с информацией об уровне
     const modalHtml = `
         <div id="story-level-modal" class="modal">
@@ -1652,35 +1881,47 @@ function showStoryLevelCard(levelData) {
             </div>
         </div>
     `;
-    
+
     // Добавляем модальное окно в DOM
     const tempContainer = document.createElement('div');
     tempContainer.innerHTML = modalHtml;
     const modal = tempContainer.firstElementChild;
     document.body.appendChild(modal);
-    
+    console.log('✓ Modal created and appended to DOM');
+
     // Обработчики
     modal.querySelector('.modal-overlay').addEventListener('click', () => {
         modal.remove();
+        console.log('Modal removed by overlay click');
     });
-    
+
     modal.querySelector('#start-story-level-btn').addEventListener('click', () => {
+        console.log('Start story level button clicked');
         modal.remove();
         showStoryScene(levelData);
     });
-    
+
     // Показываем модальное окно
-    setTimeout(() => modal.classList.add('active'), 10);
+    setTimeout(() => {
+        modal.classList.add('active');
+        console.log('✓ Modal active class added');
+    }, 10);
 }
 
 // Отображение сцены истории с персонажами
 function showStoryScene(levelData) {
-    console.log('showStoryScene:', levelData);
+    console.log('=== showStoryScene START ===');
+    console.log('  storyProgressId:', AppState.storyProgressId);
+    console.log('  levelData:', levelData);
+    console.log('  storyLevelCharacters:', levelData?.storyLevelCharacters);
+    console.log('  storyLevelLocation:', levelData?.storyLevelLocation);
 
     // Сохраняем данные уровня
     AppState.storyLevelData = levelData;
     AppState.storyCharacters = levelData.storyLevelCharacters || [];
     AppState.currentCharacterIndex = 0;
+
+    console.log('  Saved to AppState: characters=', AppState.storyCharacters.length, 'index=', AppState.currentCharacterIndex);
 
     // Создаём полноэкранную сцену
     const sceneEl = document.createElement('div');
@@ -1721,14 +1962,18 @@ function showStoryScene(levelData) {
     
     // Обработчики кнопок
     sceneEl.querySelector('#story-next-btn').addEventListener('click', () => {
+        console.log('Story next button clicked');
         showNextCharacter();
     });
-    
+
     sceneEl.querySelector('#story-select-pokemon-btn').addEventListener('click', () => {
+        console.log('Story select pokemon button clicked');
+        console.log('  storyLevelData:', AppState.storyLevelData);
+        console.log('  storyCharacters:', AppState.storyCharacters);
         sceneEl.remove();
         showStoryPokemonSelectModal();
     });
-    
+
     // Показываем первого персонажа
     showCurrentCharacter();
 }
@@ -1736,77 +1981,126 @@ function showStoryScene(levelData) {
 // Показ текущего персонажа
 function showCurrentCharacter() {
     const character = AppState.storyCharacters[AppState.currentCharacterIndex];
-    if (!character) return;
-    
+    if (!character) {
+        console.error('ERROR: character is null at index', AppState.currentCharacterIndex);
+        console.error('storyCharacters:', AppState.storyCharacters);
+        alert('Ошибка: персонаж не найден! Индекс: ' + AppState.currentCharacterIndex);
+        return;
+    }
+
     const imgEl = document.getElementById('story-character-img');
     const nameEl = document.getElementById('story-character-name');
     const textEl = document.getElementById('story-dialogue-text');
     const nextBtn = document.getElementById('story-next-btn');
     const selectPokemonBtn = document.getElementById('story-select-pokemon-btn');
-    
+
+    console.log('=== showCurrentCharacter ===');
+    console.log('  currentCharacterIndex:', AppState.currentCharacterIndex);
+    console.log('  storyCharacters.length:', AppState.storyCharacters.length);
+    console.log('  character:', character);
+
     // Получаем данные покемона
     const playerPokemon = character.playerPokemon || {};
-    
+
     // Изображение покемона - берём из playerPokemon.imageName (как в играх)
     const pokemonImageName = playerPokemon.imageName || playerPokemon.name;
-    const imgSrc = pokemonImageName 
+    const imgSrc = pokemonImageName
         ? getPokemonImageFromName(pokemonImageName)
         : 'game.plots/characters/default.png';
-    
+
     imgEl.src = imgSrc;
     imgEl.onerror = () => {
         imgEl.src = 'game.plots/characters/default.png';
     };
-    
+
     // Имя покемона - берём из playerPokemon.name
     const pokemonName = playerPokemon.name || character.characterName || 'Неизвестный';
     nameEl.textContent = pokemonName;
-    
+
     // Фраза
     textEl.textContent = character.startPhrase || '...';
-    
+
     // Показываем кнопку "Далее" или "Приступить к уровню"
     const isLastCharacter = AppState.currentCharacterIndex === AppState.storyCharacters.length - 1;
-    
+    console.log('  isLastCharacter:', isLastCharacter);
+    console.log('  nextBtn classList before:', nextBtn.classList.toString());
+    console.log('  selectPokemonBtn classList before:', selectPokemonBtn.classList.toString());
+
     if (isLastCharacter) {
         nextBtn.classList.add('hidden');
         selectPokemonBtn.classList.remove('hidden');
+        console.log('  ✓ Showing selectPokemonBtn (last character)');
+        alert('Последний персонаж! Должна показываться кнопка "⚔️ Приступить к уровню"');
     } else {
         nextBtn.classList.remove('hidden');
         selectPokemonBtn.classList.add('hidden');
+        console.log('  → Showing nextBtn (not last character)');
     }
+
+    console.log('  nextBtn classList after:', nextBtn.classList.toString());
+    console.log('  selectPokemonBtn classList after:', selectPokemonBtn.classList.toString());
 }
 
 // Модальное окно выбора покемонов для истории
 function showStoryPokemonSelectModal() {
     console.log('=== showStoryPokemonSelectModal START ===');
+    console.log('  storyProgressId:', AppState.storyProgressId);
     console.log('  pokemons:', AppState.pokemons?.length);
-    console.log('  pokemonSelectContext before:', AppState.pokemonSelectContext);
 
     if (!AppState.pokemons || AppState.pokemons.length === 0) {
-        alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
+        showPokemonSelectError('У вас нет покемонов! Сначала приобретите покемона в магазине.');
+        elements.pokemonSelectModal.classList.remove('hidden');
         return;
     }
 
     // Устанавливаем контекст выбора для истории
     AppState.pokemonSelectContext = 'истории';
-    console.log('  pokemonSelectContext after:', AppState.pokemonSelectContext);
-    
+
+    // Обновляем заголовок модального окна
+    const modalTitle = document.querySelector('#pokemon-select-modal .modal-title');
+    if (modalTitle) {
+        modalTitle.textContent = 'Выберите покемонов для истории';
+    }
+
     // Используем существующее модальное окно выбора покемонов
     AppState.selectedPokemonIds = [];
-    
+
     // Количество покемонов для выбора = длина массива storyLevelCharacters
     const requiredSize = AppState.storyLevelData?.storyLevelCharacters?.length || 1;
-    
-    console.log('Story pokemon selection: requiredSize =', requiredSize, 'from storyLevelCharacters:', AppState.storyLevelData?.storyLevelCharacters);
-    
+
+    console.log('Story pokemon selection: requiredSize =', requiredSize);
+
     renderPokemonSelectList(requiredSize);
     updatePokemonSelectInfo(requiredSize, AppState.pokemonSelectContext);
-    
-    // Сбрасываем disabled состояние кнопки
-    elements.pokemonSelectConfirmBtn.disabled = true;
-    
+
     elements.pokemonSelectModal.classList.remove('hidden');
+    console.log('✓ pokemonSelectModal shown');
+
+    // Принудительные стили для модального окна + задержка для перерисовки
+    const modal = elements.pokemonSelectModal;
+    
+    // Перемещаем модальное окно прямо в body, чтобы не было скрыто родительским контейнером
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+        console.log('✓ Modal moved to document.body');
+    }
+    
+    // Принудительная перерисовка
+    modal.offsetHeight;
+    
+    setTimeout(() => {
+        modal.style.display = 'flex';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        modal.style.zIndex = '9999';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+        modal.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        console.log('✓ Modal inline styles applied after delay');
+    }, 10);
 }
 
 // Обновление информации о выборе покемонов
@@ -1818,36 +2112,66 @@ function updatePokemonSelectInfo(requiredSize, context = 'битвы') {
         </p>
     `;
 
+    // Очищаем ошибку
+    elements.pokemonSelectError.style.display = 'none';
+    elements.pokemonSelectError.textContent = '';
+
     // Активируем кнопку только если выбрано нужное количество
     const isDisabled = selectedCount !== requiredSize;
     elements.pokemonSelectConfirmBtn.disabled = isDisabled;
-    
+
     console.log('updatePokemonSelectInfo: selectedCount=', selectedCount, 'requiredSize=', requiredSize, 'disabled=', isDisabled);
+}
+
+// Показ ошибки в модальном окне выбора покемонов
+function showPokemonSelectError(message) {
+    elements.pokemonSelectError.textContent = message;
+    elements.pokemonSelectError.style.display = 'block';
 }
 
 // Запуск уровня истории с выбранными покемонами
 async function startStoryLevelWithSelectedPokemon() {
     console.log('=== startStoryLevelWithSelectedPokemon START ===');
     console.log('  storyProgressId:', AppState.storyProgressId);
+    console.log('  storyLevelProgressId:', AppState.storyLevelProgressId);
     console.log('  selectedPokemonIds:', AppState.selectedPokemonIds);
     console.log('  pokemonSelectContext:', AppState.pokemonSelectContext);
-    
-    if (AppState.selectedPokemonIds.length === 0 || !AppState.storyProgressId) {
+    console.log('  storyLevelData:', AppState.storyLevelData);
+    console.log('  storyLevelCharacters:', AppState.storyLevelData?.storyLevelCharacters);
+
+    if (AppState.selectedPokemonIds.length === 0) {
         alert('Выберите покемонов для уровня');
+        return;
+    }
+
+    if (!AppState.storyProgressId) {
+        console.error('ERROR: storyProgressId is null! Cannot start story level.');
+        alert('Ошибка: не найден ID истории. Попробуйте начать историю заново.');
         return;
     }
 
     // Проверяем, что выбрано правильное количество покемонов
     const requiredSize = AppState.storyLevelData?.storyLevelCharacters?.length || 1;
+    console.log('  requiredSize:', requiredSize);
+    console.log('  selectedPokemonIds.length:', AppState.selectedPokemonIds.length);
+
     if (AppState.selectedPokemonIds.length !== requiredSize) {
         alert(`Выберите ${requiredSize} покемонов для уровня`);
         return;
     }
 
+    // Очищаем состояние предыдущей битвы (HP, кулдауны)
+    AppState.pokemonMaxHp = {};
+    AppState.lastAttackTime = {};
+    AppState.lastAttackCooldown = {};
+    AppState.pendingSkillCooldown = null;
+
     try {
-        console.log('  Calling POST /story/${AppState.storyProgressId}/level/start');
-        
-        // 6. Вызываем POST /api/v1/story/{storyProgressId}/level/start с выбранными покемонами
+        console.log('=== startStoryLevelWithSelectedPokemon: Calling /level/start ===');
+        console.log('  storyProgressId:', AppState.storyProgressId);
+        console.log('  selectedPokemonIds:', AppState.selectedPokemonIds);
+
+        // Вызываем POST /api/v1/story/{storyProgressId}/level/start с выбранными покемонами
         const response = await fetch(`${API_BASE_URL}/story/${AppState.storyProgressId}/level/start`, {
             method: 'POST',
             headers: {
@@ -1859,46 +2183,47 @@ async function startStoryLevelWithSelectedPokemon() {
         });
 
         console.log('  Response status:', response.status);
-        console.log('  Response headers:', [...response.headers.entries()]);
+        console.log('  Response ok:', response.ok);
+
+        // Логируем все заголовки
+        const headers = {};
+        response.headers.forEach((value, key) => {
+            headers[key] = value;
+            console.log(`  Header ${key}: ${value}`);
+        });
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
+            console.error('✗ /level/start error:', errorData);
             alert(`Ошибка старта уровня: ${errorData.message || 'Неизвестная ошибка'}`);
             return;
         }
 
-        // 7. Получаем Location header для WebSocket
+        // Получаем Location header для WebSocket
         const locationHeader = response.headers.get('Location');
-        
+        console.log('✓ Location header:', locationHeader);
+
         if (!locationHeader) {
             console.error('✗ Location header not found in response!');
             alert('Ошибка: сервер не вернул Location header');
             return;
         }
 
-        console.log('✓ Location header:', locationHeader);
-        
         // Извлекаем UUID из Location header
-        // Сервер может возвращать: http://localhost:8080/play/story/level/join/{storyLevelProgressId}UUID
-        // или: http://localhost:8080/play/story/level/join/UUID
         const uuidMatch = locationHeader.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-        
+
         if (!uuidMatch) {
             console.error('✗ UUID not found in Location header!');
+            console.error('  Location header:', locationHeader);
             alert('Ошибка: не удалось извлечь ID из Location header');
             return;
         }
-        
+
         const storyLevelProgressId = uuidMatch[0];
         console.log('✓ Extracted storyLevelProgressId:', storyLevelProgressId);
 
         // Сохраняем storyLevelProgressId для использования в подписке на обновления
         AppState.storyLevelProgressId = storyLevelProgressId;
-
-        // Формируем правильный WebSocket путь для подписки (без /play)
-        const wsPath = `/story/level/join/${storyLevelProgressId}`;
-
-        console.log('✓ WebSocket path:', wsPath);
 
         // Очищаем состояние предыдущей игры перед подключением
         console.log('  Clearing previous game state...');
@@ -1908,8 +2233,11 @@ async function startStoryLevelWithSelectedPokemon() {
         AppState.playerGamePokemons = [];
         AppState.enemyGamePokemons = [];
 
-        // 8. Подключаемся к WebSocket и начинаем игру
-        connectToStoryGame(wsPath);
+        // Подключаемся к WebSocket и начинаем игру
+        // Используем Location header напрямую для подключения
+        console.log('  Calling connectToStoryGame with Location header...');
+        connectToStoryGame(locationHeader, false);
+        console.log('  connectToStoryGame called');
     } catch (error) {
         console.error('✗ Error starting story level:', error);
         alert('Ошибка подключения к серверу');
@@ -1925,9 +2253,11 @@ function showNextCharacter() {
 }
 
 // Подключение к WebSocket story игры
-function connectToStoryGame(wsPath, isContinue = false) {
+// locationHeader - полный Location header от сервера (например, http://localhost:8080/ws/story/level/join/{uuid})
+// isContinue - флаг продолжения игры
+function connectToStoryGame(locationHeader, isContinue = false) {
     console.log('=== connectToStoryGame START ===');
-    console.log('  wsPath:', wsPath);
+    console.log('  locationHeader:', locationHeader);
     console.log('  isContinue:', isContinue);
     console.log('  storyProgressId:', AppState.storyProgressId);
     console.log('  storyLevelProgressId:', AppState.storyLevelProgressId);
@@ -1945,49 +2275,62 @@ function connectToStoryGame(wsPath, isContinue = false) {
     AppState.stompClient.connect({}, () => {
         console.log('✓ STOMP connected for story game');
 
-        // 1. СНАЧАЛА подписываемся на обновления (story level update)
-        const updatePath = `/story/level/update/${AppState.storyLevelProgressId}`;
-        console.log('  [SUBSCRIBE] Story update path:', updatePath);
-
-        const updateSubscription = AppState.stompClient.subscribe(updatePath, (message) => {
-            console.log('=== STORY UPDATE MESSAGE RECEIVED ===');
-            try {
-                const gameData = JSON.parse(message.body);
-                console.log('  Parsed gameData:', gameData);
-                handleStoryGameMessage(gameData);
-            } catch (error) {
-                console.error('✗ Error parsing story game data:', error);
-            }
-        });
-        console.log('✓ Update subscription created:', updateSubscription);
-
-        // 2. Подписываемся на join path для получения начальных данных
-        console.log('  [SUBSCRIBE] Join path:', wsPath);
-        const joinSubscription = AppState.stompClient.subscribe(wsPath, (message) => {
-            console.log('=== STORY JOIN MESSAGE RECEIVED ===');
-            try {
-                const gameData = JSON.parse(message.body);
-                handleStoryGameMessage(gameData);
-            } catch (error) {
-                console.error('✗ Error parsing story join data:', error);
-            }
-        });
-        console.log('✓ Join subscription created:', joinSubscription);
-
-        // 3. ОТПРАВЛЯЕМ сообщение о присоединении на сервер
-        const sendPath = `/play${wsPath}`;
+        // 1. СНАЧАЛА отправляем join сообщение на сервер по пути из Location header
+        // Это добавит покемонов в уровень на бэкенде
+        const sendPath = locationHeader
+            .replace(/^http[s]?:\/\/[^\/]+/, '')  // убираем http://host:port
+            .replace('/ws', '/play');              // заменяем /ws на /play
         console.log('  [SEND] Join message to:', sendPath);
+
         const joinMessage = {
             playerId: AppState.player.id,
             playerPokemonIdList: AppState.selectedPokemonIds
         };
         console.log('  Join message:', joinMessage);
         AppState.stompClient.send(sendPath, {}, JSON.stringify(joinMessage));
+        console.log('✓ Join message sent');
 
-        console.log('=== connectToStoryGame COMPLETE ===');
+        // 2. Ждём немного, чтобы бэкенд успел обработать join и добавить покемонов
+        // Прежде чем подписываться (иначе handleConnect запустит компьютерный ход до добавления покемонов)
+        setTimeout(() => {
+            console.log('  [SUBSCRIBE] Subscribing after join...');
 
-        // Показываем страницу story-игры
-        showStoryGamePage();
+            // 3. Подписываемся на /story/level/update/{storyLevelProgressId}
+            const updatePath = `/story/level/update/${AppState.storyLevelProgressId}`;
+            console.log('  [SUBSCRIBE] Story update path:', updatePath);
+
+            const updateSubscription = AppState.stompClient.subscribe(updatePath, (message) => {
+                console.log('=== STORY UPDATE MESSAGE RECEIVED ===');
+                try {
+                    const gameData = JSON.parse(message.body);
+                    console.log('  Parsed gameData:', gameData);
+                    handleStoryGameMessage(gameData);
+                } catch (error) {
+                    console.error('✗ Error parsing story game data:', error);
+                }
+            });
+            console.log('✓ Update subscription created:', updateSubscription);
+
+            // 4. Подписываемся на /story/level/move/{storyLevelProgressId}
+            const movePath = `/story/level/move/${AppState.storyLevelProgressId}`;
+            console.log('  [SUBSCRIBE] Story move path:', movePath);
+
+            const moveSubscription = AppState.stompClient.subscribe(movePath, (message) => {
+                console.log('=== STORY MOVE MESSAGE RECEIVED ===');
+                try {
+                    const gameData = JSON.parse(message.body);
+                    handleStoryGameMessage(gameData);
+                } catch (error) {
+                    console.error('✗ Error parsing story move data:', error);
+                }
+            });
+            console.log('✓ Move subscription created:', moveSubscription);
+
+            console.log('=== connectToStoryGame COMPLETE ===');
+
+            // Показываем страницу story-игры
+            showStoryGamePage();
+        }, 500); // Задержка 500мс для обработки join на бэкенде
     }, (error) => {
         console.error('✗ STOMP connection error:', error);
         alert('Не удалось подключиться к серверу игры');
@@ -2016,10 +2359,10 @@ function handleStoryGameMessage(gameData) {
     }
 }
 
-// Обработка действия в story-игре (атака игрока/компьютера)
+// Обработка сообщений story игры (аналогично обычной игре)
 function handleStoryMoveAction(moveData) {
     console.log('=== handleStoryMoveAction ===', moveData);
-    
+
     // Данные могут быть в moveData.data или напрямую в moveData
     const data = moveData.data || moveData;
     const attackPokemonId = data.attackPlayerPokemonId || data.attackGamePokemonId;
@@ -2036,6 +2379,10 @@ function handleStoryMoveAction(moveData) {
     const skillName = skill?.name || 'Атака';
     const damage = skill?.harm || 0;
     const heal = skill?.heal || 0;
+    const actionMode = data.actionMode || 'NORMAL';
+
+    console.log('  actionMode:', actionMode);
+    console.log('handleStoryMoveAction: isPlayerAttack=', isPlayerAttack, 'skillName=', skillName, 'damage=', damage, 'heal=', heal);
 
     // Увеличиваем счётчик активных анимаций
     AppState.activeAnimations++;
@@ -2043,16 +2390,19 @@ function handleStoryMoveAction(moveData) {
 
     // Показываем анимацию атаки
     if (attackPokemonId && defensePokemonId && skill) {
+        console.log('Calling animateSkillAttack with:', attackPokemonId, defensePokemonId, skill);
         animateSkillAttack(attackPokemonId, defensePokemonId, skill);
     }
 
     // Добавляем запись в журнал story-битвы
     if (isPlayerAttack) {
-        addStoryBattleLog(`⚔️ Вы использовали ${skillName}!`, 'player-action');
+        const modeText = actionMode === 'ULTIMATE' ? '⚡ ULTIMATE ' : '';
+        addStoryBattleLog(`⚔️ ${modeText}Вы использовали ${skillName}!`, 'player-action');
         if (damage > 0) addStoryBattleLog(`💥 Урон: ${damage}`, 'damage');
         if (heal > 0) addStoryBattleLog(`💚 Лечение: ${heal}`, 'heal');
     } else {
-        addStoryBattleLog(`🛡️ ${attackerName} использовал ${skillName}!`, 'enemy-action');
+        const modeText = actionMode === 'ULTIMATE' ? '⚡ ULTIMATE ' : '';
+        addStoryBattleLog(`🛡️ ${modeText}${attackerName} использовал ${skillName}!`, 'enemy-action');
         if (damage > 0) addStoryBattleLog(`💥 Урон: ${damage}`, 'damage');
         if (heal > 0) addStoryBattleLog(`💚 Лечение: ${heal}`, 'heal');
     }
@@ -2067,6 +2417,15 @@ function handleStoryMoveAction(moveData) {
             console.log('Story skill buttons enabled');
         }
     }, 3000);
+
+    // Устанавливаем кулдаун для атакующего покемона игрока ПОСЛЕ атаки (СРАЗУ, не в setTimeout)
+    if (isPlayerAttack && attackPokemonId && AppState.pendingSkillCooldown) {
+        const pokemonId = attackPokemonId;
+        AppState.lastAttackTime[pokemonId] = Date.now();
+        AppState.lastAttackCooldown[pokemonId] = AppState.pendingSkillCooldown;
+        console.log('[COOLDOWN SET] pokemonId:', pokemonId, 'cooldown:', AppState.pendingSkillCooldown, 'ms');
+        AppState.pendingSkillCooldown = null;
+    }
 }
 
 // Обработка обновления story-игры
@@ -2120,7 +2479,13 @@ async function renderStoryGameField(storyLevelPokemonList, storyLevelProgress) {
     storyLevelPokemonList.forEach(storyPokemon => {
         const pokemon = storyPokemon.playerPokemon;
         const isPlayer = pokemon && pokemon.playerId === playerId;
-        
+
+        // Сохраняем начальное HP покемона (при первом получении)
+        if (pokemon?.id && !AppState.pokemonMaxHp[pokemon.id]) {
+            AppState.pokemonMaxHp[pokemon.id] = storyPokemon.hp || 1000;
+            console.log(`  [STORY] Saved initial HP for ${pokemon.name}: ${AppState.pokemonMaxHp[pokemon.id]}`);
+        }
+
         // Создаём объект в формате, совместимом с остальным кодом
         const gamePokemon = {
             id: pokemon?.id, // Используем playerPokemon.id как идентификатор
@@ -2129,7 +2494,7 @@ async function renderStoryGameField(storyLevelPokemonList, storyLevelProgress) {
             ultimateAmt: storyPokemon.ultimateAmt || 0,
             normalAmt: storyPokemon.normalAmt || 0
         };
-        
+
         if (isPlayer) {
             playerGamePokemons.push(gamePokemon);
         } else {
@@ -2167,19 +2532,33 @@ function handleStoryGameFinished(game) {
 // Обработка завершения story-уровня
 function handleStoryLevelFinished(status) {
     console.log('=== handleStoryLevelFinished ===', status);
-    
+
+    // 1. Разрываем WS соединение
+    disconnectFromGame();
+    console.log('WebSocket disconnected after level finish');
+
+    // 2. Сохраняем статус для последующего вызова nextLevel
+    AppState.lastStoryLevelStatus = status;
+
     if (status === 'WIN') {
         console.log('🏆 Story Level VICTORY');
+        // Обновляем текст в модальном окне
+        const victoryTitle = document.querySelector('#victory-modal .modal-title');
+        const victoryText = document.querySelector('#victory-modal .result-text');
+        if (victoryTitle) victoryTitle.textContent = '🎉 ПОБЕДА! 🎉';
+        if (victoryText) victoryText.textContent = 'Вы прошли этот уровень истории!';
+        
         elements.victoryModal.classList.remove('hidden');
     } else {
         console.log('💀 Story Level DEFEAT');
+        // Обновляем текст в модальном окне
+        const defeatTitle = document.querySelector('#defeat-modal .modal-title');
+        const defeatText = document.querySelector('#defeat-modal .result-text');
+        if (defeatTitle) defeatTitle.textContent = '😔 ПОРАЖЕНИЕ 😔';
+        if (defeatText) defeatText.textContent = 'Вы не прошли этот уровень. Попробуйте снова!';
+        
         elements.defeatModal.classList.remove('hidden');
     }
-    
-    // После завершения - обновляем данные игрока
-    setTimeout(() => {
-        updatePlayerData();
-    }, 1000);
 }
 
 // Присоединение к существующей истории (заглушка)
@@ -2377,6 +2756,15 @@ function handleMoveAction(moveData) {
     // Если это был ход компьютера и есть активные анимации, ждём завершения
     if (!isPlayerAttack && AppState.activeAnimations > 1) {
         console.log('Computer move while animations active, waiting...');
+    }
+
+    // Устанавливаем кулдаун для атакующего покемона игрока ПОСЛЕ атаки (СРАЗУ)
+    if (isPlayerAttack && attackPokemonId && AppState.pendingSkillCooldown) {
+        const pokemonId = attackPokemonId;
+        AppState.lastAttackTime[pokemonId] = Date.now();
+        AppState.lastAttackCooldown[pokemonId] = AppState.pendingSkillCooldown;
+        console.log('[COOLDOWN SET] pokemonId:', pokemonId, 'cooldown:', AppState.pendingSkillCooldown, 'ms');
+        AppState.pendingSkillCooldown = null;
     }
 }
 
@@ -2813,10 +3201,21 @@ function renderStoryBattleSkillsForSelection() {
         isOnCooldown = timeUntilCooldownEnds > 0;
     }
 
+    // ULTIMATE доступен только если: normalAmt > 3 И ultimateAmt < 3 И кулдаун ещё не прошёл
     if (normalAmt > 3 && ultimateAmt < 3 && isOnCooldown) {
         isUltimateAvailable = true;
     }
 
+    console.log('Story Pokemon attack status:', {
+        name: attackingPokemon.playerPokemon.name,
+        normalAmt,
+        ultimateAmt,
+        isOnCooldown,
+        timeUntilCooldownEnds: Math.round(timeUntilCooldownEnds),
+        isUltimateAvailable
+    });
+
+    // Блокируем выбор если на кулдауне И это не ULTIMATE
     if (isOnCooldown && !isUltimateAvailable) {
         elements.storySkillsHint.textContent = `⏳ Кулдаун... ${(timeUntilCooldownEnds / 1000).toFixed(1)}с`;
         AppState.availableSkills.forEach(skill => {
@@ -2865,7 +3264,7 @@ function renderStoryBattleSkillsForSelection() {
         `;
 
         card.addEventListener('click', () => {
-            useStorySkill(skill.id, skill.name);
+            useStorySkill(skill, isUltimateAvailable);
         });
 
         elements.storyBattleSkills.appendChild(card);
@@ -3121,10 +3520,8 @@ function useSkillAgainstTarget(skill, isUltimateAvailable = false) {
     console.log('Move path:', movePath);
     AppState.stompClient.send(movePath, {}, JSON.stringify(moveData));
 
-    // Сохраняем время атаки и cooldown для проверки ULTIMATE
-    const pokemonId = AppState.selectedPlayerGamePokemonId;
-    AppState.lastAttackTime[pokemonId] = Date.now();
-    AppState.lastAttackCooldown[pokemonId] = skill.cooldown;
+    // Сохраняем skill cooldown для установки ПОСЛЕ подтверждения атаки
+    AppState.pendingSkillCooldown = skill.cooldown;
 
     // Сбрасываем выбор обоих покемонов
     AppState.selectedPlayerGamePokemonId = null;
@@ -3132,7 +3529,7 @@ function useSkillAgainstTarget(skill, isUltimateAvailable = false) {
     AppState.isSelectingTarget = false;
     elements.skillsHint.textContent = 'Ожидание хода...';
     elements.battleSkills.innerHTML = '';
-    
+
     // Анимация будет отрисована ПОСЛЕ получения сообщения MOVE из /game/update
 }
 
@@ -3277,8 +3674,8 @@ function animateSkillAttack(attackPokemonId, defensePokemonId, skill) {
             // Анимация завершена
             animationEl.remove();
             console.log('=== Animation complete ===');
-            // Показываем кулдаун на защитнике
-            showCooldownOnPokemon(defenderCard, skill.cooldown);
+            // Показываем кулдаун на АТАКУЮЩЕМ (не на защитнике!)
+            showCooldownOnPokemon(attackerCard, skill.cooldown);
         }
     }
 
@@ -3286,7 +3683,7 @@ function animateSkillAttack(attackPokemonId, defensePokemonId, skill) {
     requestAnimationFrame(animate);
 }
 
-// Показ кулдауна на покемоне
+// Показ кулдауна на покемоне (на атакующем, а не на защитнике!)
 function showCooldownOnPokemon(pokemonCard, cooldownMs) {
     const cooldownEl = document.createElement('div');
     cooldownEl.className = 'cooldown-indicator';
@@ -3607,11 +4004,13 @@ async function useSkill(skillId, skillName) {
 }
 
 // Использование скилла в story-игре
-async function useStorySkill(skillId, skillName) {
+async function useStorySkill(skill, isUltimateAvailable = false) {
     console.log('=== useStorySkill called ===');
-    console.log('storyLevelProgressId:', AppState.storyLevelProgressId);
-    console.log('selectedPlayerGamePokemonId:', AppState.selectedPlayerGamePokemonId);
-    console.log('selectedEnemyGamePokemonId:', AppState.selectedEnemyGamePokemonId);
+    console.log('  skill:', skill);
+    console.log('  isUltimateAvailable:', isUltimateAvailable);
+    console.log('  storyLevelProgressId:', AppState.storyLevelProgressId);
+    console.log('  selectedPlayerGamePokemonId:', AppState.selectedPlayerGamePokemonId);
+    console.log('  selectedEnemyGamePokemonId:', AppState.selectedEnemyGamePokemonId);
 
     if (!AppState.storyLevelProgressId || !AppState.selectedPlayerGamePokemonId || !AppState.selectedEnemyGamePokemonId || !AppState.stompClient) {
         console.error('Story game not ready');
@@ -3624,6 +4023,31 @@ async function useStorySkill(skillId, skillName) {
         return;
     }
 
+    // Определяем режим атаки: NORMAL или ULTIMATE
+    let actionMode = isUltimateAvailable ? 'ULTIMATE' : 'NORMAL';
+
+    // Проверяем условия для ULTIMATE атаки ещё раз для надёжности
+    if (isUltimateAvailable) {
+        const attackingPokemon = AppState.playerGamePokemons.find(
+            p => p.playerPokemon.id === AppState.selectedPlayerGamePokemonId
+        );
+
+        if (attackingPokemon) {
+            const normalAmt = attackingPokemon.normalAmt || 0;
+            const ultimateAmt = attackingPokemon.ultimateAmt || 0;
+            const pokemonId = attackingPokemon.playerPokemon.id;
+            const lastAttack = AppState.lastAttackTime[pokemonId];
+            const lastCooldown = AppState.lastAttackCooldown[pokemonId];
+            const currentTime = Date.now();
+
+            if (!(normalAmt > 3 && ultimateAmt < 3 && lastAttack && lastCooldown && (lastAttack + lastCooldown > currentTime))) {
+                // Условия не выполняются, откатываемся к NORMAL
+                actionMode = 'NORMAL';
+                console.log('ULTIMATE conditions no longer met, using NORMAL');
+            }
+        }
+    }
+
     // Блокируем кнопки скиллов на время анимации
     disableStorySkillButtons();
     AppState.isPlayerTurn = false;
@@ -3631,9 +4055,9 @@ async function useStorySkill(skillId, skillName) {
     const storyAction = {
         storyLevelProgressId: AppState.storyLevelProgressId,
         attackPlayerPokemonId: AppState.selectedPlayerGamePokemonId,
-        attackSkillId: skillId,
+        attackSkillId: skill.id,
         defensePlayerPokemonId: AppState.selectedEnemyGamePokemonId,
-        actionMode: 'NORMAL'
+        actionMode: actionMode
     };
 
     console.log('Sending storyAction:', JSON.stringify(storyAction));
@@ -3642,6 +4066,18 @@ async function useStorySkill(skillId, skillName) {
     const moveDestination = `/play/story/level/move/${AppState.storyLevelProgressId}`;
     console.log('Sending story move to:', moveDestination);
     AppState.stompClient.send(moveDestination, {}, JSON.stringify(storyAction));
+
+    // Сохраняем skill для установки кулдауна после получения подтверждения
+    AppState.pendingSkillCooldown = skill.cooldown;
+
+    // Сбрасываем выбор обоих покемонов
+    AppState.selectedPlayerGamePokemonId = null;
+    AppState.selectedEnemyGamePokemonId = null;
+    AppState.isSelectingTarget = false;
+    elements.storySkillsHint.textContent = 'Ожидание хода...';
+    elements.storyBattleSkills.innerHTML = '';
+
+    // Анимация и разблокировка кнопок будут в handleStoryMoveAction после получения ответа
 }
 
 // Блокировка кнопок скиллов для story-игры
@@ -3736,6 +4172,14 @@ function closeResultModal() {
     elements.victoryModal.classList.add('hidden');
     elements.defeatModal.classList.add('hidden');
 
+    // Для story-уровней - не выходим, а просто закрываем модалку
+    // (соединение уже разорвано в handleStoryLevelFinished)
+    if (AppState.lastStoryLevelStatus) {
+        console.log('Closing result modal for story level, status:', AppState.lastStoryLevelStatus);
+        // Не вызываем exitStoryGame, так как соединение уже закрыто
+        return;
+    }
+
     // Выход из текущей игры (обычной или story)
     if (!elements.storyGamePage.classList.contains('hidden')) {
         exitStoryGame();
@@ -3765,6 +4209,7 @@ function exitGame() {
     AppState.pokemonMaxHp = {};  // Сбрасываем начальное HP
     AppState.lastAttackTime = {};
     AppState.lastAttackCooldown = {};
+    AppState.pendingSkillCooldown = null;
 
     // Сбрасываем состояние истории
     AppState.storyProgressId = null;
@@ -3807,6 +4252,7 @@ function exitStoryGame() {
     AppState.pokemonMaxHp = {};
     AppState.lastAttackTime = {};
     AppState.lastAttackCooldown = {};
+    AppState.pendingSkillCooldown = null;
 
     // Очищаем DOM
     elements.storyBattleLog.innerHTML = '';

@@ -11,6 +11,4 @@ import java.util.UUID;
 public interface StoryLevelRepository extends JpaRepository<StoryLevel, UUID> {
 
     Optional<StoryLevel> findFirstByStoryLevelName(String storyLevelName);
-
-    List<StoryLevel> findByStoryLevelNameIn(List<String> storyLevelNames);
 }

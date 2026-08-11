@@ -30,7 +30,7 @@ public class StoryProgressRepositoryUtil {
                 nextStoryLevel = storyLevelRepositoryUtil.getStoryLevelByStoryLevelId(storyLevelId);
                 break;
             }
-            if (storyLevelRepositoryUtil.getStoryLevelByStoryLevelId(storyLevelId).getId().equals(storyProgress.getId())) {
+            if (storyLevelRepositoryUtil.getStoryLevelByStoryLevelId(storyLevelId).getId().equals(storyProgress.getNextStoryLevel().getId())) {
                 foundCurrentLevelFlg = true;
             }
         }

@@ -8,10 +8,7 @@ import ru.kovalenko.pokemon_fight.exceptions.NotFoundException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableItemException;
 import ru.kovalenko.pokemon_fight.exceptions.UnavailableStoryException;
 import ru.kovalenko.pokemon_fight.exceptions.WrongAmountPokemonException;
-import ru.kovalenko.pokemon_fight.mappers.PlayerPokemonMapper;
-import ru.kovalenko.pokemon_fight.mappers.StoryLevelProgressMapper;
-import ru.kovalenko.pokemon_fight.mappers.StoryMapper;
-import ru.kovalenko.pokemon_fight.mappers.StoryProgressMapper;
+import ru.kovalenko.pokemon_fight.mappers.*;
 import ru.kovalenko.pokemon_fight.model.*;
 import ru.kovalenko.pokemon_fight.repositories.*;
 import ru.kovalenko.pokemon_fight.utils.*;
@@ -75,6 +72,8 @@ public class StoryService {
     private final PlayerRepository playerRepository;
     private final PlayerPokemonRepository playerPokemonRepository;
     private final PokemonLevelRepository pokemonLevelRepository;
+    private final StoryActionRepository storyActionRepository;
+    private final StoryActionMapper storyActionMapper;
 
     private final LevelUtil levelUtil;
 
@@ -190,7 +189,7 @@ public class StoryService {
         StoryLevelPokemonDTO attackStoryLevelPokemon = allStoryLevelPokemons.get(attackPlayerPokemonIndex);
         StoryLevelPokemonDTO defenseStoryLevelPokemon = allStoryLevelPokemons.get(defensePlayerPokemonIndex);
         switch (storyLevelActionDTO.getActionMode()) {
-            case NORMAL -> checkNormalActionAvailability(storyLevelActionDTO, attackStoryLevelPokemon);
+            case NORMAL -> checkNormalActionAvailability(storyLevelActionDTO);
             case ULTIMATE -> checkUltimateActionAvailability(attackStoryLevelPokemon);
             default -> throw new UnavailableItemException();
         }
@@ -206,6 +205,7 @@ public class StoryService {
         allStoryLevelPokemons.set(defensePlayerPokemonIndex, defenseStoryLevelPokemon);
         storyLevelProgress.setStoryLevelPokemonList(allStoryLevelPokemons);
         storyLevelProgressRepository.save(storyLevelProgress);
+        storyActionRepository.save(storyActionMapper.storyLevelActionDTOToStoryAction(storyLevelActionDTO));
         updateStory(storyLevelProgress);
     }
 
@@ -241,7 +241,7 @@ public class StoryService {
         storyProgress.setStatus(StoryProgressStatus.IN_PROGRESS);
         List<UUID> playerIds = storyLevelProgress.getStoryLevelPokemonList().stream()
                 .filter(storyLevelPokemon -> storyLevelPokemon.getHp() > 0)
-                .map(storyLevelPokemon -> storyLevelPokemon.getPlayerPokemon().getId())
+                .map(storyLevelPokemon -> storyLevelPokemon.getPlayerPokemon().getPlayerId())
                 .distinct()
                 .toList();
         if (playerIds.size() == 1) {
@@ -299,13 +299,14 @@ public class StoryService {
                 .build();
     }
 
-    private void checkNormalActionAvailability(StoryLevelActionDTO storyLevelActionDTO, StoryLevelPokemonDTO storyLevelPokemon) throws UnavailableItemException, NotFoundException {
-        if (storyLevelPokemon.getNormalAmt() > 0) {
-            Skill lastSkill = skillRepositoryUtil.getSkillBySkillId(storyLevelActionDTO.getAttackSkillId());
-            LocalDateTime lastActionTime = LocalDateTime.now().minus(lastSkill.getCooldown(), ChronoUnit.MILLIS);
-            if (lastActionTime.isAfter(LocalDateTime.now())) {
-                throw new UnavailableItemException("Unavailable item chosen");
-            }
+    private void checkNormalActionAvailability(StoryLevelActionDTO storyLevelActionDTO) throws UnavailableItemException {
+        StoryAction lastStoryAction = storyActionRepository
+                .findFirstByStoryLevelProgressIdAndAttackPlayerPokemonIdOrderByTimeDesc
+                        (storyLevelActionDTO.getStoryLevelProgressId(),
+                                storyLevelActionDTO.getAttackPlayerPokemonId());
+        if (lastStoryAction != null &&
+                lastStoryAction.getTime().plus(lastStoryAction.getAttackSkill().getCooldown(), ChronoUnit.MILLIS).isAfter(LocalDateTime.now())) {
+            throw new UnavailableItemException("Unavailable item chosen");
         }
     }
 
