@@ -18,6 +18,11 @@ import ru.kovalenko.pokemon_fight.services.ShopService;
 import java.io.IOException;
 import java.util.*;
 
+/**
+ * Loads level from properties files to database
+ *
+ * @see StoryDataProcess
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -29,7 +34,15 @@ public class LevelLoader {
     private final PlayerRepository playerRepository;
     private final PlayerPokemonRepository playerPokemonRepository;
 
-    public void manageLevelExistence(Properties levelProps) throws IOException {
+    /**
+     * Checks if level is already loaded to database
+     * If level exists in database, then its hashsum is being checked. If hashsum is equal then level is ignored but if not, {@link InvalidStoryPropertyFile} is thrown
+     * If level does not exist in database, then it is being loaded with all its characters to database
+     *
+     * @param levelProps properties file with level data
+     * @see InvalidStoryPropertyFile
+     */
+    public void manageLevelExistence(Properties levelProps) {
         String levelName = levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY);
         String levelHashSum = String.valueOf(levelProps.hashCode());
 
@@ -53,6 +66,12 @@ public class LevelLoader {
 
     }
 
+    /**
+     * Processes level characters and calls function which creates each of them
+     *
+     * @param levelProps properties file with level data
+     * @return list of created characters' ids
+     */
     private List<UUID> createLevelCharacters(Properties levelProps) {
         String[] characters = levelProps.getProperty(LevelValidator.LEVEL_CHARACTER_PROPERTY).split(",");
         List<UUID> createdCharacters = new ArrayList<>();
@@ -64,6 +83,13 @@ public class LevelLoader {
         return createdCharacters;
     }
 
+    /**
+     * Creates new character for level in database
+     *
+     * @param propName property with character name
+     * @param propType property with character type
+     * @return id of created character
+     */
     private UUID createLevelCharacter(String propName, String propType) {
         PokemonType pokemonType = PokemonType.valueOf(propType);
         Pokemon pokemon = pokemonRepository.findByPokemonType(pokemonType);

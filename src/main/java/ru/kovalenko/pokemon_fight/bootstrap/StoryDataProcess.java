@@ -20,14 +20,23 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Scans files with story and level data, validates them and loads them into the database
+ * Also gives access to the file properties during running the application
+ *
+ * @see LevelValidator
+ * @see LevelLoader
+ * @see StoryValidator
+ * @see StoryLoader
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StoryDataProcess implements CommandLineRunner {
 
-    public final static String STORY_PATH = "classpath:game.plots/stories/*.properties";
-    public final static String LEVEL_PATH = "classpath:game.plots/levels/*.properties";
-    public final static String LOCATION_PATH = "classpath:game.plots/locations/*.png";
+    public final static String STORY_PATH = "classpath:static/game.plots/stories/*.properties";
+    public final static String LEVEL_PATH = "classpath:static/game.plots/levels/*.properties";
+    public final static String LOCATION_PATH = "classpath:static/game.plots/locations/*.png";
 
     public final static String STORY_FILENAME_PROPERTY = "story.filename";
     public final static String LEVEL_FILENAME_PROPERTY = "level.filename";
@@ -57,7 +66,7 @@ public class StoryDataProcess implements CommandLineRunner {
                             props.load(reader);
                             props.put(LEVEL_FILENAME_PROPERTY, resource.getFilename().replace(".properties", ""));
                         } catch (IOException e) {
-                            throw new RuntimeException("Ошибка при загрузке level: " + resource.getFilename(), e);
+                            throw new RuntimeException("Error while loading level properties: " + resource.getFilename(), e);
                         }
                         return props;
                     })
@@ -70,25 +79,45 @@ public class StoryDataProcess implements CommandLineRunner {
                             props.load(reader);
                             props.put(STORY_FILENAME_PROPERTY, resource.getFilename().replace(".properties", ""));
                         } catch (IOException e) {
-                            throw new RuntimeException("Ошибка при загрузке story: " + resource.getFilename(), e);
+                            throw new RuntimeException("Error while loading story properties: " + resource.getFilename(), e);
                         }
                         return props;
                     })
                     .toList();
         }
         catch (Exception e) {
-            throw new RuntimeException("Не удалось инициализировать StoryDataProcess", e);
+            throw new RuntimeException("StoryDataProcess wasn't initialized", e);
         }
     }
 
+    /**
+     * Gives access to the stories' properties during running the application
+     *
+     * @return list of stories' properties
+     * @see Properties
+     */
     public List<Properties> getStoryPropertiesList() {
         return new ArrayList<>(storyPropertiesList);
     }
 
+    /**
+     * Gives access to the levels' properties during running the application
+     *
+     * @return list of levels' properties
+     * @see Properties
+     */
     public List<Properties> getLevelPropertiesList() {
         return new ArrayList<>(levelPropertiesList);
     }
 
+    /**
+     * Scans files with story and level data, validates them and loads them into the database
+     *
+     * @see LevelValidator
+     * @see LevelLoader
+     * @see StoryValidator
+     * @see StoryLoader
+     */
     @Override
     public void run(String... args) throws Exception {
         Set<String> levelNames = levelPropertiesList.stream()

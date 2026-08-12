@@ -18,6 +18,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+/**
+ * Loads story from properties files to database
+ *
+ * @see StoryDataProcess
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -26,6 +31,15 @@ public class StoryLoader {
     private final StoryLevelRepository levelRepository;
     private final StoryRepository storyRepository;
 
+    /**
+     * Checks if story is already loaded to database
+     * If story exists in database, then its hashsum is being checked. If hashsum is equal or story availability has changed then story is ignored but if not, {@link InvalidStoryPropertyFile} is thrown
+     * If story does not exist in database, then it is being loaded
+     * All story's levels must be loaded before story
+     *
+     * @param storyProps properties file with story data
+     * @see InvalidStoryPropertyFile
+     */
     public void manageStoryExistence(Properties storyProps) throws IOException {
         String storyName = storyProps.getProperty(StoryDataProcess.STORY_FILENAME_PROPERTY);
         Integer storyVersion = Integer.parseInt(storyProps.getProperty(StoryValidator.STORY_VERSION_PROPERTY, "1"));
@@ -63,6 +77,12 @@ public class StoryLoader {
 
     }
 
+    /**
+     * Finds and returns all story level id's
+     *
+     * @param levelNames list of level names
+     * @return list of levels' ids
+     */
     private List<UUID> getLevels(List<String> levelNames) {
         List<UUID> levelsUUID = new ArrayList<>();
         for (String levelName : levelNames) {

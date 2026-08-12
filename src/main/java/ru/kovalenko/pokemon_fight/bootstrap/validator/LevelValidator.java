@@ -9,6 +9,11 @@ import java.io.IOException;
 import java.util.Properties;
 import java.util.Set;
 
+/**
+ * Validates level properties file
+ *
+ * @see StoryDataProcess
+ */
 @Slf4j
 @Component
 public class LevelValidator {
@@ -28,7 +33,16 @@ public class LevelValidator {
     private final static Set<String> levelKeys = Set.of(LEVEL_NAME_PROPERTY, LEVEL_LOCATION_PROPERTY, LEVEL_CHARACTER_PROPERTY, LEVEL_COIN_PROPERTY, LEVEL_SCORE_PROPERTY);
     private final static Set<String> levelCharacterKeys = Set.of(LEVEL_CHARACTER_NAME_PROPERTY, LEVEL_CHARACTER_TYPE_PROPERTY,LEVEL_CHARACTER_START_PHRASE_PROPERTY, LEVEL_CHARACTER_FINISH_WIN_PHRASE_PROPERTY, LEVEL_CHARACTER_FINISH_FAIL_PHRASE_PROPERTY);
 
-    public boolean validateLevel(Properties levelProps, Set<String> locationNames) throws IOException {
+    /**
+     * Validates level properties file by checking if it contains all required keys, if location is valid and if all characters are valid
+     * If level is invalid, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param levelProps level properties file
+     * @param locationNames set of valid location names
+     * @return true if level is valid
+     * @see InvalidStoryPropertyFile
+     */
+    public boolean validateLevel(Properties levelProps, Set<String> locationNames) {
         log.info("Validation of level " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " has started");
         for (String key : levelKeys) {
             if (!levelProps.containsKey(key)) {
@@ -41,7 +55,16 @@ public class LevelValidator {
         return true;
     }
 
-    private boolean validateLocation(Properties levelProps, Set<String> locationNames) throws IOException {
+    /**
+     * Validates level properties file contains valid location
+     * If level location is invalid, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param levelProps level properties file
+     * @param locationNames set of valid location names
+     * @return true if level location is valid
+     * @see InvalidStoryPropertyFile
+     */
+    private boolean validateLocation(Properties levelProps, Set<String> locationNames) {
         String location = levelProps.getProperty(LEVEL_LOCATION_PROPERTY);
         if (!locationNames.contains(location)) {
             throw new InvalidStoryPropertyFile("File " + levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY) + " contains invalid location");
@@ -50,7 +73,15 @@ public class LevelValidator {
         return true;
     }
 
-    private boolean validateCharacters(Properties levelProps) throws IOException {
+    /**
+     * Calls validation function for each level character
+     * If level characters are invalid, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param levelProps level properties file
+     * @return true if level characters are valid
+     * @see InvalidStoryPropertyFile
+     */
+    private boolean validateCharacters(Properties levelProps) {
         String[] characters = levelProps.getProperty(LEVEL_CHARACTER_PROPERTY).split(",");
         for (String character : characters) {
             validateCharacter(levelProps, character);
@@ -59,7 +90,16 @@ public class LevelValidator {
         return true;
     }
 
-    private boolean validateCharacter(Properties levelProps, String character) throws IOException {
+    /**
+     * Validates level properties file contains valid character
+     * If level character is invalid, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param levelProps level properties file
+     * @param character character which is checked
+     * @return true if level character is valid
+     * @see InvalidStoryPropertyFile
+     */
+    private boolean validateCharacter(Properties levelProps, String character) {
         String finalKey;
         for (String key : levelCharacterKeys) {
             finalKey = "level." + character + "." + key;
