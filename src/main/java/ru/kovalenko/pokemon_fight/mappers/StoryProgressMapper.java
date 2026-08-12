@@ -11,7 +11,10 @@ import ru.kovalenko.pokemon_fight.model.StoryLevelDTO;
 import ru.kovalenko.pokemon_fight.model.StoryProgressDTO;
 import ru.kovalenko.pokemon_fight.utils.StoryLevelProgressRepositoryUtil;
 import ru.kovalenko.pokemon_fight.utils.StoryLevelUtil;
+import ru.kovalenko.pokemon_fight.utils.StoryProgressRepositoryUtil;
 import ru.kovalenko.pokemon_fight.utils.StoryUtil;
+
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -40,12 +43,14 @@ public class StoryProgressMapper {
         if (storyProgress.getNextStoryLevel() == null) {
             return null;
         }
+        Optional<StoryLevelProgress> nextStoryLevelProgress = storyLevelProgressRepositoryUtil.getStoryLevelProgressByStoryProgressId(storyProgress.getId());
         return StoryLevelDTO.builder()
                 .viewStoryLevelName(storyLevelUtil.getViewStoryLevelName(storyProgress.getNextStoryLevel().getStoryLevelName()))
                 .storyLevelCoin(storyLevelUtil.getStoryLevelCoin(storyProgress.getNextStoryLevel().getStoryLevelName()))
                 .storyLevelScore(storyLevelUtil.getStoryLevelScore(storyProgress.getNextStoryLevel().getStoryLevelName()))
                 .storyLevelLocation(storyLevelUtil.getStoryLevelLocation(storyProgress.getNextStoryLevel().getStoryLevelName()))
                 .storyLevelCharacters(storyLevelUtil.getStoryLevelCharacters(storyProgress.getNextStoryLevel().getStoryLevelName()))
+                .storyLevelProgressId(nextStoryLevelProgress.map(StoryLevelProgress::getId).orElse(null))
                 .build();
     }
 }

@@ -629,26 +629,24 @@ function renderCurrentStories(stories) {
         card.className = 'story-card';
         card.style.cursor = 'pointer';
 
-        const statusText = story.status === 'NEW' ? 'Новая история' :
-                          story.status === 'IN_PROGRESS' ? 'В процессе' :
-                          story.status === 'COMPLETED' ? 'Завершена' : story.status;
+        // Определяем статус на основе storyLevelProgress
+        const hasProgress = story.storyLevelProgress && story.storyLevelProgress.storyLevelProgressId;
+        const statusText = story.status === 'COMPLETED' ? 'Завершена' :
+                          hasProgress ? 'В процессе' : 'Новая история';
 
         // Используем viewStoryName для отображения названия истории
         const storyName = story.viewStoryName || story.storyName || story.name || 'История';
-        const chapterInfo = story.currentChapter ? `Глава ${story.currentChapter}` : '';
 
         card.innerHTML = `
             <div class="story-status story-status-${story.status}">${statusText}</div>
             <div class="story-name">${storyName}</div>
-            ${chapterInfo ? `<div class="story-chapter">${chapterInfo}</div>` : ''}
             <div class="story-id">ID: ${story.id}</div>
         `;
 
-        // Добавляем обработчик клика для продолжения истории
+        // Добавляем обработчик клика для присоединения к истории
         if (story.status !== 'COMPLETED') {
             card.addEventListener('click', () => {
-                // Передаём весь объект story для проверки прогресса
-                selectStory(story);
+                handleStoryCardClick(story);
             });
         }
 
@@ -947,7 +945,6 @@ function getPokemonTypeName(type) {
 // Покупка предмета
 window.buyItem = async function(type, id) {
     if (!AppState.player || !AppState.player.id) {
-        alert('Ошибка: игрок не авторизован');
         return;
     }
 
@@ -970,18 +967,11 @@ window.buyItem = async function(type, id) {
         });
 
         if (response.ok) {
-            // После покупки ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
             await loadShopData();
-            
-            // Обновляем данные игрока (баланс)
             await updatePlayerData();
-        } else {
-            const errorData = await response.json().catch(() => ({}));
-            alert(`Ошибка покупки: ${errorData.message || 'Неизвестная ошибка'}`);
         }
     } catch (error) {
         console.error('Buy error:', error);
-        alert('Ошибка подключения к серверу');
     }
 };
 
@@ -1066,19 +1056,11 @@ async function confirmReturnSkill() {
 
         if (response.ok) {
             closeReturnModal();
-            
-            // ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
             await loadShopData();
-            
-            // Обновляем данные игрока (баланс)
             await updatePlayerData();
-        } else {
-            const errorData = await response.json().catch(() => ({}));
-            alert(`Ошибка возврата: ${errorData.message || 'Неизвестная ошибка'}`);
         }
     } catch (error) {
         console.error('Return skill error:', error);
-        alert('Ошибка подключения к серверу');
     }
 }
 
@@ -1088,7 +1070,6 @@ async function savePokemonName() {
 
     const newName = elements.modalPokemonName.value.trim();
     if (!newName) {
-        alert('Введите имя покемона');
         return;
     }
 
@@ -1106,16 +1087,10 @@ async function savePokemonName() {
 
         if (response.ok) {
             closeModal();
-            
-            // ПЕРЕЗАГРУЖАЕМ все данные магазина для актуальности
             await loadShopData();
-        } else {
-            const errorData = await response.json().catch(() => ({}));
-            alert(`Ошибка сохранения: ${errorData.message || 'Неизвестная ошибка'}`);
         }
     } catch (error) {
         console.error('Save pokemon name error:', error);
-        alert('Ошибка подключения к серверу');
     }
 }
 
@@ -1124,10 +1099,9 @@ async function savePokemonName() {
 // Открытие модального окна выбора размерности игры
 window.openGameSizeModal = function() {
     if (!AppState.pokemons || AppState.pokemons.length === 0) {
-        alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
         return;
     }
-    
+
     renderGameSizeList();
     elements.gameSizeModal.classList.remove('hidden');
 };
@@ -1198,29 +1172,24 @@ async function startGameBySize(gameSize) {
         });
 
         if (response.ok) {
-            // Сервер возвращает только Location header, без тела
             const locationHeader = response.headers.get('Location');
             console.log('Location header:', locationHeader);
 
             if (!locationHeader) {
                 console.error('Location header is missing!');
-                alert('Ошибка: сервер не вернул Location header');
                 return;
             }
 
-            // Извлекаем gameId из Location (например: http://localhost:8080/ws/game/join/{gameId})
             const gameIdMatch = locationHeader.match(/\/game\/join\/([^\/\?]+)$/);
             const gameId = gameIdMatch ? gameIdMatch[1] : null;
 
             if (!gameId) {
                 console.error('Failed to extract gameId from Location:', locationHeader);
-                // Пробуем альтернативный regex
                 const altMatch = locationHeader.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
                 if (altMatch) {
                     AppState.gameId = altMatch[1];
                     console.log('GameId extracted with alt regex:', AppState.gameId);
                 } else {
-                    alert('Ошибка: не удалось получить ID игры');
                     return;
                 }
             } else {
@@ -1228,19 +1197,10 @@ async function startGameBySize(gameSize) {
                 AppState.gameId = gameId;
             }
 
-            // Сохраняем Location header для WebSocket (уже сохраняется в openPokemonSelectModal)
-            // AppState.wsLocationHeader = locationHeader;
-
-            // Открываем окно выбора покемонов ПОСЛЕ успешного старта игры
             openPokemonSelectModal(gameSize, locationHeader);
-        } else {
-            const errorData = await response.json().catch(() => ({}));
-            console.error('Start game error:', errorData);
-            alert(`Ошибка старта игры: ${errorData.message || 'Неизвестная ошибка'}`);
         }
     } catch (error) {
         console.error('Start game error:', error);
-        alert('Ошибка подключения к серверу');
     }
 }
 
@@ -1249,7 +1209,6 @@ window.openPokemonSelectModal = function(requiredSize, locationHeader) {
     console.log('openPokemonSelectModal: pokemons=', AppState.pokemons, 'count=', AppState.pokemons?.length);
 
     if (!AppState.pokemons || AppState.pokemons.length === 0) {
-        alert('У вас нет покемонов! Сначала приобретите покемона в магазине.');
         return;
     }
 
@@ -1445,7 +1404,6 @@ async function joinGame(gameId) {
         connectToGameAndJoin(gameId, null, []);
     } catch (error) {
         console.error('Join game error:', error);
-        alert('Ошибка подключения к игре');
     }
 }
 
@@ -1457,13 +1415,9 @@ window.openStorySelectModal = async function() {
             const stories = await response.json();
             renderStorySelectList(stories);
             elements.storySelectModal.classList.remove('hidden');
-        } else {
-            console.error('Failed to load stories:', response.status);
-            alert('Не удалось загрузить список историй');
         }
     } catch (error) {
         console.error('Error loading stories:', error);
-        alert('Ошибка подключения к серверу');
     }
 };
 
@@ -1495,8 +1449,9 @@ function renderStorySelectList(stories) {
 
         const viewStoryName = story.viewStoryName || 'История';
         const storyDescription = story.storyDescription || 'Описание отсутствует';
-        const hasProgress = story.storyLevelProgress && story.storyLevelProgress.length > 0;
-        
+        // storyLevelProgress - это объект, проверяем наличие storyLevelProgressId
+        const hasProgress = story.storyLevelProgress && story.storyLevelProgress.storyLevelProgressId;
+
         // Определяем текст кнопки
         const buttonText = hasProgress ? '🔄 Продолжить' : '▶️ Начать историю';
 
@@ -1543,13 +1498,150 @@ function renderStorySelectList(stories) {
     });
 }
 
-// Выбор истории
-async function selectStory(story) {
-    console.log('=== selectStory START ===');
-    console.log('  Selected story:', story);
+// Обработка клика по карточке истории в списке "Текущие прохождения"
+// Метод /story/start НЕ вызывается - всегда начинаем с /nextLevel
+async function handleStoryCardClick(story) {
+    console.log('=== handleStoryCardClick START ===');
+    console.log('  story:', story);
 
     if (!AppState.player || !AppState.player.id) {
-        alert('Ошибка: игрок не авторизован');
+        return;
+    }
+
+    // storyProgressId = id из ответа GET /api/v1/player/{playerId}/story
+    const storyProgressId = story.id;
+    console.log('  storyProgressId:', storyProgressId);
+
+    // Очищаем состояние предыдущей игры/истории
+    console.log('  Clearing previous game/story state...');
+    disconnectFromGame();
+    AppState.gameId = null;
+    AppState.gameData = null;
+    AppState.playerGamePokemons = [];
+    AppState.enemyGamePokemons = [];
+    AppState.storyLevelProgressId = null;
+    AppState.storyLevelData = null;
+    AppState.storyCharacters = [];
+    AppState.currentCharacterIndex = 0;
+    AppState.selectedPokemonIds = [];
+
+    // 1. Вызываем GET /api/v1/story/{storyProgressId}/nextLevel
+    console.log('  [API] Calling /story/{id}/nextLevel...');
+    await processStoryNextLevel(storyProgressId);
+}
+
+// Обработка ответа /nextLevel - проверка storyLevelProgressId
+async function processStoryNextLevel(storyProgressId) {
+    console.log('=== processStoryNextLevel START ===');
+    console.log('  storyProgressId:', storyProgressId);
+
+    try {
+        // 1. Вызываем GET /api/v1/story/{storyProgressId}/nextLevel
+        const response = await fetch(`${API_BASE_URL}/story/${storyProgressId}/nextLevel`);
+        console.log('  /nextLevel response status:', response.status);
+
+        if (!response.ok) {
+            console.error('  /nextLevel failed:', response.status);
+            return;
+        }
+
+        const levelData = await response.json();
+        console.log('  /nextLevel response:', levelData);
+
+        // Проверяем storyLevelProgressId в ответе
+        const storyLevelProgressId = levelData.storyLevelProgressId;
+        console.log('  storyLevelProgressId:', storyLevelProgressId);
+
+        if (storyLevelProgressId) {
+            // 2. storyLevelProgressId не пустой - подключаемся к WS и играем
+            console.log('  storyLevelProgressId exists - joining existing game...');
+            await joinExistingStoryLevel(storyLevelProgressId);
+        } else {
+            // 3. storyLevelProgressId пустой - показываем карточку уровня
+            console.log('  storyLevelProgressId is empty - showing level card...');
+            AppState.storyProgressId = storyProgressId;
+            showStoryLevelCard(levelData);
+        }
+    } catch (error) {
+        console.error('Error in processStoryNextLevel:', error);
+    }
+}
+
+// Подключение к существующему story-уровню через WebSocket
+async function joinExistingStoryLevel(storyLevelProgressId) {
+    console.log('=== joinExistingStoryLevel ===');
+    console.log('  storyLevelProgressId:', storyLevelProgressId);
+
+    // Сохраняем storyLevelProgressId в AppState
+    AppState.storyLevelProgressId = storyLevelProgressId;
+
+    try {
+        // Создаем SockJS соединение
+        disconnectFromGame();
+        const socket = new SockJS('/ws');
+        AppState.stompClient = Stomp.over(socket);
+        AppState.stompClient.debug = (str) => console.log('STOMP:', str);
+
+        AppState.stompClient.connect({}, () => {
+            console.log('✓ STOMP connected for existing story level');
+
+            // 1. СНАЧАЛА подписываемся на /story/level/update/{storyLevelProgressId}
+            const updatePath = `/story/level/update/${storyLevelProgressId}`;
+            console.log('  [SUBSCRIBE] Story update path:', updatePath);
+
+            AppState.stompClient.subscribe(updatePath, (message) => {
+                console.log('=== STORY UPDATE MESSAGE RECEIVED ===');
+                try {
+                    const gameData = JSON.parse(message.body);
+                    handleStoryGameMessage(gameData);
+                } catch (error) {
+                    console.error('✗ Error parsing story game data:', error);
+                }
+            });
+
+            // 2. Подписываемся на /story/level/move/{storyLevelProgressId}
+            const movePath = `/story/level/move/${storyLevelProgressId}`;
+            console.log('  [SUBSCRIBE] Story move path:', movePath);
+
+            AppState.stompClient.subscribe(movePath, (message) => {
+                console.log('=== STORY MOVE MESSAGE RECEIVED ===');
+                try {
+                    const gameData = JSON.parse(message.body);
+                    handleStoryGameMessage(gameData);
+                } catch (error) {
+                    console.error('✗ Error parsing story move data:', error);
+                }
+            });
+
+            console.log('✓ Subscriptions created');
+
+            // 3. ТОЛЬКО ПОСЛЕ подписки отправляем join сообщение
+            const sendPath = `/play/story/level/join/${storyLevelProgressId}`;
+            console.log('  [SEND] Join message to:', sendPath);
+
+            const joinMessage = {
+                playerId: AppState.player.id,
+                playerPokemonIdList: [] // Для продолжения игры покемоны уже есть на сервере
+            };
+            AppState.stompClient.send(sendPath, {}, JSON.stringify(joinMessage));
+            console.log('✓ Join message sent AFTER subscriptions');
+
+            console.log('=== joinExistingStoryLevel COMPLETE ===');
+            showStoryGamePage();
+        }, (error) => {
+            console.error('✗ STOMP connection error:', error);
+        });
+    } catch (error) {
+        console.error('Error joining story level:', error);
+    }
+}
+
+// Выбор истории из модального окна (НОВАЯ история) - вызывает /story/start
+async function selectStory(story) {
+    console.log('=== selectStory (NEW story from modal) START ===');
+    console.log('  story:', story);
+
+    if (!AppState.player || !AppState.player.id) {
         return;
     }
 
@@ -1560,28 +1652,22 @@ async function selectStory(story) {
     AppState.gameData = null;
     AppState.playerGamePokemons = [];
     AppState.enemyGamePokemons = [];
-    AppState.storyProgressId = null;
     AppState.storyLevelProgressId = null;
     AppState.storyLevelData = null;
     AppState.storyCharacters = [];
     AppState.currentCharacterIndex = 0;
     AppState.selectedPokemonIds = [];
 
-    // Проверяем, есть ли активный прогресс (storyLevelProgress)
-    if (story.storyLevelProgress && story.storyLevelProgress.length > 0) {
-        // Продолжить существующую историю через WebSocket
-        continueStory(story);
-        return;
-    }
+    // Закрываем модальное окно выбора
+    closeStorySelectModal();
 
-    // Если storyLevelProgress null или пустой - начинаем новую историю
-    // 1. Вызываем POST /api/v1/story/start
-    console.log('  Starting new story...');
+    // Вызываем /story/start для начала новой истории
+    console.log('  [API] Calling /story/start...');
     const startStoryDTO = {
         playerId: AppState.player.id,
-        storyId: story.id  // story.id из GET /api/v1/story
+        storyId: story.id
     };
-    
+
     try {
         const response = await fetch(`${API_BASE_URL}/story/start`, {
             method: 'POST',
@@ -1593,64 +1679,19 @@ async function selectStory(story) {
 
         if (!response.ok) {
             console.error('Failed to start story:', response.status);
-            alert('Не удалось начать историю');
             return;
         }
 
         const storyProgress = await response.json();
         console.log('  StoryProgress created:', storyProgress);
-        
-        // 2. Сохраняем storyProgressId из ответа POST /api/v1/story/start
+
         AppState.storyProgressId = storyProgress.id;
         console.log('  storyProgressId:', AppState.storyProgressId);
 
-        // 3. Загружаем следующий уровень
-        await loadStoryNextLevel(AppState.storyProgressId);
+        // После старта - вызываем /nextLevel
+        await processStoryNextLevel(AppState.storyProgressId);
     } catch (error) {
         console.error('Error starting story:', error);
-        alert('Ошибка подключения к серверу');
-    }
-}
-
-// Продолжение существующей истории через WebSocket
-async function continueStory(story) {
-    console.log('=== continueStory ===');
-    console.log('  story:', story);
-
-    // Очищаем состояние предыдущей игры
-    console.log('  Clearing previous game state...');
-    disconnectFromGame();
-    AppState.gameId = null;
-    AppState.gameData = null;
-    AppState.playerGamePokemons = [];
-    AppState.enemyGamePokemons = [];
-    AppState.selectedPokemonIds = [];
-
-    if (!story.storyLevelProgress || story.storyLevelProgress.length === 0) {
-        console.error('No storyLevelProgress found!');
-        return;
-    }
-
-    // Берём последний активный прогресс
-    const levelProgress = story.storyLevelProgress[story.storyLevelProgress.length - 1];
-    const storyLevelProgressId = levelProgress.id;
-    const storyProgressId = levelProgress.storyProgressId; // Получаем storyProgressId из levelProgress
-
-    // Сохраняем в AppState
-    AppState.storyProgressId = storyProgressId; // ВАЖНО: устанавливаем storyProgressId
-    AppState.storyLevelProgressId = storyLevelProgressId;
-
-    console.log('  storyProgressId:', storyProgressId);
-    console.log('  storyLevelProgressId:', storyLevelProgressId);
-
-    try {
-        // Подключаемся к WebSocket для продолжения по пути /story/level/join/{id}
-        const wsPath = `/story/level/join/${storyLevelProgressId}`;
-        console.log('  WebSocket path:', wsPath);
-        connectToStoryGame(wsPath, true);
-    } catch (error) {
-        console.error('Error continuing story:', error);
-        alert('Ошибка подключения к истории');
     }
 }
 
@@ -1709,13 +1750,10 @@ async function loadStoryNextLevel(storyProgressId) {
         if (!response.ok) {
             console.error('✗ nextLevel response not ok:', response.status);
             if (response.status === 404) {
-                // Все уровни пройдены - поздравляем с завершением истории
                 console.log('All levels completed (404) - showing victory and closing story');
                 showStoryCompletionAndClose(storyProgressId);
                 return;
             }
-            const errorData = await response.json().catch(() => ({}));
-            alert(`Ошибка загрузки уровня: ${errorData.message || 'Неизвестная ошибка'}`);
             return;
         }
 
@@ -1724,7 +1762,6 @@ async function loadStoryNextLevel(storyProgressId) {
         try {
             levelData = await response.json();
         } catch (jsonError) {
-            // Пустой ответ (200 OK, но тело пустое) = все уровни пройдены
             console.log('Empty response body (200 OK) - all levels completed');
             console.log('Showing story completion modal');
             showStoryCompletionAndClose(storyProgressId);
@@ -1742,14 +1779,11 @@ async function loadStoryNextLevel(storyProgressId) {
             return;
         }
 
-        // 3. Отображаем карточку уровня с кнопкой "Начать уровень"
         console.log('Showing story level card...');
         showStoryLevelCard(levelData);
         console.log('showStoryLevelCard called');
-        alert('Уровень загружен! Должна показываться карточка уровня с кнопкой "Начать уровень"');
     } catch (error) {
         console.error('Error loading story level:', error);
-        alert('Ошибка подключения к серверу: ' + error.message);
     }
 }
 
@@ -1984,7 +2018,6 @@ function showCurrentCharacter() {
     if (!character) {
         console.error('ERROR: character is null at index', AppState.currentCharacterIndex);
         console.error('storyCharacters:', AppState.storyCharacters);
-        alert('Ошибка: персонаж не найден! Индекс: ' + AppState.currentCharacterIndex);
         return;
     }
 
@@ -2030,7 +2063,6 @@ function showCurrentCharacter() {
         nextBtn.classList.add('hidden');
         selectPokemonBtn.classList.remove('hidden');
         console.log('  ✓ Showing selectPokemonBtn (last character)');
-        alert('Последний персонаж! Должна показываться кнопка "⚔️ Приступить к уровню"');
     } else {
         nextBtn.classList.remove('hidden');
         selectPokemonBtn.classList.add('hidden');
@@ -2140,23 +2172,19 @@ async function startStoryLevelWithSelectedPokemon() {
     console.log('  storyLevelCharacters:', AppState.storyLevelData?.storyLevelCharacters);
 
     if (AppState.selectedPokemonIds.length === 0) {
-        alert('Выберите покемонов для уровня');
         return;
     }
 
     if (!AppState.storyProgressId) {
         console.error('ERROR: storyProgressId is null! Cannot start story level.');
-        alert('Ошибка: не найден ID истории. Попробуйте начать историю заново.');
         return;
     }
 
-    // Проверяем, что выбрано правильное количество покемонов
     const requiredSize = AppState.storyLevelData?.storyLevelCharacters?.length || 1;
     console.log('  requiredSize:', requiredSize);
     console.log('  selectedPokemonIds.length:', AppState.selectedPokemonIds.length);
 
     if (AppState.selectedPokemonIds.length !== requiredSize) {
-        alert(`Выберите ${requiredSize} покемонов для уровня`);
         return;
     }
 
@@ -2195,37 +2223,30 @@ async function startStoryLevelWithSelectedPokemon() {
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
             console.error('✗ /level/start error:', errorData);
-            alert(`Ошибка старта уровня: ${errorData.message || 'Неизвестная ошибка'}`);
             return;
         }
 
-        // Получаем Location header для WebSocket
         const locationHeader = response.headers.get('Location');
         console.log('✓ Location header:', locationHeader);
 
         if (!locationHeader) {
             console.error('✗ Location header not found in response!');
-            alert('Ошибка: сервер не вернул Location header');
             return;
         }
 
-        // Извлекаем UUID из Location header
         const uuidMatch = locationHeader.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
 
         if (!uuidMatch) {
             console.error('✗ UUID not found in Location header!');
             console.error('  Location header:', locationHeader);
-            alert('Ошибка: не удалось извлечь ID из Location header');
             return;
         }
 
         const storyLevelProgressId = uuidMatch[0];
         console.log('✓ Extracted storyLevelProgressId:', storyLevelProgressId);
 
-        // Сохраняем storyLevelProgressId для использования в подписке на обновления
         AppState.storyLevelProgressId = storyLevelProgressId;
 
-        // Очищаем состояние предыдущей игры перед подключением
         console.log('  Clearing previous game state...');
         disconnectFromGame();
         AppState.gameId = null;
@@ -2233,14 +2254,11 @@ async function startStoryLevelWithSelectedPokemon() {
         AppState.playerGamePokemons = [];
         AppState.enemyGamePokemons = [];
 
-        // Подключаемся к WebSocket и начинаем игру
-        // Используем Location header напрямую для подключения
         console.log('  Calling connectToStoryGame with Location header...');
         connectToStoryGame(locationHeader, false);
         console.log('  connectToStoryGame called');
     } catch (error) {
         console.error('✗ Error starting story level:', error);
-        alert('Ошибка подключения к серверу');
     }
 }
 
@@ -2275,7 +2293,40 @@ function connectToStoryGame(locationHeader, isContinue = false) {
     AppState.stompClient.connect({}, () => {
         console.log('✓ STOMP connected for story game');
 
-        // 1. СНАЧАЛА отправляем join сообщение на сервер по пути из Location header
+        // 1. СНАЧАЛА подписываемся на /story/level/update/{storyLevelProgressId}
+        const updatePath = `/story/level/update/${AppState.storyLevelProgressId}`;
+        console.log('  [SUBSCRIBE] Story update path:', updatePath);
+
+        const updateSubscription = AppState.stompClient.subscribe(updatePath, (message) => {
+            console.log('=== STORY UPDATE MESSAGE RECEIVED ===');
+            try {
+                const gameData = JSON.parse(message.body);
+                console.log('  Parsed gameData:', gameData);
+                handleStoryGameMessage(gameData);
+            } catch (error) {
+                console.error('✗ Error parsing story game data:', error);
+            }
+        });
+        console.log('✓ Update subscription created:', updateSubscription);
+
+        // 2. Подписываемся на /story/level/move/{storyLevelProgressId}
+        const movePath = `/story/level/move/${AppState.storyLevelProgressId}`;
+        console.log('  [SUBSCRIBE] Story move path:', movePath);
+
+        const moveSubscription = AppState.stompClient.subscribe(movePath, (message) => {
+            console.log('=== STORY MOVE MESSAGE RECEIVED ===');
+            try {
+                const gameData = JSON.parse(message.body);
+                handleStoryGameMessage(gameData);
+            } catch (error) {
+                console.error('✗ Error parsing story move data:', error);
+            }
+        });
+        console.log('✓ Move subscription created:', moveSubscription);
+
+        console.log('✓ Subscriptions created - now sending join message');
+
+        // 3. ТОЛЬКО ПОСЛЕ подписки отправляем join сообщение на сервер
         // Это добавит покемонов в уровень на бэкенде
         const sendPath = locationHeader
             .replace(/^http[s]?:\/\/[^\/]+/, '')  // убираем http://host:port
@@ -2288,52 +2339,14 @@ function connectToStoryGame(locationHeader, isContinue = false) {
         };
         console.log('  Join message:', joinMessage);
         AppState.stompClient.send(sendPath, {}, JSON.stringify(joinMessage));
-        console.log('✓ Join message sent');
+        console.log('✓ Join message sent AFTER subscriptions');
 
-        // 2. Ждём немного, чтобы бэкенд успел обработать join и добавить покемонов
-        // Прежде чем подписываться (иначе handleConnect запустит компьютерный ход до добавления покемонов)
-        setTimeout(() => {
-            console.log('  [SUBSCRIBE] Subscribing after join...');
+        console.log('=== connectToStoryGame COMPLETE ===');
 
-            // 3. Подписываемся на /story/level/update/{storyLevelProgressId}
-            const updatePath = `/story/level/update/${AppState.storyLevelProgressId}`;
-            console.log('  [SUBSCRIBE] Story update path:', updatePath);
-
-            const updateSubscription = AppState.stompClient.subscribe(updatePath, (message) => {
-                console.log('=== STORY UPDATE MESSAGE RECEIVED ===');
-                try {
-                    const gameData = JSON.parse(message.body);
-                    console.log('  Parsed gameData:', gameData);
-                    handleStoryGameMessage(gameData);
-                } catch (error) {
-                    console.error('✗ Error parsing story game data:', error);
-                }
-            });
-            console.log('✓ Update subscription created:', updateSubscription);
-
-            // 4. Подписываемся на /story/level/move/{storyLevelProgressId}
-            const movePath = `/story/level/move/${AppState.storyLevelProgressId}`;
-            console.log('  [SUBSCRIBE] Story move path:', movePath);
-
-            const moveSubscription = AppState.stompClient.subscribe(movePath, (message) => {
-                console.log('=== STORY MOVE MESSAGE RECEIVED ===');
-                try {
-                    const gameData = JSON.parse(message.body);
-                    handleStoryGameMessage(gameData);
-                } catch (error) {
-                    console.error('✗ Error parsing story move data:', error);
-                }
-            });
-            console.log('✓ Move subscription created:', moveSubscription);
-
-            console.log('=== connectToStoryGame COMPLETE ===');
-
-            // Показываем страницу story-игры
-            showStoryGamePage();
-        }, 500); // Задержка 500мс для обработки join на бэкенде
+        // Показываем страницу story-игры
+        showStoryGamePage();
     }, (error) => {
         console.error('✗ STOMP connection error:', error);
-        alert('Не удалось подключиться к серверу игры');
     });
 }
 
@@ -2565,20 +2578,15 @@ function handleStoryLevelFinished(status) {
 async function joinStory(storyId) {
     try {
         console.log('Joining existing story:', storyId);
-        // TODO: Реализовать подключение к истории
-        alert('Функция продолжения истории будет доступна в будущем обновлении');
     } catch (error) {
         console.error('Join story error:', error);
-        alert('Ошибка подключения к истории');
     }
 }
 
 // Подключение к WebSocket и отправка сообщения о присоединении к игре
 function connectToGameAndJoin(gameId, locationHeader, playerPokemonIdList) {
-    // Проверка gameId
     if (!gameId) {
         console.error('gameId is null or undefined!');
-        alert('Ошибка: gameId не получен');
         return;
     }
     
@@ -2617,19 +2625,17 @@ function connectToGameAndJoin(gameId, locationHeader, playerPokemonIdList) {
         console.log('Subscribed to:', updatePath);
 
         // ЗАТЕМ отправляем сообщение о присоединении к игре
-        // Location header: http://localhost:8080/ws/game/join/{gameId}
-        // Берём путь после порта и заменяем /ws на /play для STOMP отправки
-        const joinPath = locationHeader 
+        const joinPath = locationHeader
             ? locationHeader.replace(/^http[s]?:\/\/[^\/]+/, '').replace('/ws', '/play')
             : `${GAME_WS_CONTROLLER.APP_PREFIX}${GAME_WS_CONTROLLER.JOIN_GAME_PATH.replace('{gameId}', gameId)}`;
-        
+
         console.log('[JOIN] Полный путь отправки:', joinPath);
-        
+
         const joinMessage = {
             playerId: AppState.player.id,
             playerPokemonIdList: playerPokemonIdList
         };
-        
+
         console.log('Sending join message:', joinMessage);
         AppState.stompClient.send(joinPath, {}, JSON.stringify(joinMessage));
 
@@ -2637,7 +2643,6 @@ function connectToGameAndJoin(gameId, locationHeader, playerPokemonIdList) {
         showGamePage();
     }, (error) => {
         console.error('STOMP connection error:', error);
-        alert('Не удалось подключиться к серверу игры. Убедитесь, что сервер запущен на порту 8080.');
     });
 }
 

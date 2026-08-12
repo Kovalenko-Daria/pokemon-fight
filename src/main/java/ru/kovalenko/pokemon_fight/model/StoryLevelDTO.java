@@ -14,5 +14,6 @@ public class StoryLevelDTO {
     private Integer storyLevelCoin;
     private Integer storyLevelScore;
     private List<LevelCharacterDTO> storyLevelCharacters;
+    private UUID storyLevelProgressId;
 
 }
