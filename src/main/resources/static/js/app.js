@@ -1560,6 +1560,9 @@ async function processStoryNextLevel(storyProgressId) {
             console.log('  storyLevelProgressId exists - joining existing game...');
             // Сохраняем данные уровня ПЕРЕД подключением (для фона)
             AppState.storyLevelData = levelData;
+            // Сохраняем storyCharacters для фраз завершения
+            AppState.storyCharacters = levelData.storyLevelCharacters || [];
+            console.log('  storyCharacters loaded:', AppState.storyCharacters.length);
             await joinExistingStoryLevel(storyLevelProgressId);
         } else {
             // 3. storyLevelProgressId пустой - показываем карточку уровня
@@ -1895,8 +1898,11 @@ function showStoryLevelCard(levelData) {
 
     // Сохраняем данные уровня в AppState
     AppState.storyLevelData = levelData;
+    // Сохраняем storyCharacters для фраз завершения
+    AppState.storyCharacters = levelData.storyLevelCharacters || [];
     console.log('  Saved storyLevelData to AppState');
     console.log('  storyProgressId saved:', AppState.storyProgressId);
+    console.log('  storyCharacters saved:', AppState.storyCharacters.length);
 
     // Создаём модальное окно с информацией об уровне
     const modalHtml = `
@@ -2549,6 +2555,118 @@ function handleStoryGameFinished(game) {
     }
 }
 
+// Воспроизведение фраз покемонов соперника по очереди
+function playEnemyFinishPhrases(status) {
+    console.log('=== playEnemyFinishPhrases ===', status);
+    
+    // Получаем фразу в зависимости от результата
+    const phraseKey = status === 'WIN' ? 'finishWinPhrase' : 'finishFailPhrase';
+    
+    // Сопоставляем покемонов соперника с персонажами по playerPokemon.id
+    const enemyPokemonsWithPhrases = AppState.enemyGamePokemons
+        .map(enemyPokemon => {
+            const character = AppState.storyCharacters.find(
+                c => c.playerPokemon?.id === enemyPokemon.playerPokemon?.id
+            );
+            return {
+                pokemon: enemyPokemon,
+                character: character,
+                phrase: character ? character[phraseKey] : null
+            };
+        })
+        .filter(item => item.phrase); // Оставляем только тех, у кого есть фраза
+    
+    console.log('Enemy pokemons with phrases:', enemyPokemonsWithPhrases.length);
+    
+    if (enemyPokemonsWithPhrases.length === 0) {
+        console.log('No phrases to play');
+        return;
+    }
+    
+    // Создаём оверлей для отображения диалога
+    const overlay = document.createElement('div');
+    overlay.className = 'story-dialogue-overlay';
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        z-index: 10000;
+        pointer-events: none;
+    `;
+    
+    const dialogueBox = document.createElement('div');
+    dialogueBox.style.cssText = `
+        background: linear-gradient(to bottom, #2a2a2a, #1a1a1a);
+        border: 3px solid #ffd700;
+        border-radius: 15px;
+        padding: 20px 30px;
+        margin-bottom: 50px;
+        max-width: 600px;
+        min-width: 400px;
+        box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+    `;
+    
+    const characterName = document.createElement('div');
+    characterName.id = 'phrase-character-name';
+    characterName.style.cssText = `
+        color: #ffd700;
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-align: center;
+    `;
+    
+    const phraseText = document.createElement('div');
+    phraseText.id = 'phrase-text';
+    phraseText.style.cssText = `
+        color: #ffffff;
+        font-size: 16px;
+        line-height: 1.5;
+        text-align: center;
+    `;
+    
+    dialogueBox.appendChild(characterName);
+    dialogueBox.appendChild(phraseText);
+    overlay.appendChild(dialogueBox);
+    document.body.appendChild(overlay);
+    
+    // Последовательно показываем фразы
+    let currentIndex = 0;
+    
+    function showNextPhrase() {
+        if (currentIndex >= enemyPokemonsWithPhrases.length) {
+            // Все фразы показаны - закрываем оверлей
+            setTimeout(() => {
+                overlay.remove();
+            }, 500);
+            return;
+        }
+        
+        const item = enemyPokemonsWithPhrases[currentIndex];
+        const pokemonName = item.character.playerPokemon.name;
+        const phrase = item.phrase;
+        
+        console.log(`Phrase ${currentIndex + 1}/${enemyPokemonsWithPhrases.length}: ${pokemonName} says "${phrase}"`);
+        
+        characterName.textContent = pokemonName;
+        phraseText.textContent = phrase;
+        
+        currentIndex++;
+        
+        // Показываем фразу 3 секунды, затем следующую
+        setTimeout(showNextPhrase, 3000);
+    }
+    
+    // Начинаем показ фраз
+    showNextPhrase();
+}
+
 // Обработка завершения story-уровня
 function handleStoryLevelFinished(status) {
     console.log('=== handleStoryLevelFinished ===', status);
@@ -2560,25 +2678,31 @@ function handleStoryLevelFinished(status) {
     // 2. Сохраняем статус для последующего вызова nextLevel
     AppState.lastStoryLevelStatus = status;
 
-    if (status === 'WIN') {
-        console.log('🏆 Story Level VICTORY');
-        // Обновляем текст в модальном окне
-        const victoryTitle = document.querySelector('#victory-modal .modal-title');
-        const victoryText = document.querySelector('#victory-modal .result-text');
-        if (victoryTitle) victoryTitle.textContent = '🎉 ПОБЕДА! 🎉';
-        if (victoryText) victoryText.textContent = 'Вы прошли этот уровень истории!';
-        
-        elements.victoryModal.classList.remove('hidden');
-    } else {
-        console.log('💀 Story Level DEFEAT');
-        // Обновляем текст в модальном окне
-        const defeatTitle = document.querySelector('#defeat-modal .modal-title');
-        const defeatText = document.querySelector('#defeat-modal .result-text');
-        if (defeatTitle) defeatTitle.textContent = '😔 ПОРАЖЕНИЕ 😔';
-        if (defeatText) defeatText.textContent = 'Вы не прошли этот уровень. Попробуйте снова!';
-        
-        elements.defeatModal.classList.remove('hidden');
-    }
+    // 3. Проигрываем фразы покемонов соперника
+    playEnemyFinishPhrases(status);
+
+    // 4. Показываем модальное окно с задержкой (после фраз)
+    setTimeout(() => {
+        if (status === 'WIN') {
+            console.log('🏆 Story Level VICTORY');
+            // Обновляем текст в модальном окне
+            const victoryTitle = document.querySelector('#victory-modal .modal-title');
+            const victoryText = document.querySelector('#victory-modal .result-text');
+            if (victoryTitle) victoryTitle.textContent = '🎉 ПОБЕДА! 🎉';
+            if (victoryText) victoryText.textContent = 'Вы прошли этот уровень истории!';
+
+            elements.victoryModal.classList.remove('hidden');
+        } else {
+            console.log('💀 Story Level DEFEAT');
+            // Обновляем текст в модальном окне
+            const defeatTitle = document.querySelector('#defeat-modal .modal-title');
+            const defeatText = document.querySelector('#defeat-modal .result-text');
+            if (defeatTitle) defeatTitle.textContent = '😔 ПОРАЖЕНИЕ 😔';
+            if (defeatText) defeatText.textContent = 'Вы не прошли этот уровень. Попробуйте снова!';
+
+            elements.defeatModal.classList.remove('hidden');
+        }
+    }, AppState.enemyGamePokemons.length * 3000 + 500);
 }
 
 // Присоединение к существующей истории (заглушка)
