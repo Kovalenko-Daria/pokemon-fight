@@ -13,6 +13,7 @@ import java.util.Set;
  * Validates level properties file
  *
  * @see StoryDataProcess
+ * @author da.d.kovalenko
  */
 @Slf4j
 @Component

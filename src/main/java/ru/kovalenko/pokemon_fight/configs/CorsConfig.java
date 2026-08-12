@@ -6,11 +6,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * CORS (Cross-Origin Resource Sharing) configuration for the Pokemon Fight application.
- * <p>
  * This class configures access rules for the REST API from browser clients running on
  * different domains/ports. Allows requests from the local frontend (localhost:8080) to
  * all backend endpoints.
- * </p>
  * <p>
  * Configuration includes:
  * <ul>
@@ -29,11 +27,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class CorsConfig implements WebMvcConfigurer {
 
     /**
-     * Registers CORS settings for all application endpoints.
-     * <p>
+     * Registers CORS settings for all application endpoints
      * Configures cross-origin requests, allowing the frontend on port 8080 to access
-     * the backend with credentials (e.g., authorization headers).
-     * </p>
+     * the backend with credentials (e.g., authorization headers)
      *
      * @param registry CORS registry for mapping registration
      */

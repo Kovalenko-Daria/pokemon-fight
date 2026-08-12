@@ -41,6 +41,7 @@ public class LevelLoader {
      *
      * @param levelProps properties file with level data
      * @see InvalidStoryPropertyFile
+     * @author da.d.kovalenko
      */
     public void manageLevelExistence(Properties levelProps) {
         String levelName = levelProps.getProperty(StoryDataProcess.LEVEL_FILENAME_PROPERTY);

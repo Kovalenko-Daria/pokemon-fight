@@ -22,6 +22,7 @@ import java.util.*;
  * Loads story from properties files to database
  *
  * @see StoryDataProcess
+ * @author da.d.kovalenko
  */
 @Slf4j
 @Component

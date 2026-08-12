@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
  * @see LevelLoader
  * @see StoryValidator
  * @see StoryLoader
+ * @author da.d.kovalenko
  */
 @Slf4j
 @Component
@@ -77,7 +78,7 @@ public class StoryDataProcess implements CommandLineRunner {
                         try (InputStream is = resource.getInputStream();
                              Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
                             props.load(reader);
-                            props.put(STORY_FILENAME_PROPERTY, resource.getFilename().replace(".properties", ""));
+                            props.put(STORY_FILENAME_PROPERTY, resource.getFilename().replace(".properties", "").split("__")[0]);
                         } catch (IOException e) {
                             throw new RuntimeException("Error while loading story properties: " + resource.getFilename(), e);
                         }

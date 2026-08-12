@@ -9,6 +9,12 @@ import ru.kovalenko.pokemon_fight.exceptions.InvalidStoryPropertyFile;
 import java.io.IOException;
 import java.util.*;
 
+/**
+ * Validates story properties file
+ *
+ * @see StoryDataProcess
+ * @author da.d.kovalenko
+ */
 @Slf4j
 @Component
 public class StoryValidator {
@@ -26,6 +32,15 @@ public class StoryValidator {
 
     Set<String> available = new HashSet<>();
 
+    /**
+     * Validates story properties file by checking if it contains all required keys and if there is only one available version of the story and there are existing levels
+     * If story is invalid, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param storyProps story properties file
+     * @param levelNames set of valid level names
+     * @return true if story is valid
+     * @see InvalidStoryPropertyFile
+     */
     public boolean validateStory(Properties storyProps, Set<String> levelNames) throws IOException {
         for (String key : levelKeys) {
             if (!storyProps.containsKey(key)) {
@@ -38,6 +53,14 @@ public class StoryValidator {
         return true;
     }
 
+    /**
+     * Validates there is only one available version of the story
+     * If there is more than one available version of story, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param storyProps story properties file
+     * @return true if story is valid
+     * @see InvalidStoryPropertyFile
+     */
     private boolean validateAvailability(Properties storyProps) {
         Boolean availability = Boolean.parseBoolean(storyProps.getProperty(STORY_AVAILABILITY_PROPERTY, "false"));
         if (availability) {
@@ -49,6 +72,15 @@ public class StoryValidator {
         return true;
     }
 
+    /**
+     * Validates story properties file by checking if all levels are existing
+     * If some levels doesn't exist, then throws {@link InvalidStoryPropertyFile}
+     *
+     * @param storyProps story properties file
+     * @param levelNames set of valid level names
+     * @return true if all levels exist
+     * @see InvalidStoryPropertyFile
+     */
     private boolean validateLevels(Properties storyProps, Set<String> levelNames) {
         String[] levels = storyProps.getProperty(STORY_LEVELS_PROPERTY).split(",");
         for (String level : levels) {
