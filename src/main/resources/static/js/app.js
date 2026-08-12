@@ -1512,6 +1512,9 @@ async function handleStoryCardClick(story) {
     const storyProgressId = story.id;
     console.log('  storyProgressId:', storyProgressId);
 
+    // Сохраняем storyProgressId в AppState (нужно для joinExistingStoryLevel)
+    AppState.storyProgressId = storyProgressId;
+
     // Очищаем состояние предыдущей игры/истории
     console.log('  Clearing previous game/story state...');
     disconnectFromGame();
@@ -1555,6 +1558,8 @@ async function processStoryNextLevel(storyProgressId) {
         if (storyLevelProgressId) {
             // 2. storyLevelProgressId не пустой - подключаемся к WS и играем
             console.log('  storyLevelProgressId exists - joining existing game...');
+            // Сохраняем данные уровня ПЕРЕД подключением (для фона)
+            AppState.storyLevelData = levelData;
             await joinExistingStoryLevel(storyLevelProgressId);
         } else {
             // 3. storyLevelProgressId пустой - показываем карточку уровня
@@ -1568,9 +1573,11 @@ async function processStoryNextLevel(storyProgressId) {
 }
 
 // Подключение к существующему story-уровню через WebSocket
+// Предполагается, что AppState.storyLevelData уже загружен из /nextLevel
 async function joinExistingStoryLevel(storyLevelProgressId) {
     console.log('=== joinExistingStoryLevel ===');
     console.log('  storyLevelProgressId:', storyLevelProgressId);
+    console.log('  storyLevelData:', AppState.storyLevelData);
 
     // Сохраняем storyLevelProgressId в AppState
     AppState.storyLevelProgressId = storyLevelProgressId;
